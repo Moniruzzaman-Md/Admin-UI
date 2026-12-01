@@ -161,13 +161,23 @@
   const state = Object.assign(DEFAULTS(), { page: 1, size: 20 });
   const fApi = $('#f-api'), fOp = $('#f-op'), fPortal = $('#f-portal'), fSearch = $('#f-search');
   APIS.forEach(([id, name]) => fApi.add(new Option(name, id)));
-  const OPS = ['Search', 'SearchStream', 'Availability', 'ReCheck', 'CancellationPolicy', 'PreBook', 'Book', 'BackgroundBooking', 'BookingDetails',
-    'CancellationCharge', 'CancellationChargeV2', 'BookingCancellation', 'BookingCancellationV2'];
+  // Operation type options (filter values) -> the operation names they cover in the logs
+  const OPS = {
+    'Search':                      ['Search', 'SearchStream'],
+    'Availability':                ['Availability'],
+    'Cancellation Policy':         ['CancellationPolicy'],
+    'Re Price':                    ['ReCheck'],
+    'Pre Book':                    ['PreBook'],
+    'Book':                        ['Book', 'BackgroundBooking'],
+    'Booking Details':             ['BookingDetails'],
+    'Booking Cancellation Charge': ['CancellationCharge', 'CancellationChargeV2'],
+    'Booking Cancellation':        ['BookingCancellation', 'BookingCancellationV2'],
+  };
   // "Search" is offered only while Include search logs is on
   function fillOps() {
     const keep = fOp.value;
     fOp.length = 1;
-    OPS.filter(o => fSearch.checked || !SEARCH_OPS.includes(o)).forEach(o => fOp.add(new Option(o, o)));
+    Object.keys(OPS).filter(o => fSearch.checked || !SEARCH_OPS.includes(o)).forEach(o => fOp.add(new Option(o, o)));
     fOp.value = [...fOp.options].some(o => o.value === keep) ? keep : '';
     if (fOp._searchableRefresh) fOp._searchableRefresh();
   }
@@ -179,7 +189,7 @@
     return logs.filter(l => l.createdOn >= from && l.createdOn <= to
       && (!q || l.id.includes(q))
       && (state.api === '' || l.supplierId === +state.api)
-      && (!state.op || l.operationName === state.op)
+      && (!state.op || OPS[state.op].includes(l.operationName))
       && (!state.portal || l.ctx.portal === state.portal)
       && (state.search || !SEARCH_OPS.includes(l.operationName)));
   };
