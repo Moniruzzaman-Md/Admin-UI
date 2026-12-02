@@ -173,15 +173,15 @@
     'Booking Cancellation Charge': ['CancellationCharge', 'CancellationChargeV2'],
     'Booking Cancellation':        ['BookingCancellation', 'BookingCancellationV2'],
   };
-  // "Search" is offered only while Include search logs is on
-  function fillOps() {
-    const keep = fOp.value;
-    fOp.length = 1;
-    Object.keys(OPS).filter(o => fSearch.checked || !SEARCH_OPS.includes(o)).forEach(o => fOp.add(new Option(o, o)));
-    fOp.value = [...fOp.options].some(o => o.value === keep) ? keep : '';
-    if (fOp._searchableRefresh) fOp._searchableRefresh();
+  Object.keys(OPS).forEach(o => fOp.add(new Option(o, o)));
+  // Include search logs only applies with no Supplier / Operation type / Platform type set: otherwise it's switched off and disabled
+  function syncSearchSwitch() {
+    const off = fApi.value !== '' || !!fOp.value || !!fPortal.value;
+    if (off) fSearch.checked = false;
+    fSearch.disabled = off;
+    fSearch.closest('.inline-switch').classList.toggle('is-disabled', off);
   }
-  fillOps();
+  [fApi, fOp, fPortal].forEach(s => s.addEventListener('change', syncSearchSwitch));
   RefData.portals.forEach(p => fPortal.add(new Option(p, p)));
 
   const filtered = () => {
@@ -191,7 +191,7 @@
       && (state.api === '' || l.supplierId === +state.api)
       && (!state.op || OPS[state.op].includes(l.operationName))
       && (!state.portal || l.ctx.portal === state.portal)
-      && (state.search || !SEARCH_OPS.includes(l.operationName)));
+      && (state.search || state.op === 'Search' || !SEARCH_OPS.includes(l.operationName)));
   };
 
   function pageList(page, pages) {
@@ -238,7 +238,6 @@
   const draft = { from: new Date(today), to: new Date(today) };
   const fromField = DateField.init($('#f-from'), { date: draft.from, max: draft.to, onChange(d) { draft.from = d; toField.setMin(d); bar.update(); } });
   const toField = DateField.init($('#f-to'), { date: draft.to, min: draft.from, onChange(d) { draft.to = d; fromField.setMax(d); bar.update(); } });
-  fSearch.addEventListener('change', fillOps);
 
   // a query in the real portal → skeleton first (saves / edits / deletes re-render directly)
   const load = () => TableLoading.run($('.tbl-area'), render);
@@ -248,7 +247,7 @@
     load();
   }
   function setFields(v) {
-    $('#f-txn').value = v.txn; fApi.value = v.api; fSearch.checked = v.search; fillOps(); fOp.value = v.op; fPortal.value = v.portal;
+    $('#f-txn').value = v.txn; fApi.value = v.api; fSearch.checked = v.search; fOp.value = v.op; fPortal.value = v.portal; syncSearchSwitch();
     draft.from = v.from; draft.to = v.to;
     fromField.setMax(v.to); toField.setMin(v.from); fromField.set(v.from); toField.set(v.to);
   }
@@ -259,10 +258,10 @@
     fields: [
       { label: 'From', isSet: () => +draft.from !== +today, text: () => fmtDay(draft.from), clear: () => { draft.from = new Date(today); fromField.set(draft.from); toField.setMin(draft.from); } },
       { label: 'To', isSet: () => +draft.to !== +today, text: () => fmtDay(draft.to), clear: () => { draft.to = new Date(today); toField.set(draft.to); fromField.setMax(draft.to); } },
-      { label: 'Supplier', isSet: () => fApi.value !== '', text: () => optText(fApi), clear: () => { fApi.value = ''; } },
-      { label: 'Operation type', isSet: () => !!fOp.value, text: () => fOp.value, clear: () => { fOp.value = ''; } },
-      { label: 'Platform type', isSet: () => !!fPortal.value, text: () => fPortal.value, clear: () => { fPortal.value = ''; } },
-      { label: 'Search logs', isSet: () => fSearch.checked, text: () => 'Included', clear: () => { fSearch.checked = false; fillOps(); } },
+      { label: 'Supplier', isSet: () => fApi.value !== '', text: () => optText(fApi), clear: () => { fApi.value = ''; syncSearchSwitch(); } },
+      { label: 'Operation type', isSet: () => !!fOp.value, text: () => fOp.value, clear: () => { fOp.value = ''; syncSearchSwitch(); } },
+      { label: 'Platform type', isSet: () => !!fPortal.value, text: () => fPortal.value, clear: () => { fPortal.value = ''; syncSearchSwitch(); } },
+      { label: 'Search logs', isSet: () => fSearch.checked, text: () => 'Included', clear: () => { fSearch.checked = false; } },
     ],
     onSearch: applyFilters,
     onReset: () => { setFields(DEFAULTS()); applyFilters(); },

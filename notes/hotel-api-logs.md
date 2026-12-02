@@ -16,9 +16,10 @@ Shared filter bar (`js/filters.js`, same as Map-UI hotel-system): a row with the
   - Default: today / today. No future dates. Never empty.
   - To can't be before From, From can't be after To (the calendars grey out those days).
 - **Supplier** (searchable dropdown) -> `supplierId`. Empty (shows "Supplier") = all; then "Common" (0) and every API supplier, shown "Name - SHORT" (offline suppliers have no API, so they are not listed).
-- **Operation type** (searchable dropdown) -> **new param** (e.g. `operationName`). Empty (shows "Operation type") = all; then: Search, Availability, Cancellation Policy, Re Price, Pre Book, Book, Booking Details, Booking Cancellation Charge, Booking Cancellation. *(Assumption — which log operations each covers: Search = Search + SearchStream; Re Price = ReCheck; Book = Book + BackgroundBooking; Booking Cancellation Charge = CancellationCharge + V2; Booking Cancellation = BookingCancellation + V2; the rest 1:1.)* "Search" is offered only while Include search logs is on (picking it with the switch off would always be empty); turning the switch off clears it.
+- **Operation type** (searchable dropdown) -> **new param** (e.g. `operationName`). Empty (shows "Operation type") = all; then: Search, Availability, Cancellation Policy, Re Price, Pre Book, Book, Booking Details, Booking Cancellation Charge, Booking Cancellation. *(Assumption — which log operations each covers: Search = Search + SearchStream; Re Price = ReCheck; Book = Book + BackgroundBooking; Booking Cancellation Charge = CancellationCharge + V2; Booking Cancellation = BookingCancellation + V2; the rest 1:1.)* "Search" is always offered; picking it returns Search rows whatever the switch says.
 - **Portal** (searchable dropdown) -> **new param** (e.g. `portal`). Empty (shows "Portal") = all; B2B, B2C, B2C APP, API.
 - **Include search logs** (switch) -> `includeSearch`. Off by default. Off = rows of the Search operation are left out (the SearchStream trace still shows, as the live API does).
+  - While Supplier, Operation type or Platform type has a value, the switch is turned off and disabled (search logs aren't relevant then); it becomes available again when all three are empty. Transaction ID and dates don't affect it.
 - Reset defaults: dates = today, switch off, dropdowns empty, Transaction ID empty.
 
 ## List
