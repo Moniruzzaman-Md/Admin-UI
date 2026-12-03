@@ -78,7 +78,7 @@ booking_date: '',                 // 'YYYY-MM-DDTHH:mm'
 check_in: '', check_out: '',      // 'YYYY-MM-DD'
 cancellation_deadline_date: '',   // derived
 status: '', star_rating: '' | 1..5,
-guest_email: '', contact_dial: '', contact_mobile: '', lead_pax_name: '' /* derived */,
+guest_email: '', contact_dial: '', contact_mobile: '' /* read-only: from the selected client's profile (RefData.partners email + phone) */, lead_pax_name: '' /* derived */,
 contracting_comment: '' /* HTML */, special_request: '', remarks: '',
 meal: '',
 rooms: [{ room_type: '', typeAuto?: bool, price: '', priceAuto: true, autoAdded?: bool,

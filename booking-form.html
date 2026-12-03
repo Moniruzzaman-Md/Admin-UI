@@ -101,10 +101,10 @@
       <div class="card" id="hotelCard">
         <div class="card-header" data-toggle><span>Hotel details<span class="hint" id="txnHint"></span></span><span class="room-sum card-sum sum-fit"></span><button type="button" class="room-errs" data-card-errs hidden></button><button type="button" class="arrow" aria-label="Collapse or expand this section"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M207.029 381.476L12.686 187.132c-9.373-9.373-9.373-24.569 0-33.941l22.667-22.667c9.357-9.357 24.522-9.375 33.901-.04L224 284.505l154.745-154.021c9.379-9.335 24.544-9.317 33.901.04l22.667 22.667c9.373 9.373 9.373 24.569 0 33.941L240.971 381.476c-9.373 9.372-24.569 9.372-33.942 0z"/></svg></button></div>
         <div class="card-body"><div class="row c2 c4">
-          <div class="field"><label class="lbl">Hotel name</label><input type="text" placeholder="Enter hotel name" data-bind="hotel_name" data-required><div class="fb">Hotel name is required.</div></div>
-          <div class="field"><label class="lbl">Address</label><input type="text" placeholder="Enter address" data-bind="address" data-required><div class="fb">Address is required.</div></div>
           <div class="field" id="f-country"><label class="lbl req">Country</label><div class="ss" id="ss-country"></div></div>
           <div class="field" id="f-city"><label class="lbl req">City</label><div class="ss" id="ss-city" data-need-path="country_name"></div></div>
+          <div class="field"><label class="lbl">Hotel name</label><input type="text" placeholder="Enter hotel name" data-bind="hotel_name" data-required><div class="fb">Hotel name is required.</div></div>
+          <div class="field"><label class="lbl">Address</label><input type="text" placeholder="Enter address" data-bind="address" data-required><div class="fb">Address is required.</div></div>
           <div class="field"><label class="lbl">Telephone</label><input type="text" placeholder="Enter telephone" data-bind="hotel_phone_number"></div>
           <div class="field"><label class="lbl">HCN</label><input type="text" placeholder="Enter HCN" data-bind="hcn"></div>
           <div class="field" id="f-bookdate"><label class="lbl">Booking date</label><div class="dp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg><input type="text" data-date="datetime" data-bind="booking_date" data-required placeholder="Select date &amp; time"><button type="button" class="dp-clear" data-action="dp-clear" aria-label="Clear">×</button></div><div class="fb">Booking date can't be in the future.</div></div>
@@ -125,11 +125,11 @@
         <div class="card-header" data-toggle><span>Contact details</span><span class="room-sum card-sum sum-fit"></span><button type="button" class="room-errs" data-card-errs hidden></button><button type="button" class="arrow" aria-label="Collapse or expand this section"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M207.029 381.476L12.686 187.132c-9.373-9.373-9.373-24.569 0-33.941l22.667-22.667c9.357-9.357 24.522-9.375 33.901-.04L224 284.505l154.745-154.021c9.379-9.335 24.544-9.317 33.901.04l22.667 22.667c9.373 9.373 9.373 24.569 0 33.941L240.971 381.476c-9.373 9.372-24.569 9.372-33.942 0z"/></svg></button></div>
         <div class="card-body contact-row">
           <div class="row">
-            <div class="field"><label class="lbl">Email</label><input type="text" placeholder="name@example.com" data-bind="guest_email" data-email data-required><div class="fb">Enter a valid email.</div></div>
+            <div class="field"><label class="lbl">Email</label><div class="ro" id="emailRo"></div></div>
           </div>
           <div class="row phone-row">
-            <div class="field" id="f-dial"><label class="lbl req">Country code</label><div class="ss" id="ss-dial"></div><div class="fb">Select a country code.</div></div>
-            <div class="field" id="f-mobile"><label class="lbl req">Mobile number</label><input type="text" inputmode="numeric" maxlength="15" placeholder="Enter mobile number" data-int data-bind="contact_mobile"><div class="fb">Enter 6–15 digits.</div></div>
+            <div class="field"><label class="lbl">Country code</label><div class="ro" id="dialRo"></div></div>
+            <div class="field"><label class="lbl">Mobile number</label><div class="ro" id="mobileRo"></div></div>
           </div>
         </div>
       </div>
@@ -216,9 +216,9 @@
 <script src="js/select.js?v=29"></script>
 <script src="js/tooltip.js?v=5"></script>
 <script src="js/history-legacy.js?v=4"></script>
-<script src="js/data.js?v=20"></script>
+<script src="js/data.js?v=21"></script>
 <script src="js/api-drawer.js?v=26"></script>
 <script src="js/modal.js?v=5"></script>
-<script src="js/booking-form.js?v=133"></script>
+<script src="js/booking-form.js?v=134"></script>
 </body>
 </html>

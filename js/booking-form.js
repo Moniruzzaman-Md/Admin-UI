@@ -32,7 +32,6 @@ const setCities = () => CITY_ITEMS.splice(0, CITY_ITEMS.length, ...(CITIES[state
 const opt = v => ({ id: v, label: v });
 const NATIONALITIES = RefData.countries.map(c => ({ id: c.name, label: c.name, code: c.code }));
 const natCode = c => (NATIONALITIES.find(n => n.id === c) || {}).code || null;
-const DIAL_CODES = RefData.countries.map(c => ({ id: c.dial, label: `${c.dial} ${c.name}` }));
 const STATUSES = ['CONFIRMED', 'RE CONFIRMED', 'CANCELLED'].map(opt);
 const MARKUP_TYPES = ['Percent', 'Fixed'].map(opt);   /* same names as the Markup page */
 const TITLES = ['Mr', 'Ms', 'Mrs'].map(opt);
@@ -287,7 +286,7 @@ const CARD_SUMS = {
   },
   /* half-width too: email · mobile (with its country code) on one line under the title */
   contactCard: {
-    req: () => [[!String(state.guest_email).trim(), '[data-bind="guest_email"]'], [!state.contact_dial, 'f-dial'], [!state.contact_mobile, 'f-mobile']],
+    req: () => [],   /* read-only: comes from the client profile */
     parts: () => [['', state.guest_email, '', 'No email'],
       ['', state.contact_mobile ? `${state.contact_dial || ''} ${state.contact_mobile}`.trim() : '', '', 'No mobile number']],
   },
@@ -963,6 +962,11 @@ function refresh() {
   document.getElementById('f-tz').classList.toggle('is-empty', !!tzLive && tz.hours === '');
   document.getElementById('tzPrev').textContent = tzString() || `UTC${tz.sign}?`;
 
+  /* contact details (read-only, from the client profile) */
+  [['emailRo', state.guest_email, 'Select client first'], ['dialRo', state.contact_dial, '—'], ['mobileRo', state.contact_mobile, '—']].forEach(([id, v, empty]) => {
+    const el = document.getElementById(id); el.textContent = v || empty; el.classList.toggle('is-empty', !v);
+  });
+
   /* deadline (from the client policies) */
   const dl = document.getElementById('deadlineRo');
   dl.textContent = state.cancellation_deadline_date ? fmtDT(state.cancellation_deadline_date) : (state.onePolicy ? [state.cancellation_all] : state.rooms.map(r => r.cancellation)).some(sc => sc.agent.length) ? 'Waiting for client policy fees' : 'Waiting for client policy';
@@ -1123,9 +1127,6 @@ function validate() {
   if (!state.ps.auto) need('f-markupRule', !!state.ps.markupType && state.ps.markupRule === '', 'markup_rule');
   else need('f-markupType', !state.ps.markupType, 'markup_type');
   errors.push(...checkAuto(true));
-  const mob = state.contact_mobile || '';
-  need('f-mobile', mob.length < 6 || mob.length > 15, 'contact_mobile', !mob);
-  need('f-dial', !state.contact_dial, 'contact_dial');
   state.rooms.forEach((r, ri) => {
     r.guests.forEach((g, gi) => need(`f-r${ri}-g${gi}-title`, !g.title, `rooms.${ri}.guests.${gi}.title`));
     /* the lead guest's nationality is required */
@@ -1503,6 +1504,11 @@ function load(m) {
   if (typeof ccEditor !== 'undefined') ccEditor.setContents(state.contracting_comment ? ccEditor.clipboard.convert(state.contracting_comment) : [], 'silent');
 }
 initDates(document.querySelector('.adm-wrap'));
+/* Contact details = the selected client's profile email + phone (empty while no client is selected) */
+function loadContact() {
+  const p = RefData.partners.find(x => x.id === state.customer_id) || {}, ph = p.phone || {};
+  state.guest_email = p.email || ''; state.contact_dial = ph.dial || ''; state.contact_mobile = ph.number || '';
+}
 initSelect('ss-supplier', SUPPLIERS, 'supplier_id', it => {
   state.ps.supplier = it ? it.name : '';
   /* supplier currency follows the supplier */
@@ -1519,12 +1525,14 @@ initSelect('ss-markup', MARKUP_TYPES, 'ps.markupType', () => { state.ps.markupTy
 initSelect('ss-status', STATUSES, 'status', () => { state.status = state.status || ''; }, 'Select status', { noun: 'status' });
 initSelect('ss-platform', PLATFORMS, 'platform', () => {
   state.platform = state.platform || '';
-  if (!(CUSTOMERS[state.platform] || []).some(c => c.id === state.customer_id)) state.customer_id = null;
+  if (!(CUSTOMERS[state.platform] || []).some(c => c.id === state.customer_id)) { state.customer_id = null; loadContact(); }
   setCustomers(); renderPolicies();
 }, 'Select platform', { noSearch: true, noun: 'platform' });
 initSelect('ss-customer', CUSTOMER_ITEMS, 'customer_id', (it, prev) => {
   /* a different agent: currency and market are chosen again */
   if (!it || it.id !== prev) { state.customer_currency = null; state.market_id = null; syncFrom('customer_currency'); setMarkets(); }
+  /* contact details come from the client profile (a different client → its contact details) */
+  if (!it || it.id !== prev) loadContact();
 }, 'Search by name or ID', { showId: true, noun: 'client' });
 initSelect('ss-supCur', CURRENCIES, 'supplier_currency', () => { syncFrom('supplier_currency'); }, 'Select supplier currency');
 initSelect('ss-custCur', CURRENCIES, 'customer_currency', () => {
@@ -1534,7 +1542,6 @@ initSelect('ss-custCur', CURRENCIES, 'customer_currency', () => {
 initSelect('ss-market', MARKET_ITEMS, 'market_id', null, 'Select market', { noun: 'markets' });
 initSelect('ss-meal', MEALS, 'meal', () => { state.meal = state.meal || ''; }, 'Select meal', { noun: 'meals', showCode: true, codePrefix: true, emptyText: 'No meals found' });
 initSelect('ss-tzm', TZ_MINUTES, 'tz.mins', () => { state.tz.mins = state.tz.mins || '00'; }, ':00', { noSearch: true, noClear: true });
-initSelect('ss-dial', DIAL_CODES, 'contact_dial', () => { state.contact_dial = state.contact_dial || ''; }, 'Code', { noun: 'country code' });
 /* ---------- "Other — add offline supplier" → the shared supplier drawer (js/api-drawer.js) ----------
    Same drawer as Offline Supplier List (minus Active: always Active here). The supplier is saved to the shared list
    (so it shows on Offline Supplier List) and selected here. */

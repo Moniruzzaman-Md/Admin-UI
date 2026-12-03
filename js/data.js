@@ -40,14 +40,15 @@
       { name: 'Ops Team', email: 'ops@mynztrip.com' },
       { name: 'Rahim Uddin', email: 'rahim@mynztrip.com' },
     ],
-    // B2B agents = the portal's Partners (Partner Management > Partner List): code = partner code, slNo = "Agent SL No." in the logs
+    // B2B agents = the portal's Partners (Partner Management > Partner List): code = partner code, slNo = "Agent SL No." in the logs;
+    // email + phone = the client profile's contact details (the booking form's Contact details come from these)
     partners: [
-      { id: 1021, code: 'BDP118', slNo: '26040001', name: 'Skyline Travels', enabled: true },
-      { id: 1034, code: 'MYP117', slNo: '26100506', name: 'Bluewave Holidays', enabled: true },
-      { id: 1047, code: 'BDP116', slNo: '25100137', name: 'Northstar Tours', enabled: true },
-      { id: 1052, code: 'INP115', slNo: '26020044', name: 'Green Leaf Travel', enabled: true },
-      { id: 1068, code: 'SGP114', slNo: '26070199', name: 'Coral Bay Trips', enabled: true },
-      { id: 1075, code: 'BDP113', slNo: '25090321', name: 'Sunrise Journeys', enabled: false },
+      { id: 1021, code: 'BDP118', slNo: '26040001', name: 'Skyline Travels', enabled: true, email: 'booking@skylinetravels.example.com', phone: { dial: '+880', number: '1711000222' } },
+      { id: 1034, code: 'MYP117', slNo: '26100506', name: 'Bluewave Holidays', enabled: true, email: 'reservations@bluewave.example.com', phone: { dial: '+60', number: '123456789' } },
+      { id: 1047, code: 'BDP116', slNo: '25100137', name: 'Northstar Tours', enabled: true, email: 'ops@northstartours.example.com', phone: { dial: '+880', number: '1819555333' } },
+      { id: 1052, code: 'INP115', slNo: '26020044', name: 'Green Leaf Travel', enabled: true, email: 'hotels@greenleaf.example.com', phone: { dial: '+91', number: '9820012345' } },
+      { id: 1068, code: 'SGP114', slNo: '26070199', name: 'Coral Bay Trips', enabled: true, email: 'book@coralbay.example.com', phone: { dial: '+65', number: '81234567' } },
+      { id: 1075, code: 'BDP113', slNo: '25090321', name: 'Sunrise Journeys', enabled: false, email: 'info@sunrisejourneys.example.com', phone: { dial: '+880', number: '1912444666' } },
     ],
     // customer (source) markets, each with its currency; listed as "NAME (CUR)"
     markets: [
@@ -235,7 +236,7 @@
         hotel_phone_number: '+60 3 1234 5678', hcn: 'HCN-88213',
         booking_date: '2026-10-12T11:30', cancellation_deadline_date: '2027-02-16T11:59', check_in: '2027-02-20', check_out: '2027-02-23',
         star_rating: 4, status: 'CONFIRMED', lead_pax_name: 'Jane Sample',
-        guest_email: 'jane.sample@example.com', contact_dial: '+44', contact_mobile: '7700900123', meal: 'Room Only',
+        guest_email: 'reservations@bluewave.example.com', contact_dial: '+60', contact_mobile: '123456789', meal: 'Room Only',
         rooms: [
           room('Superior Twin Room', 138, 556.8, 55.68, [
             guest('Ms', 'Jane', 'Sample', 'United Kingdom', { is_lead: true }),
@@ -255,7 +256,7 @@
         hotel_name: 'Lagoon Bay Resort', address: 'Pantai Cenang', country_name: 'Malaysia', city: 'Langkawi',
         booking_date: '2026-11-18T15:00', cancellation_deadline_date: '2026-12-20T23:59', check_in: '2026-12-24', check_out: '2026-12-28',
         star_rating: 5, status: 'CONFIRMED', lead_pax_name: 'Karim Ahmed',
-        guest_email: 'karim.ahmed@example.com', contact_dial: '+880', contact_mobile: '1711000222', meal: 'Breakfast',
+        guest_email: 'booking@skylinetravels.example.com', contact_dial: '+880', contact_mobile: '1711000222', meal: 'Breakfast',
         rooms: [room('Deluxe Double Room', 420, 11130, 500, [
           guest('Mr', 'Karim', 'Ahmed', 'Bangladesh', { is_lead: true }), guest('Mrs', 'Nusrat', 'Ahmed', 'Bangladesh'),
         ])],
@@ -268,7 +269,7 @@
         hotel_name: 'Old Town Boutique Hotel', address: '5 Royal Mile', country_name: 'United Kingdom', city: 'Edinburgh',
         booking_date: '2026-11-20T10:40', cancellation_deadline_date: '2027-01-05T23:59', check_in: '2027-01-10', check_out: '2027-01-13',
         star_rating: 3, status: 'CANCELLED', lead_pax_name: 'Arjun Mehta',
-        guest_email: 'arjun.mehta@example.com', contact_dial: '+91', contact_mobile: '9820012345', meal: 'Half Board',
+        guest_email: 'hotels@greenleaf.example.com', contact_dial: '+91', contact_mobile: '9820012345', meal: 'Half Board',
         rooms: [
           room('Superior Twin Room', 150, 14580, 1166.4, [guest('Mr', 'Arjun', 'Mehta', 'India', { is_lead: true }), guest('Mr', 'Rohan', 'Mehta', 'India')]),
           room('Superior Twin Room', 150, 14580, 1166.4, [guest('Ms', 'Priya', 'Mehta', 'India'), guest('Ms', 'Anika', 'Mehta', 'India', { type: 'Child', child_age: 10 })]),
@@ -285,7 +286,7 @@
           hotel_name: 'Seabreeze Residence', address: '88 Sentosa Gateway', country_name: 'Singapore', city: 'Singapore',
           booking_date: `${d(0)}T09:15`, cancellation_deadline_date: `${d(25)}T23:59`, check_in: d(30), check_out: d(33),
           star_rating: 4, status: 'CONFIRMED', lead_pax_name: 'Wei Ling Tan',
-          guest_email: 'weiling.tan@example.com', contact_dial: '+65', contact_mobile: '81234567', meal: 'Breakfast', hcn: 'HCN-55120',
+          guest_email: 'book@coralbay.example.com', contact_dial: '+65', contact_mobile: '81234567', meal: 'Breakfast', hcn: 'HCN-55120',
           rooms: [room('Family Suite', 260, 377, 37.7, [
             guest('Ms', 'Wei Ling', 'Tan', 'Singapore', { is_lead: true }), guest('Mr', 'Jun', 'Tan', 'Singapore'),
           ])],

@@ -54,7 +54,7 @@ A sticky save bar at the bottom shows Client total price, Cancel and **Create bo
 | Booking source & pricing | Supplier · Supplier ref · Platform · Client "Name (ID: 1034)" · Rate "1 USD = MYR 4.034783" · Markup "10.12%" / "MYR 50.00 per room", + "auto" | supplier, supplier currency, supplier ref, conversion rate, platform, client, client currency, market, markup type (auto on) or markup amount (auto off, type chosen) |
 | Auto calculate markup | Total client price · Total supplier price · No. of rooms | the three inputs (not while locked) |
 | Hotel details | "(reconfirmed) on 12 Oct 2026" (booking status in lower case, then the booking date) · hotel name · category as its own item, the number and the Category field's star icon "4★" (tooltip "4 stars"; not shown when there is no category) · city, country · "20 Feb → 23 Feb 2027 (3)" (nights in brackets) · HCN | hotel name, address, country, city, booking date, check-in, check-out |
-| Contact details | email · mobile with country code | email, country code, mobile |
+| Contact details | email · mobile with country code | none (read-only, from the client profile) |
 | Rooms & guests | Meal · n rooms · n guests "3 adults; 1 child [5]" | every room's missing fields added up (the pill opens the first room that has any) |
 | Cancellation policies | All rooms: Supplier n · Client n (auto) · Free cancellation until … · Per room: Rooms set x/n · Free cancellation until … | each missing policy, empty fees on rows without Full price, UTC hours (UTC chosen), offset hours (client auto) |
 | Price summary | n rooms · Supplier · Converted · Markup (rule) · Client total | none (read-only) |
@@ -64,7 +64,7 @@ A sticky save bar at the bottom shows Client total price, Cancel and **Create bo
 
 ### Screen sizes
 - No sideways scroll from 320 px up. Checked at 320, 375, 600, 768, 900, 1024, 1280, 1440 and 1920 px, sections open and collapsed.
-- Hotel details: 4 fields a row on wide screens (Name · Address · Country · City / Telephone · HCN · Booking date · Deadline / Check-in · Check-out · Booking status · Category), then 2, then 1. Contact details: email beside country code + mobile on wide screens. Contracting comment and Special requests sit side by side and always share one height.
+- Hotel details: 4 fields a row on wide screens (Country · City · Name · Address / Telephone · HCN · Booking date · Deadline / Check-in · Check-out · Booking status · Category), then 2, then 1. Contact details: email beside country code + mobile on wide screens. Contracting comment and Special requests sit side by side and always share one height.
 - Section header at 900 px and narrower: title, pill and arrow on the first line; the collapsed summary gets its own line below. Rooms & guests' "Rooms filled" + Recalculate also go under the title.
 - Booking source summary as space shrinks: Platform is dropped first (≤1240 px section width), then Supplier ref (≤1060 px), then Client (≤700 px). Supplier, Rate and Markup always show.
 - Hotel details summary as space shrinks:
@@ -143,6 +143,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 
 ## 4. Hotel details
 
+- Order: Country, City, Hotel name, Address (then Telephone, HCN, …).
 - **Hotel name, Address, Country, City, Booking date, Check-in and Check-out are required.**
 - City is disabled until Country is set, filtered by it, and cleared when it no longer matches.
 - **Check-out must be later than check-in** (not the same day). The check-out calendar starts the day after check-in. A clash shows "Check-out must be after check-in." at once and blocks Save. The night count is shown beside Check-out.
@@ -155,7 +156,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 
 ## 5. Contact details and comments
 
-- **Contact details:** Email (valid format), Country code (searchable, "+60 Malaysia") and Mobile (digits only, 6–15). All three are required.
+- **Contact details:** Email, Country code and Mobile number are read-only and come from the selected client's profile (Partner List: the client's email and phone). They fill when a client is picked and change when another client is picked; with no client, Email shows "Select client first". On Edit the client is locked, so the booking keeps the contact details it was saved with. Nothing here is typed or validated on the form.
 - **Contracting comment:** rich text (bold, italic, underline, numbered and bullet lists). Sent as `JSON.stringify([html])`, or null when it has no text. Render it as sanitised HTML.
 - **Special requests:** plain text, optional.
 
@@ -312,8 +313,6 @@ Only wrong values and rule explanations have messages. Empty required fields sho
 
 | Where | Message |
 |---|---|
-| Email | Enter a valid email. |
-| Mobile | Enter 6–15 digits. |
 | Booking date | Booking date can't be in the future. |
 | Check-out | Check-out must be after check-in. |
 | Conversion rate | Conversion rate is required and must be more than 0. |
@@ -353,7 +352,8 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 
 **Validation**
 - [ ] An empty new booking blocks Save and gives every required field a red border with no message.
-- [ ] Each of these is flagged: a bad email, a short mobile, same-day check-out, a future booking date, a missing child age, a room without an adult, no lead guest, a missing lead nationality, two guests with the same name (also across rooms, any case).
+- [ ] Picking a client fills Email, Country code and Mobile number from its profile; picking another client replaces them.
+- [ ] Each of these is flagged: same-day check-out, a future booking date, a missing child age, a room without an adult, no lead guest, a missing lead nationality, two guests with the same name (also across rooms, any case).
 - [ ] "n fields need attention" steps through every problem in page order and opens closed sections and rooms.
 
 **Policies**
@@ -514,3 +514,5 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
   - Collapsed Price summary cut off Client total at 580–760 and ~920 px form width: it now drops Converted, then Supplier. Collapsed Cancellation policies cut off "Free cancellation until" at ~580 px: it now drops the Client count.
   - A closed room's header cut off Client price at 570–1060 px when the "fields required" pill showed: the room type now shrinks with "…" first, then Supplier price, the guests and the room type are dropped only while it still doesn't fit.
   - Note fixes: `meal_info.fullMealDetails` is the meal name (`Half Board`), as the code sends; Booking date is required, so the "saved with no booking date" case only applies to older bookings.
+- 2026-12-03 — Contact details (Email, Country code, Mobile number) are no longer typed: they are read-only and loaded from the selected client's profile. Their required checks and the email / mobile format messages are removed.
+- 2026-12-03 — Hotel details now start with Country and City, then Hotel name and Address.
