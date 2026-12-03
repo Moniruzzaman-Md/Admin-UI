@@ -287,7 +287,7 @@ const CARD_SUMS = {
   /* half-width too: email · mobile (with its country code) on one line under the title */
   contactCard: {
     req: () => [],   /* read-only: comes from the client profile */
-    parts: () => [['', state.guest_email, '', 'No email'],
+    parts: () => state.customer_id == null ? [] : [['', state.guest_email, '', 'No email'],
       ['', state.contact_mobile ? `${state.contact_dial || ''} ${state.contact_mobile}`.trim() : '', '', 'No mobile number']],
   },
   /* what the policies add up to, not the policies: scope | coverage | free cancellation until (the booking's deadline) */
@@ -962,8 +962,11 @@ function refresh() {
   document.getElementById('f-tz').classList.toggle('is-empty', !!tzLive && tz.hours === '');
   document.getElementById('tzPrev').textContent = tzString() || `UTC${tz.sign}?`;
 
-  /* contact details (read-only, from the client profile) */
-  [['emailRo', state.guest_email, 'Select client first'], ['dialRo', state.contact_dial, '—'], ['mobileRo', state.contact_mobile, '—']].forEach(([id, v, empty]) => {
+  /* contact details (read-only, from the client profile); the header says what they wait for */
+  const cNeed = !state.platform ? ['platform', 'Select platform type first'] : state.customer_id == null ? ['customer_id', 'Select client first'] : null, cBtn = document.getElementById('contactNeed');
+  cBtn.hidden = !cNeed;
+  if (cNeed) { cBtn.dataset.needPath = cNeed[0]; cBtn.querySelector('span').textContent = cNeed[1]; }
+  [['emailRo', state.guest_email, '—'], ['dialRo', state.contact_dial, '—'], ['mobileRo', state.contact_mobile, '—']].forEach(([id, v, empty]) => {
     const el = document.getElementById(id); el.textContent = v || empty; el.classList.toggle('is-empty', !v);
   });
 

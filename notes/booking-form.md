@@ -54,7 +54,7 @@ A sticky save bar at the bottom shows Client total price, Cancel and **Create bo
 | Booking source & pricing | Supplier · Supplier ref · Platform · Client "Name (ID: 1034)" · Rate "1 USD = MYR 4.034783" · Markup "10.12%" / "MYR 50.00 per room", + "auto" | supplier, supplier currency, supplier ref, conversion rate, platform, client, client currency, market, markup type (auto on) or markup amount (auto off, type chosen) |
 | Auto calculate markup | Total client price · Total supplier price · No. of rooms | the three inputs (not while locked) |
 | Hotel details | "(reconfirmed) on 12 Oct 2026" (booking status in lower case, then the booking date) · hotel name · category as its own item, the number and the Category field's star icon "4★" (tooltip "4 stars"; not shown when there is no category) · city, country · "20 Feb → 23 Feb 2027 (3)" (nights in brackets) · HCN | hotel name, address, country, city, booking date, check-in, check-out |
-| Contact details | email · mobile with country code | none (read-only, from the client profile) |
+| Contact details | email · mobile with country code (none while it waits for a client) | none (read-only, from the client profile) |
 | Rooms & guests | Meal · n rooms · n guests "3 adults; 1 child [5]" | every room's missing fields added up (the pill opens the first room that has any) |
 | Cancellation policies | All rooms: Supplier n · Client n (auto) · Free cancellation until … · Per room: Rooms set x/n · Free cancellation until … | each missing policy, empty fees on rows without Full price, UTC hours (UTC chosen), offset hours (client auto) |
 | Price summary | n rooms · Supplier · Converted · Markup (rule) · Client total | none (read-only) |
@@ -156,7 +156,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 
 ## 5. Contact details and comments
 
-- **Contact details:** Email, Country code and Mobile number are read-only and come from the selected client's profile (Partner List: the client's email and phone). They fill when a client is picked and change when another client is picked; with no client, Email shows "Select client first". On Edit the client is locked, so the booking keeps the contact details it was saved with. Nothing here is typed or validated on the form.
+- **Contact details:** Email, Country code and Mobile number are read-only and come from the selected client's profile (Partner List: the client's email and phone). They fill when a client is picked and change when another client is picked; with no client they show "—" and the section header shows a lock pill naming what it waits for ("Select platform type first" / "Select client first"); clicking it goes to that field. On Edit the client is locked, so the booking keeps the contact details it was saved with. Nothing here is typed or validated on the form.
 - **Contracting comment:** rich text (bold, italic, underline, numbered and bullet lists). Sent as `JSON.stringify([html])`, or null when it has no text. Render it as sanitised HTML.
 - **Special requests:** plain text, optional.
 
@@ -327,7 +327,7 @@ Only wrong values and rule explanations have messages. Empty required fields sho
 | Missing policy (Add button) | + Add at least one {supplier / client} policy[ for this room] |
 | UTC hours | A UTC+ offset can be at most 14 hours. · A UTC− offset can be at most 12 hours. · UTC+14 can't have minutes — choose :00. |
 | Rooms filled pill (tooltip) | Matches the no. of rooms in Auto calculate markup · Auto calculate is for N rooms. Add / Remove a room or change the no. of rooms. · Room prices add up to {x}, not {S}. Recalculate or fix the prices. |
-| Locked section headers | Select supplier first · Select platform type first · Select client first · Select client currency first · Enter conversion rate first · Select markup type first · Enter total client price first · Enter total supplier price first · Enter no. of rooms first · Total client price is below the cost · Enter markup amount first · Enter room n price first |
+| Locked section headers | Contact details: Select platform type first · Select client first. Others: Select supplier first · Select platform type first · Select client first · Select client currency first · Enter conversion rate first · Select markup type first · Enter total client price first · Enter total supplier price first · Enter no. of rooms first · Total client price is below the cost · Enter markup amount first · Enter room n price first |
 | Toasts | Room prices recalculated · ‹name› added to Offline Supplier List · Booking … created / updated (on All Booking) |
 
 ## 13. How to test
@@ -516,3 +516,4 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
   - Note fixes: `meal_info.fullMealDetails` is the meal name (`Half Board`), as the code sends; Booking date is required, so the "saved with no booking date" case only applies to older bookings.
 - 2026-12-03 — Contact details (Email, Country code, Mobile number) are no longer typed: they are read-only and loaded from the selected client's profile. Their required checks and the email / mobile format messages are removed.
 - 2026-12-03 — Hotel details now start with Country and City, then Hotel name and Address.
+- 2026-12-03 — Contact details header shows a lock pill ("Select platform type first" / "Select client first") until a client is picked, like the other locked sections; the fields show "—" meanwhile.
