@@ -215,7 +215,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 - **Fees:**
   - **A fee can't exceed the price it covers**: supplier fee ≤ supplier price, typed client fee ≤ client price (totals for all rooms, the room's price per room). The check runs at once, with "Can't be more than the total supplier price: USD 240.00.".
   - **Full price** tick: the fee becomes read-only and equals the covered price. It follows price changes and stays empty until that price is known.
-  - **Paired across sides:** the client and supplier policy in the same row always share the Full price state.
+  - **One way:** a Full price supplier policy makes the client policy in the same row Full price too (its tick is locked on, tooltip "Supplier policy is Full price"); a Full price client policy leaves the supplier policy as it is — the client may pay full price when the supplier does not charge it. A new client policy starts ticked when its row's supplier policy is Full price.
 - **Auto calculate client policy** (switch; on for new bookings; off for bookings saved before it existed). It follows Hotel_API (`APICommonHelper.ConvertCancellationPolicy`, `HotelMapperManager.CalculateCancellationPrice`):
   - One read-only client policy per supplier policy.
   - **From = supplier From − offset − 1 s; To = supplier To − offset − 2 s.** The Offset is in hours (0–720, required, default 36).
@@ -517,3 +517,4 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-03 — Contact details (Email, Country code, Mobile number) are no longer typed: they are read-only and loaded from the selected client's profile. Their required checks and the email / mobile format messages are removed.
 - 2026-12-03 — Hotel details now start with Country and City, then Hotel name and Address.
 - 2026-12-03 — Contact details header shows a lock pill ("Select platform type first" / "Select client first") until a client is picked, like the other locked sections; the fields show "—" meanwhile.
+- 2026-12-06 — Full price is one way: supplier Full price → client Full price (client tick locked on); client Full price alone leaves the supplier unticked. With auto calculate client policy on, a Full price supplier policy still gives a full-price client fee.

@@ -614,6 +614,9 @@ function derive() {
      client fee (typed client policies) = their client price. Empty until that price is known. */
   (state.onePolicy ? [[state.cancellation_all, ps.supplierPrice, ps.finalPrice]] : rooms.map(rm => [rm.cancellation, rm.price ?? '', rm._cust]))
     .forEach(([sc, supFull, custFull]) => {
+      /* one way: a Full price supplier policy makes the client policy in the same row Full price too;
+         a Full price client policy leaves the supplier policy as it is */
+      if (!state.clientAuto) sc.supplier.forEach((p, i) => { if (p.full && sc.agent[i]) sc.agent[i].full = true; });
       sc.supplier.forEach(p => { if (p.full) p.cancellationPrice = supFull === '' ? '' : fmtMoney(supFull); });
       if (!state.clientAuto) sc.agent.forEach(p => { if (p.full) p.cancellationPrice = custFull === '' ? '' : fmtMoney(custFull); });
     });
@@ -879,6 +882,16 @@ function refresh() {
     const ig = inp.parentElement, full = !!get(inp.dataset.full) && !ig.classList.contains('locked');
     if (full) { inp.disabled = true; inp.placeholder = 'Needs the room price'; }
     ig.classList.toggle('calc', full);
+  });
+  /* a client Full price tick is locked on while the supplier policy in the same row is Full price */
+  document.querySelectorAll('input[type=checkbox][data-bind$=".full"]').forEach(chk => {
+    const m = chk.dataset.bind.match(/^(.*)\.agent\.(\d+)\.full$/);
+    if (!m) return;
+    const locked = !!get(`${m[1]}.supplier`)?.[+m[2]]?.full;
+    chk.disabled = locked;
+    const lbl = chk.closest('label');
+    lbl.classList.toggle('is-ro', locked);
+    if (locked) lbl.dataset.tooltip = 'Supplier policy is Full price'; else delete lbl.dataset.tooltip;
   });
 
   /* Auto calculate markup: the markup amount is calculated (read-only); the section waits for what it needs */
@@ -1308,9 +1321,7 @@ document.addEventListener('input', e => {
     set(other, el.value !== '' && v > 0 ? +(1 / v).toFixed(6) : '');   /* 6 dp, as shown — the maths and payload use this value */
   }
   /* switching the calculation off keeps the calculated client policies as an editable start */
-  /* Full price is paired: the client and supplier policy in the same row are ticked / unticked together */
-  const fp = path.match(/^(.*)\.(agent|supplier)\.(\d+)\.full$/);
-  if (fp) { const other = get(`${fp[1]}.${fp[2] === 'agent' ? 'supplier' : 'agent'}`)[+fp[3]]; if (other) other.full = el.checked; }
+  /* Full price is one way: supplier Full price → client Full price (enforced in derive); client Full price alone leaves the supplier as it is */
   if (path === 'onePolicy' || path === 'clientAuto') { derive(); renderPolicies(); }
   if (el.hasAttribute('data-policy-title') && !state.onePolicy) renderPolicies();
   refresh();
@@ -1425,7 +1436,8 @@ document.addEventListener('click', e => {
   if (a === 'rm-room') { state.rooms.splice(i, 1); renderRooms(); renderPolicies(); }
   if (a === 'add-policy') {
     const list = get(b.dataset.scope)[b.dataset.kind], from = plusOneSec(list.at(-1)?.toDate);
-    const pair = get(b.dataset.scope)[b.dataset.kind === 'agent' ? 'supplier' : 'agent'][list.length];   /* same row on the other side */
+    /* a new client policy starts Full price when the supplier policy in its row is */
+    const pair = b.dataset.kind === 'agent' ? get(b.dataset.scope).supplier[list.length] : null;
     list.push({ fromDate: from, fromAuto: !!from, toDate: '', cancellationPrice: '', full: !!(pair && pair.full) });
     renderPolicies();
   }

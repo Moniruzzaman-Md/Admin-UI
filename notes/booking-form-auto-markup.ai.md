@@ -315,7 +315,7 @@ Fields, 4 a row on wide screens:
   - **Full price** tick.
 - **New policy:**
   - From = the previous To + 1 s, and keeps following it until changed.
-  - Full price copies the paired row's state.
+  - Full price starts unticked, except a client policy whose row's supplier policy is Full price.
 - **Rules:**
   - **To can't be before From** ("To can't be before From.", at once). The same time is allowed.
   - **A fee can't exceed the price it covers**, checked at once:
@@ -323,7 +323,7 @@ Fields, 4 a row on wide screens:
     - the totals for all rooms, or the room's price per room
     - Message: "Can't be more than the {total|room} {supplier|client} price: {CUR amount}."
   - **Full price:** the fee is read-only and equals the covered price. It follows price changes and is empty until that price is known.
-  - **Full price is paired:** the client and supplier policy in the same row always share it.
+  - **Full price is one way:** supplier Full price forces the client policy in the same row to Full price (tick locked on); client Full price alone leaves the supplier as it is.
   - **At least one supplier policy** (per room: one for each room). Typed client policies need one too. A missing one blocks Save, and its Add button turns red with "+ Add at least one {supplier|client} policy[ for this room]".
 - **Auto calculate client policy** (switch with Offset hours; on for new bookings, off for old ones). It matches Hotel_API (`APICommonHelper.ConvertCancellationPolicy`, `HotelMapperManager.CalculateCancellationPrice`).
   - One read-only client policy per supplier policy:
