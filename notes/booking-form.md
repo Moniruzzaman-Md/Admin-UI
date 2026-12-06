@@ -126,7 +126,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
   - Raising N adds rooms (copying Room 1's type).
   - Lowering N removes only untouched rooms it added. Rooms with data are never removed; the mismatch is flagged instead.
 - **Prices:**
-  - Rooms 1…N−1 get `round2(S ÷ N)` unless typed by hand.
+  - Rooms 1…N−1 get `round2(S ÷ N)` unless typed by hand. Changing No. of rooms or Total supplier price drops every typed room price and splits all rooms equally again. If there are more rooms than No. of rooms (rooms with details are never removed by themselves), the first N rooms share the total, the extra rooms get no price (field disabled "Not counted · No. of rooms is N", header pill "Not counted · remove") and Cancellation policies wait on "Remove room or change no. of rooms first".
   - **The last room takes the balance**, S − the others. It's read-only, labelled "Price (supplier · balance)".
   - Its client price is also a balance, C − the other rooms' client prices, so the booking total is exactly C.
   - Either balance below 1.00 is an error on that room ("Balance is USD -124.00. Must be at least 1.00 — …").
@@ -518,3 +518,5 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-03 — Hotel details now start with Country and City, then Hotel name and Address.
 - 2026-12-03 — Contact details header shows a lock pill ("Select platform type first" / "Select client first") until a client is picked, like the other locked sections; the fields show "—" meanwhile.
 - 2026-12-06 — Full price is one way: supplier Full price → client Full price (client tick locked on); client Full price alone leaves the supplier unticked. With auto calculate client policy on, a Full price supplier policy still gives a full-price client fee.
+- 2026-12-06 — Auto calculate markup: changing No. of rooms or Total supplier price now drops hand-typed room prices and splits every room equally again (before, typed prices were kept and the last room could go negative).
+- 2026-12-06 — Auto calculate markup: lowering No. of rooms below the rooms that have details now re-splits the total over the first N rooms at once; extra rooms show "Not counted · remove" and have no price until removed.

@@ -396,9 +396,9 @@ function updateRoomHeads() {
        plus any problem already shown in red inside it. After a save attempt the red ones cover everything. */
     const shown = errs.filter(e => box.contains(e)).length;
     const n = shown + (submitted ? 0 : roomMissing(r, ri));
-    const pill = box.querySelector('.room-errs');
-    pill.hidden = !n;
-    pill.textContent = `${n} field${n === 1 ? '' : 's'} required`;
+    const pill = box.querySelector('.room-errs'), extra = !!(autoCalc && autoCalc.balance && ri > autoCalc.lastIdx);
+    pill.hidden = !n && !extra;
+    pill.textContent = extra ? 'Not counted · remove' : `${n} field${n === 1 ? '' : 's'} required`;
   });
   fitRoomSums();
 }
@@ -540,9 +540,12 @@ function autoState() {
   const S = Number(ps.autoSupplier), N = Number(ps.autoRooms), C = Number(ps.autoClient);
   a.hasS = ps.autoSupplier !== '' && S > 0; a.hasN = ps.autoRooms !== '' && N >= 1; a.hasC = ps.autoClient !== '';
   /* equal split of the supplier total, last room takes the rounding */
-  if (a.hasS && a.hasN && state.rooms.length === N) {
+  /* more rooms than No. of rooms (rooms with details aren't removed by themselves): the first N rooms share S,
+     the extra rooms get no price until they're removed */
+  if (a.hasS && a.hasN && state.rooms.length >= N) {
     const per = round2(S / N);
-    a.split = state.rooms.map((rm, i) => fmtMoney(i === N - 1 ? round2(S - per * (N - 1)) : per));
+    a.lastIdx = N - 1;
+    a.split = state.rooms.map((rm, i) => i > N - 1 ? '' : fmtMoney(i === N - 1 ? round2(S - per * (N - 1)) : per));
   }
   if (a.hasS) { a.cost = round2(S * Number(ps.conversionRate)); }
   if (a.hasS && a.hasC) { a.diff = round2(C - a.cost); a.low = a.diff < 0; }
@@ -570,9 +573,10 @@ function derive() {
   const ac = autoCalc;
   if (ac) {
     if (ac.split) {
-      rooms.forEach((rm, i) => { if (i < rooms.length - 1 && rm.priceAuto !== false) rm.price = ac.split[i]; });
-      /* the last room takes the balance of the total supplier price (read-only while auto is on) */
-      const others = rooms.slice(0, -1), last = rooms.at(-1);
+      const L = ac.lastIdx;
+      rooms.forEach((rm, i) => { if (i > L) { rm.price = ''; rm.priceAuto = true; } else if (i < L && rm.priceAuto !== false) rm.price = ac.split[i]; });
+      /* the last counted room takes the balance of the total supplier price (read-only while auto is on) */
+      const others = rooms.slice(0, L), last = rooms[L];
       last.priceAuto = true;
       last.price = others.every(rm => rm.price !== '' && rm.price != null) ? fmtMoney(round2(Number(ps.autoSupplier) - others.reduce((x, rm) => x + Number(rm.price), 0))) : '';
       ac.balance = true;
@@ -930,8 +934,10 @@ function refresh() {
     const inp = document.querySelector(`[data-bind="rooms.${ri}.price"]`), f = inp?.closest('.field'); if (!f) return;
     f.classList.toggle('auto-edited', !!(mis && mis.kind === 'price' && r.priceAuto === false));
     /* the last room takes the balance: read-only while auto calculate is on */
-    const bal = !!(ac && ac.balance && ri === state.rooms.length - 1), ig = inp.parentElement;
+    const bal = !!(ac && ac.balance && ri === ac.lastIdx), ig = inp.parentElement;
     if (bal && !ig.classList.contains('locked')) { inp.disabled = true; inp.placeholder = 'Needs the other room prices'; }
+    /* a room beyond No. of rooms isn't priced: it has to be removed (or No. of rooms raised) */
+    if (ac && ac.balance && ri > ac.lastIdx) { inp.disabled = true; inp.placeholder = `Not counted · No. of rooms is ${ac.lastIdx + 1}`; }
     ig.classList.toggle('calc', bal);
     ig.title = bal ? 'Total supplier price − the other rooms' : ig.title;
     const hint = f.querySelector('label .hint'); if (hint) hint.textContent = bal ? '(supplier · balance)' : '(supplier)';
@@ -1079,6 +1085,7 @@ function policyNeed() {
     if (!ac.hasS) return ['ps.autoSupplier', 'Enter total supplier price first'];
     if (!ac.hasN) return ['ps.autoRooms', 'Enter no. of rooms first'];
     if (ac.low) return ['ps.autoClient', 'Total client price is below the cost'];
+    if (state.rooms.length > Number(ps.autoRooms)) return ['ps.autoRooms', `Remove room${state.rooms.length - Number(ps.autoRooms) > 1 ? 's' : ''} or change no. of rooms first`];
   } else if (ps.markupType && ps.markupRule === '') return ['ps.markupRule', 'Enter markup amount first'];
   if (ps.markupType === 'Percent') { const i = state.rooms.findIndex(r => r.price === '' || r.price == null); if (i >= 0) return [`rooms.${i}.price`, state.rooms.length > 1 ? `Enter room ${i + 1} price first` : 'Enter room price first']; }
   return null;
@@ -1184,7 +1191,7 @@ function checkAuto(sub) {
   document.getElementById('autoBar').classList.toggle('is-invalid', sub && bad && !underFill);
   if (bad) errs.push('auto_rooms');
   /* the last room takes the balance: its supplier and client price must stay at least 1.00 */
-  const n = state.rooms.length, last = state.rooms[n - 1];
+  const n = ac && ac.balance ? ac.lastIdx + 1 : state.rooms.length, last = state.rooms[n - 1];
   const flag = (f, fb, low, msg, key) => {
     if (!f || !fb) return;
     if (fb.dataset.def === undefined) fb.dataset.def = fb.textContent;
@@ -1296,6 +1303,8 @@ document.addEventListener('input', e => {
   set(path, el.type === 'checkbox' ? el.checked : el.value);
   /* a room price typed by hand is kept (no longer split by Auto calculate markup) */
   const rp = path.match(/^rooms\.(\d+)\.price$/); if (rp) state.rooms[+rp[1]].priceAuto = false;
+  /* …until No. of rooms or Total supplier price changes: typed prices belong to the old split, so every room is split equally again */
+  if (path === 'ps.autoRooms' || path === 'ps.autoSupplier') state.rooms.forEach(r => { r.priceAuto = true; });
   /* Room 1's type fills the other rooms whose type is empty (and keeps following while it's still that copy);
      a type typed in another room is that room's own */
   const rt = path.match(/^rooms\.(\d+)\.room_type$/);

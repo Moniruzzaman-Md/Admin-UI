@@ -178,9 +178,10 @@ Agents quote the client a total first and book later; the supplier price may hav
 cost = round2(S × rate);  diff = round2(C − cost)               // diff < 0 → error on C, markupRule empty, block save
 markupRule = Fixed   ? round2(diff / N)
              Percent ? (cost ? round2(diff / cost × 100) : 0)
-if rooms.length == N and S > 0:
+if rooms.length >= N and S > 0:          // rooms beyond N: price = "" (not counted, must be removed)
    per = round2(S / N)
    rooms 0…N−2: price = priceAuto ? per : typed price
+   changing No. of rooms (autoRooms) or Total supplier price (autoSupplier) sets every room's priceAuto = true (typed prices dropped)
    last room:   price = round2(S − Σ other prices)              // read-only "balance"; < 1.00 → error
 compute every room normally with markupRule (§5)
 if rooms match N, every room is priced and diff ≥ 0:
