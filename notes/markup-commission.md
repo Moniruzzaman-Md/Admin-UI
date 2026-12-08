@@ -215,3 +215,5 @@ Still open (backend, doesn't change the screen): whether the pricing service can
 - 2026-11-23 — Filter bar identical to the other list pages (same search box size at every screen size). **Check overlaps** moved to the page header next to New markup (like Download on All Booking); on a narrow screen both show just their icon.
 - 2026-11-25 — Temporary suppliers are now offline suppliers (own list); still not listed. Backend: `is_offline` replaces `is_temporary`.
 - 2026-11-25 — Page title renamed **Markup List** (was Default Markup (Hotel)).
+- 2026-12-08 — Platform type / Client cell matches All Booking: grey line "B2B › partner code" (no code chip), client name under it in regular text; "B2B" / "All" then "All clients" when the rule has no client. Disabled tag unchanged.
+- 2026-12-08 — Client code has a copy button (as on All Booking): copies the code, shows "‹code› copied", the code blinks once (1s). Rules without a client have no button.

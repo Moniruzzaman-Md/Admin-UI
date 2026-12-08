@@ -9,8 +9,8 @@
    HotelApis.CURRENCIES currencies an API can have
    HotelApis.save()     write the list after any change (create, edit)
    HotelApis.nextId()   id for a new API
-   Bookings.list        manual hotel bookings (All Booking list; the booking form creates + edits them). API bookings
-                        come from the suppliers, so the prototype can't show them: only manual bookings are listed.
+   Bookings.list        hotel bookings (All Booking list): manual ones (booking_type offline; the booking form creates +
+                        edits them) and sample online (API) ones, which the prototype can't create.
    Bookings.get(id) / Bookings.upsert(rec)   read one / add or replace one (saves)
    AdminData.reset()    clear everything saved and go back to the seed data */
 (function () {
@@ -49,6 +49,8 @@
       { id: 1052, code: 'INP115', slNo: '26020044', name: 'Green Leaf Travel', enabled: true, email: 'hotels@greenleaf.example.com', phone: { dial: '+91', number: '9820012345' } },
       { id: 1068, code: 'SGP114', slNo: '26070199', name: 'Coral Bay Trips', enabled: true, email: 'book@coralbay.example.com', phone: { dial: '+65', number: '81234567' } },
       { id: 1075, code: 'BDP113', slNo: '25090321', name: 'Sunrise Journeys', enabled: false, email: 'info@sunrisejourneys.example.com', phone: { dial: '+880', number: '1912444666' } },
+      // a long partner name, to see how name columns cope (user, 2026-12-08)
+      { id: 1089, code: 'MYP112', slNo: '26110723', name: 'Golden Horizon International Travel & Tours Sdn Bhd', enabled: true, email: 'reservations@goldenhorizon.example.com', phone: { dial: '+60', number: '198765432' } },
     ],
     // customer (source) markets, each with its currency; listed as "NAME (CUR)"
     markets: [
@@ -84,13 +86,41 @@
       ['Breakfast Dinner', 'BD'], ['Lunch Only', 'LO'], ['Dinner Only', 'DO'], ['Lunch Dinner', 'LD'], ['Lunch Or Dinner', 'LOD'], ['All Inclusive Soft', 'AI'],
       ['Ultra All Inclusive', 'AI'], ['Premium All Inclusive', 'AI'], ['Super All Inclusive', 'AI'], ['Half Board Plus', 'HB'], ['Full Board Plus', 'FB'],
       ['Self Catering', 'SC'], ['Iftar', 'IR'], ['Suhur', 'SR'], ['Iftar And Suhur', 'IS'], ['Iftar Or Suhur', 'IOS']],
-    hotels: ['Harbour View Hostel', 'Lagoon Bay Resort', 'Old Town Boutique Hotel', 'Riverside Suites', 'Palm Grove Inn', 'Skyline City Hotel', 'Garden Court Hotel', 'Seabreeze Residence'],
+    // hotel directory: the manual booking form's Hotel name suggestions (pick one = its city, country, address, phone, stars).
+    // The first 8 also name the dummy hotels on the log pages.
+    hotels: [
+      { name: "Harbour View Hostel", city: "Singapore", country: "Singapore", address: "21 Keppel Road", phone: "+65 6271 4400", stars: 2 },
+      { name: "Lagoon Bay Resort", city: "Langkawi", country: "Malaysia", address: "Pantai Cenang", phone: "+60 4 955 1200", stars: 4 },
+      { name: "Old Town Boutique Hotel", city: "Edinburgh", country: "United Kingdom", address: "5 Royal Mile", phone: "+44 131 555 0101", stars: 4 },
+      { name: "Riverside Suites", city: "Bangkok", country: "Thailand", address: "88 Charoen Krung Road", phone: "+66 2 266 9000", stars: 4 },
+      { name: "Palm Grove Inn", city: "Kuala Lumpur", country: "Malaysia", address: "12 Jalan Example, Bukit Bintang", phone: "+60 3 2141 7788", stars: 3 },
+      { name: "Skyline City Hotel", city: "Dubai", country: "United Arab Emirates", address: "Sheikh Zayed Road", phone: "+971 4 331 2000", stars: 5 },
+      { name: "Garden Court Hotel", city: "London", country: "United Kingdom", address: "30 Kensington Gardens Square", phone: "+44 20 7229 2553", stars: 3 },
+      { name: "Seabreeze Residence", city: "Singapore", country: "Singapore", address: "88 Sentosa Gateway", phone: "+65 6275 0100", stars: 4 },
+      { name: "Dhaka Regency Hotel", city: "Dhaka", country: "Bangladesh", address: "Airport Road, Nikunja 2", phone: "+880 2 8901 6000", stars: 5 },
+      { name: "Amari Dhaka", city: "Dhaka", country: "Bangladesh", address: "47 Road 41, Gulshan 2", phone: "+880 2 9898 0100", stars: 5 },
+      { name: "Emerald Dhaka", city: "Dhaka", country: "Bangladesh", address: "House 29, Road 11, Banani", phone: "+880 2 5504 1212", stars: 4 },
+      { name: "Hotel Agrabad", city: "Chattogram", country: "Bangladesh", address: "Agrabad C/A", phone: "+880 31 713 311", stars: 4 },
+      { name: "Sea Pearl Beach Resort", city: "Cox's Bazar", country: "Bangladesh", address: "Inani Beach", phone: "+880 341 52 090", stars: 5 },
+      { name: "Kuala Lumpur Grand Tower", city: "Kuala Lumpur", country: "Malaysia", address: "168 Jalan Bukit Bintang", phone: "+60 3 2142 1000", stars: 5 },
+      { name: "Penang Heritage Hotel", city: "George Town", country: "Malaysia", address: "10 Lebuh Armenian", phone: "+60 4 263 1188", stars: 3 },
+      { name: "Bali Sunset Villas", city: "Bali", country: "Indonesia", address: "Jalan Pantai Kuta", phone: "+62 361 751 999", stars: 4 },
+      { name: "Jakarta City Lights", city: "Jakarta", country: "Indonesia", address: "Jalan M.H. Thamrin 28", phone: "+62 21 3983 8888", stars: 4 },
+      { name: "Phuket Ocean Resort", city: "Phuket", country: "Thailand", address: "Patong Beach Road", phone: "+66 76 340 400", stars: 4 },
+      { name: "Bangkok Riverside Palace", city: "Bangkok", country: "Thailand", address: "257 Charoen Nakhon Road", phone: "+66 2 476 0022", stars: 5 },
+      { name: "Makkah Clock View Hotel", city: "Makkah", country: "Saudi Arabia", address: "King Abdul Aziz Endowment", phone: "+966 12 571 7777", stars: 5 },
+      { name: "Madinah Gate Hotel", city: "Madinah", country: "Saudi Arabia", address: "King Faisal Road", phone: "+966 14 818 1000", stars: 4 },
+      { name: "Dubai Marina Suites", city: "Dubai", country: "United Arab Emirates", address: "Marina Walk", phone: "+971 4 399 9000", stars: 4 },
+      { name: "London Bridge Inn", city: "London", country: "United Kingdom", address: "8 Borough High Street", phone: "+44 20 7855 2200", stars: 3 },
+    ],
     roomTypes: ['Dormitory - Female Only', 'Deluxe Double Room', 'Superior Twin Room', 'Family Suite'],
   };
   RefData.userEmail = name => (RefData.users.find(u => u.name === name) || {}).email || '';
   RefData.mealName = code => (RefData.meals.find(m => m[1] === code) || [code])[0];
   // a market as every dropdown lists it: "Malaysia (MYR)"
   RefData.marketLabel = m => `${m.name} (${m.currency})`;
+  // a country as every country list shows it: "Bangladesh (BD)"
+  RefData.countryLabel = c => `${c.name} (${c.code})`;
   window.RefData = RefData;
 
   /* ---------- hotel APIs: seed ---------- */
@@ -230,7 +260,7 @@
     const room = (type, price, conv, mk, guests) => ({ room_type: type, price, _conv: conv, _mk: mk, _cust: Math.round((conv + mk) * 100) / 100, guests, cancellation: { essentialInformation: '', agent: [], supplier: [] } });
     const base = { onePolicy: true, tz: { mode: 'Local', sign: '+', hours: '', mins: '00' }, special_request: '', contracting_comment: '', hotel_phone_number: '', hcn: '' };
     return [
-      { id: 1, txn: 'NZH100000000012345', createdAt: '2026-10-12T11:30:00', createdBy: 'Ops Team', payment: 'Fully Paid', state: { ...base,
+      { id: 1, txn: 'NZH100000000012345', createdAt: '2026-10-12T11:30:00', createdBy: 'Ops Team', payment: 'Unpaid', state: { ...base,
         supplier_id: 1, supplier_currency: 'USD', platform: 'B2B', customer_id: 1034, customer_currency: 'MYR', market_id: 11,
         hotel_name: 'Palm Grove Inn', address: '12 Jalan Example, Bukit Bintang', country_name: 'Malaysia', city: 'Kuala Lumpur',
         hotel_phone_number: '+60 3 1234 5678', hcn: 'HCN-88213',
@@ -264,7 +294,7 @@
         ps: { supplier: 'Dida', supplierCurrency: 'MYR', supplierPrice: 420, portalCurrency: 'BDT', conversionRate: 26.5, reverseRate: 0.037736, convertedPrice: 11130, markupType: 'Fixed', markupRule: 500, markupAmount: 500, noOfRooms: 1, finalPrice: 11630, issue: '' },
         cancellation_all: pol('2026-12-20T23:59:58', 11630, '2026-12-21T00:00:00', 420),
       } },
-      { id: 3, txn: 'NZH100000000012402', createdAt: '2026-11-20T10:42:00', createdBy: 'Super Admin', updatedAt: '2026-11-21T09:15:00', updatedBy: 'Ops Team', payment: 'Refunded', state: { ...base,
+      { id: 3, txn: 'NZH100000000012402', createdAt: '2026-11-20T10:42:00', createdBy: 'Super Admin', updatedAt: '2026-11-21T09:15:00', updatedBy: 'Ops Team', payment: 'Fully Paid', refund: 31492.8, state: { ...base,
         supplier_id: 9, supplier_currency: 'EUR', platform: 'B2B', customer_id: 1052, customer_currency: 'INR', market_id: 41,
         hotel_name: 'Old Town Boutique Hotel', address: '5 Royal Mile', country_name: 'United Kingdom', city: 'Edinburgh',
         booking_date: '2026-11-20T10:40', cancellation_deadline_date: '2027-01-05T23:59', check_in: '2027-01-10', check_out: '2027-01-13',
@@ -281,7 +311,7 @@
       // made today (dates relative to the day the demo data is first loaded), so All Booking's default "today" list has a row
       (() => {
         const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-        return { id: 4, txn: 'NZH100000000012419', createdAt: `${d(0)}T09:20:00`, createdBy: 'Ops Team', payment: 'Fully Paid', state: { ...base,
+        return { id: 4, txn: 'NZH100000000012419', createdAt: `${d(0)}T09:20:00`, createdBy: 'Ops Team', payment: 'Partially Paid', paid: 124.41, state: { ...base,
           supplier_id: 5, supplier_currency: 'EUR', platform: 'B2B', customer_id: 1068, customer_currency: 'SGD', market_id: 101,
           hotel_name: 'Seabreeze Residence', address: '88 Sentosa Gateway', country_name: 'Singapore', city: 'Singapore',
           booking_date: `${d(0)}T09:15`, cancellation_deadline_date: `${d(25)}T23:59`, check_in: d(30), check_out: d(33),
@@ -295,7 +325,93 @@
           cancellation_all: pol(`${d(25)}T23:59:58`, 414.7, `${d(26)}T00:00:00`, 260),
         } };
       })(),
+      ...statusSamples(),
     ];
+  }
+  /* 2026-12-07: at least 2 bookings of every status (incl. the hidden ones: PENDING, REQUESTED FOR CANCEL, FORCE CANCEL).
+     Dates are relative to the day the data is first loaded: the first of each pair is booked today (shows in the default list). */
+  function statusSamples() {
+    const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const SUP = { 1: ['TBO Holidays', 'USD', 'TBO'], 2: ['Dida', 'MYR', 'DIDA'], 3: ['RateHawk', 'MYR', 'RH'], 5: ['Hotelbeds', 'EUR', 'HB'], 6: ['WebBeds', 'USD', 'WB'], 10: ['Travco', 'GBP', 'TRV'], 11: ['Manual Contracts', 'MYR', 'MAN'] };
+    const CL = { 1021: ['BDT', 21, 'booking@skylinetravels.example.com', '+880', '1711000222'], 1034: ['MYR', 11, 'reservations@bluewave.example.com', '+60', '123456789'],
+      1047: ['BDT', 21, 'ops@northstartours.example.com', '+880', '1819555333'], 1052: ['INR', 41, 'hotels@greenleaf.example.com', '+91', '9820012345'],
+      1068: ['SGD', 101, 'book@coralbay.example.com', '+65', '81234567'], 1075: ['BDT', 21, 'info@sunrisejourneys.example.com', '+880', '1912444666'],
+      1089: ['MYR', 11, 'reservations@goldenhorizon.example.com', '+60', '198765432'] };
+    const RATE = { USD: { MYR: 4.7, BDT: 119.5, INR: 84.2, SGD: 1.34 }, MYR: { MYR: 1, BDT: 26.5, INR: 18.1, SGD: 0.29 }, EUR: { MYR: 5.1, BDT: 129.8, INR: 97.2, SGD: 1.45 }, GBP: { MYR: 5.95, BDT: 151.2, INR: 107.4, SGD: 1.7 } };
+    /* payment follows the booking's path (user, 2026-12-07): Confirmed = Unpaid (pay later), Reconfirmed = Fully Paid,
+       visa booking (a Confirmed kind) = Partially Paid and always cancelled before the deadline; Booking in progress is
+       already paid as what it becomes; cancellations keep the original payment, Cancelled / Failed add the refund */
+    const REFUND = { 14: 1, 18: 1, 19: 0.6, 20: 1 };
+    const PREV = { 22: 'RE CONFIRMED' };
+    // online (API) samples: every Booking in progress / Failed one (a manual booking never has those) plus a few others;
+    // the rest are manual (offline). A booking with an offline supplier is always manual (user, 2026-12-08), so the
+    // online ones all use API suppliers; manual ones use either. The list holds both
+    const ONLINE = new Set([1, 7, 18, 19, 22]), onlineOnly = ['BOOKING IN PROGRESS', 'PENDING', 'FAILED'];
+    // [status, payment, booked (days from today), check-in (days from today), nights, supplier, client, hotel, address, country, city, stars, lead first, last, title, nationality, room type, supplier price, hcn, special request, staff]
+    const ROWS = [
+      ['RE CONFIRMED', 'Fully Paid', 0, 21, 3, 10, 1034, 'Harbour View Hotel', '1 Marina Boulevard', 'Singapore', 'Singapore', 4, 'Aisyah', 'Rahman', 'Ms', 'Malaysia', 'Deluxe King Room', 310, 'HCN-60231', '', 'Ops Team'],
+      ['RE CONFIRMED', 'Fully Paid', -6, 12, 2, 5, 1052, 'Canal House Amsterdam', '148 Keizersgracht', 'Netherlands', 'Amsterdam', 4, 'Vikram', 'Iyer', 'Mr', 'India', 'Classic Double Room', 280, 'HCN-59874', 'Ground floor room, please.', 'Rahim Uddin'],
+      ['BOOKING IN PROGRESS', 'Fully Paid', 0, 40, 4, 3, 1021, 'Sunset Sands Resort', 'Jalan Pantai Tengah', 'Malaysia', 'Langkawi', 5, 'Tanvir', 'Hasan', 'Mr', 'Bangladesh', 'Sea View Villa', 980, '', 'Honeymoon couple — flowers if possible.', 'Super Admin'],
+      ['BOOKING IN PROGRESS', 'Partially Paid', 0, 15, 2, 6, 1068, 'Riverside Grand', '22 Charoen Krung Road', 'Thailand', 'Bangkok', 4, 'Mei', 'Lim', 'Ms', 'Singapore', 'Superior Twin Room', 190, '', '', 'Ops Team'],
+      ['PENDING', 'Fully Paid', 0, 9, 3, 2, 1047, 'Twin Towers Suites', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 4, 'Farhan', 'Kabir', 'Mr', 'Bangladesh', 'Executive Suite', 650, '', '', 'Rahim Uddin'],
+      ['PENDING', 'Fully Paid', -2, 28, 5, 11, 1034, 'Heritage Mansion Melaka', '8 Jalan Hang Jebat', 'Malaysia', 'Melaka', 3, 'Nurul', 'Izzah', 'Ms', 'Malaysia', 'Heritage Double Room', 360, '', 'Late arrival around 11 pm.', 'Ops Team'],
+      ['REQUESTED FOR CANCEL', 'Fully Paid', 0, 18, 3, 1, 1052, 'Desert Pearl Hotel', 'Sheikh Zayed Road', 'United Arab Emirates', 'Dubai', 5, 'Sanjay', 'Kapoor', 'Mr', 'India', 'Premier King Room', 540, 'HCN-61002', '', 'Super Admin'],
+      ['FORCE CANCEL', 'Fully Paid', -4, 7, 2, 5, 1021, 'Old Town Boutique Hotel', '5 Royal Mile', 'United Kingdom', 'Edinburgh', 3, 'Nabila', 'Chowdhury', 'Ms', 'Bangladesh', 'Superior Twin Room', 150, 'HCN-58720', '', 'Ops Team'],
+      ['REQUESTED FOR CANCEL', 'Unpaid', 0, 25, 2, 6, 1068, 'Seabreeze Residence', '88 Sentosa Gateway', 'Singapore', 'Singapore', 4, 'Kenneth', 'Goh', 'Mr', 'Singapore', 'Family Suite', 260, 'HCN-61117', '', 'Rahim Uddin'],
+      ['REQUESTED FOR CANCEL', 'Partially Paid', 0, 33, 4, 3, 1047, 'Lagoon Bay Resort', 'Pantai Cenang', 'Malaysia', 'Langkawi', 5, 'Imran', 'Hossain', 'Mr', 'Bangladesh', 'Deluxe Double Room', 420, '', 'Twin beds if available.', 'Ops Team'],
+      ['FORCE CANCEL', 'Fully Paid', 0, 11, 3, 10, 1034, 'Thames Bridge Hotel', '17 Southwark Street', 'United Kingdom', 'London', 4, 'Hafiz', 'Osman', 'Mr', 'Malaysia', 'Standard Double Room', 330, 'HCN-60988', '', 'Super Admin'],
+      ['FORCE CANCEL', 'Unpaid', 0, 5, 2, 2, 1075, 'Palm Grove Inn', '12 Jalan Example, Bukit Bintang', 'Malaysia', 'Kuala Lumpur', 4, 'Rina', 'Akter', 'Ms', 'Bangladesh', 'Superior Twin Room', 138, '', '', 'Rahim Uddin'],
+      ['CANCELLED', 'Partially Paid', 0, 30, 2, 1, 1021, 'Harbour View Hotel', '1 Marina Boulevard', 'Singapore', 'Singapore', 4, 'Sabbir', 'Ahmed', 'Mr', 'Bangladesh', 'Deluxe King Room', 310, '', '', 'Ops Team'],
+      ['FAILED', 'Unpaid', 0, 14, 3, 3, 1052, 'Riverside Grand', '22 Charoen Krung Road', 'Thailand', 'Bangkok', 4, 'Deepa', 'Nair', 'Ms', 'India', 'Superior Twin Room', 190, '', 'Non-smoking room.', 'Super Admin'],
+      ['FAILED', 'Fully Paid', 0, 20, 2, 6, 1068, 'Desert Pearl Hotel', 'Sheikh Zayed Road', 'United Arab Emirates', 'Dubai', 5, 'Hui Min', 'Chua', 'Ms', 'Singapore', 'Premier King Room', 540, '', '', 'Ops Team'],
+      // 2026-12-07: every possible status × payment is booked today, so the default list shows them all
+      ['CONFIRMED', 'Unpaid', 0, 35, 3, 10, 1034, 'Twin Towers Suites', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 4, 'Haziq', 'Rosli', 'Mr', 'Malaysia', 'Executive Suite', 650, '', '', 'Ops Team'],
+      ['BOOKING IN PROGRESS', 'Unpaid', 0, 26, 2, 3, 1052, 'Harbour View Hotel', '1 Marina Boulevard', 'Singapore', 'Singapore', 4, 'Kavya', 'Reddy', 'Ms', 'India', 'Deluxe King Room', 310, '', '', 'Rahim Uddin'],
+      ['CANCELLED', 'Unpaid', 0, 19, 2, 5, 1068, 'Canal House Amsterdam', '148 Keizersgracht', 'Netherlands', 'Amsterdam', 4, 'Ryan', 'Ong', 'Mr', 'Singapore', 'Classic Double Room', 280, '', '', 'Super Admin'],
+      ['CANCELLED', 'Fully Paid', 0, 23, 3, 6, 1047, 'Riverside Grand', '22 Charoen Krung Road', 'Thailand', 'Bangkok', 4, 'Mahmud', 'Alam', 'Mr', 'Bangladesh', 'Superior Twin Room', 190, 'HCN-61205', '', 'Ops Team'],
+      ['CANCELLED', 'Fully Paid', 0, 8, 2, 1, 1021, 'Desert Pearl Hotel', 'Sheikh Zayed Road', 'United Arab Emirates', 'Dubai', 5, 'Sadia', 'Islam', 'Ms', 'Bangladesh', 'Premier King Room', 540, 'HCN-61230', 'Airport pick-up requested.', 'Rahim Uddin'],
+      ['FAILED', 'Partially Paid', 0, 16, 3, 2, 1034, 'Heritage Mansion Melaka', '8 Jalan Hang Jebat', 'Malaysia', 'Melaka', 3, 'Daniel', 'Lee', 'Mr', 'Malaysia', 'Heritage Double Room', 360, '', '', 'Super Admin'],
+      // manual bookings never go to CANCELLATION IN PROGRESS, they go to FORCE CANCEL (user, 2026-12-08): the first and last
+      // here are manual. The middle one (online) is stored as CANCELLATION IN PROGRESS with the status it came from: live shows that previous status (PREV)
+      ['FORCE CANCEL', 'Unpaid', 0, 13, 2, 10, 1021, 'Sunset Sands Resort', 'Jalan Pantai Tengah', 'Malaysia', 'Langkawi', 5, 'Arif', 'Hossain', 'Mr', 'Bangladesh', 'Sea View Villa', 980, '', '', 'Ops Team'],
+      ['CANCELLATION IN PROGRESS', 'Fully Paid', 0, 22, 3, 5, 1052, 'Thames Bridge Hotel', '17 Southwark Street', 'United Kingdom', 'London', 4, 'Neha', 'Sharma', 'Ms', 'India', 'Standard Double Room', 330, 'HCN-61244', '', 'Super Admin'],
+      ['FORCE CANCEL', 'Partially Paid', 0, 17, 2, 6, 1068, 'Seabreeze Residence', '88 Sentosa Gateway', 'Singapore', 'Singapore', 4, 'Jia Hui', 'Tan', 'Ms', 'Singapore', 'Family Suite', 260, '', '', 'Rahim Uddin'],
+      // long-value sample (keep it last): every value that can outgrow its column at once — client name, HCN, hotel name,
+      // guest name and supplier ref (set below). A manual Confirmed booking with a special request, so it is editable and shows both bars
+      ['CONFIRMED', 'Unpaid', 0, 30, 3, 3, 1089, 'The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 5, 'Venkata Subramanian', 'Ramakrishnan Iyengar', 'Mr', 'India', 'Executive Club Suite', 720, 'HCN-MKT-2026-1208-0099887766-ABCDEFG', 'Late check-in around midnight.', 'Ops Team'],
+    ];
+    /* the last row is the long-value sample (user, 2026-12-08): booked today at 17:30, after every other sample (those are
+       booked 09:00–16:59), so it is the newest booking and heads the list (newest first) */
+    const LONG = ROWS.length - 1;
+    const hhmm = i => i === LONG ? '17:30' : `${String(9 + (i % 8)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`;
+    return ROWS.map(([status, payment, booked, cin, nights, supId, clId, hotel, address, country, city, stars, first, last, title, nat, roomType, sp, hcn, special, staff], i) => {
+      const [supName, sc, short] = SUP[supId], [cc, market, email, dial, mobile] = CL[clId];
+      const rate = RATE[sc][cc], conv = Math.round(sp * rate * 100) / 100, mk = Math.round(conv * 0.1 * 100) / 100, final = Math.round((conv + mk) * 100) / 100;
+      const dl = d(cin - 4);
+      // amount paid: a visa (Partially Paid) booking pays 30% up front
+      const paid = payment === 'Fully Paid' ? final : payment === 'Partially Paid' ? Math.round(final * 30) / 100 : 0;
+      return { id: 5 + i, txn: 'NZH1000000000125' + String(10 + i * 3).padStart(2, '0'), createdAt: `${d(booked)}T${hhmm(i)}:00`, createdBy: staff, payment,
+        booking_type: supId !== 10 && (ONLINE.has(i) || onlineOnly.includes(status)) ? 'online' : 'offline',
+        // refund (Cancelled / Failed only). A cancelled visa booking gets nothing back (its part-payment is non-refundable); a failed one gets it back (user, 2026-12-08)
+        // refund = a share of what was paid
+        ...(payment === 'Partially Paid' ? { paid } : {}),
+        ...(REFUND[i] ? { refund: Math.round(paid * REFUND[i] * 100) / 100 } : {}),
+        state: { onePolicy: true, tz: { mode: 'Local', sign: '+', hours: '', mins: '00' }, contracting_comment: '', hotel_phone_number: '',
+          supplier_id: supId, supplier_currency: sc, platform: 'B2B', customer_id: clId, customer_currency: cc, market_id: market,
+          hotel_name: hotel, address, country_name: country, city, hcn, special_request: special,
+          booking_date: `${d(booked)}T${hhmm(i)}`, cancellation_deadline_date: `${dl}T23:59`, check_in: d(cin), check_out: d(cin + nights),
+          star_rating: stars, status, ...(PREV[i] ? { previous_status: PREV[i] } : {}), lead_pax_name: `${first} ${last}`, guest_email: email, contact_dial: dial, contact_mobile: mobile, meal: i % 2 ? 'Breakfast' : 'Room Only',
+          rooms: [{ room_type: roomType, price: sp, _conv: conv, _mk: mk, _cust: final, cancellation: { essentialInformation: '', agent: [], supplier: [] },
+            guests: [{ title, first_name: first, last_name: last, type: 'Adult', child_age: '', gender: title === 'Mr' ? 'Male' : 'Female', nationality: nat, is_lead: true }] }],
+          reference_no: i === LONG ? `${short}-2026-1208-XYZ-99887766554433-ABCDEFGHIJ` : `${short}-${400100 + i * 37}`,
+          ps: { supplier: supName, supplierCurrency: sc, supplierPrice: sp, portalCurrency: cc, conversionRate: rate, reverseRate: Math.round(1 / rate * 1e6) / 1e6, convertedPrice: conv, markupType: 'Percent', markupRule: 10, markupAmount: mk, noOfRooms: 1, finalPrice: final, issue: '' },
+          remarks: '',
+          cancellation_all: {
+            essentialInformation: 'In Case Of Early Exit Or No Show 100% Of The Fee Shall Be Applicable',
+            agent: [{ fromDate: `${d(booked)}T00:00:00`, toDate: `${dl}T23:59:58`, cancellationPrice: 0 }, { fromDate: `${dl}T23:59:59`, toDate: '', cancellationPrice: final }],
+            supplier: [{ fromDate: `${d(booked)}T00:00:00`, toDate: `${d(cin - 3)}T00:00:00`, cancellationPrice: 0 }, { fromDate: `${d(cin - 3)}T00:00:00`, toDate: '', cancellationPrice: sp }],
+          } } };
+    });
   }
   const bookings = load('hotelBookings') || seedBookings();
   /* 2026-11-25: the edit sample (NZH100000000012345) now has 3 rooms — update a saved copy that still has the old 1-room
@@ -309,9 +425,41 @@
     const b = bookings.find(x => x.txn === 'NZH100000000012345');
     if (b && !String(b.state.remarks || '').trim()) { b.state.remarks = seedBookings()[0].state.remarks; save('hotelBookings', bookings); }
   })();
+  /* 2026-12-07: add the status samples to a saved list that predates them (matched by transaction id; new ids after the highest) */
+  (() => {
+    const have = new Set(bookings.map(b => b.txn)), add = statusSamples().filter(s => !have.has(s.txn));
+    if (!add.length) return;
+    let id = bookings.reduce((m, b) => Math.max(m, b.id), 0);
+    add.forEach(s => { s.id = ++id; bookings.push(s); });
+    save('hotelBookings', bookings);
+  })();
+  /* 2026-12-07: keep the saved sample bookings in step with the seed. One the user never saved from the form is replaced
+     (keeps its id), so its "today" dates move with the day and the default list always shows every status × payment;
+     an edited one only gets the seed's payment + refund (the form never changes those) */
+  (() => {
+    const fresh = Object.fromEntries(seedBookings().map(r => [r.txn, r]));
+    let changed = false;
+    bookings.forEach((b, i) => {
+      const f = fresh[b.txn]; if (!f) return;
+      if (b.updatedAt === f.updatedAt) { if (JSON.stringify({ ...b, id: 0 }) !== JSON.stringify({ ...f, id: 0 })) { bookings[i] = { ...f, id: b.id }; changed = true; } return; }
+      if (f.booking_type && b.booking_type !== f.booking_type) { b.booking_type = f.booking_type; changed = true; }
+      if (b.payment !== f.payment || b.refund !== f.refund || b.paid !== f.paid) {
+        b.payment = f.payment; changed = true;
+        ['refund', 'paid'].forEach(k => { if (f[k] != null) b[k] = f[k]; else delete b[k]; });
+      }
+    });
+    if (changed) save('hotelBookings', bookings);
+  })();
   window.Bookings = {
     list: bookings,
     get: id => bookings.find(b => b.id === Number(id)) || null,
+    // booking_type: 'online' (API) or 'offline' (manual; a record without one is manual — the form makes those)
+    // a booking with an offline supplier is always manual (user, 2026-12-08)
+    isManual: b => (b.booking_type || 'offline') === 'offline' || !!apis.find(a => a.id === b.state.supplier_id)?.offline,
+    // editable (user, 2026-12-08): manual bookings only. A manual booking is only ever created Confirmed or Reconfirmed,
+    // and its only way on is cancellation: Force cancel → Cancelled (never Cancellation in progress), so
+    // only Confirmed and Reconfirmed are editable. The list's Edit button and the form both ask
+    canEdit: b => Bookings.isManual(b) && ['CONFIRMED', 'RE CONFIRMED'].includes(b.state.status),
     // add a new booking (gets an id + transaction id, goes to the top) or replace the one with the same id; saves
     upsert(rec) {
       const i = bookings.findIndex(b => b.id === rec.id);

@@ -516,8 +516,6 @@
 .adm-wrap .cc-row .rte .ql-editor { flex: 1 1 auto; }
 
 /* Remarks on an edit: read-only, kept as written (line breaks), not a fixed height */
-.adm-wrap .remarks-ro { height: auto; min-height: 42px; padding: 10px 12px; white-space: pre-wrap; line-height: 1.5; font-weight: 400; }
-.adm-wrap .remarks-ro.is-empty { color: var(--text-3); font-style: italic; }
 /* Rooms & guests header: summary + pill, then "Rooms filled" / Recalculate at the right */
 .adm-wrap #roomsCard > .card-header .auto-bar { margin-left: auto; }
 .adm-wrap #roomsCard > .card-header .auto-bar:not([hidden]) + .arrow { margin-left: 0; }
@@ -707,3 +705,8 @@
   /* the offset on its own line, lined up under the switch's text */
   .adm-wrap .calc-row .calc-hours { flex: 1 0 100%; flex-wrap: wrap; padding-left: 50px; row-gap: 4px; }
 }
+
+/* ---------- City / Hotel name type-aheads (shared .ta, css/components.css): locked until the field before is set ---------- */
+.adm-wrap .ta.locked { cursor: pointer; }
+.adm-wrap .ta.locked input { pointer-events: none; background: var(--surface-2); }
+.adm-wrap .ta.locked:hover input { border-color: var(--border-strong); }

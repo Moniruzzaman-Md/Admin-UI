@@ -271,6 +271,21 @@ select.input { appearance: none; padding-right: 32px; cursor: pointer;
 .filter-field > label:not(.inline-switch) { display: block; margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--text-3); }
 .filter-field .input, .filter-field .search-input, .filter-field .date-input { width: 100%; }
 .filter-field .searchable-select { display: flex; width: 100%; }
+/* segmented choice in a filter cell (Any / Yes / No): 38px like the inputs, a soft grey track. A .seg-thumb (js sets
+   --n options, --i chosen) slides to the chosen option and always marks it: white raised pill on "Any" (.is-any = no
+   filter), solid brand pill with white text once a value filters the list - same blue as the Filters count. */
+.filter-field .seg-radio { position: relative; isolation: isolate; width: 100%; gap: 0; padding: 3px; background: #f3f4f9; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+.filter-field .seg-radio label { position: relative; height: 30px; min-width: 0; padding: 0 8px; border-radius: 4px; color: var(--text-2); font-weight: 500; transition: color .2s; -webkit-user-select: none; user-select: none; }
+.filter-field .seg-radio label:hover { color: var(--text); }
+.filter-field .seg-radio label:active { transform: scale(.96); }
+.filter-field .seg-radio label:has(input:checked) { background: none; box-shadow: none; color: #fff; font-weight: 600; }
+.filter-field .seg-radio.is-any label:has(input:checked) { color: var(--text); }
+.filter-field .seg-radio label:has(input:focus-visible) { outline: 2px solid var(--brand-accent); outline-offset: 0; }
+.filter-field .seg-thumb { position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 3)); border-radius: 4px;
+  background: var(--brand); box-shadow: 0 1px 2px rgba(0, 0, 120, .25), 0 2px 6px rgba(0, 0, 170, .18);
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform .3s cubic-bezier(.3, 1.25, .5, 1), background-color .25s, box-shadow .25s; }
+.filter-field .seg-radio.is-any .seg-thumb { background: var(--surface); box-shadow: 0 1px 2px rgba(16, 24, 64, .12), 0 0 0 1px rgba(16, 24, 64, .06); }
+@media (prefers-reduced-motion: reduce) { .filter-field .seg-radio *, .filter-field .seg-radio { transition: none !important; } }
 .filter-field--toggle { display: flex; align-items: flex-end; }
 .filter-field--toggle .inline-switch { height: 38px; color: #1c1c33; }
 .filters-section-label { grid-column: 1 / -1; padding-top: 12px; margin-top: 4px; border-top: 1px solid #d9d9ee; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-3); }
@@ -284,6 +299,30 @@ select.input { appearance: none; padding-right: 32px; cursor: pointer;
   .filter-groups { grid-template-columns: repeat(2, 1fr); }
   .filter-group + .filter-group > .filters-section-label { padding-top: 0; margin-top: 0; border-top: 0; }
 }
+/* sections as columns, each section's fields top to bottom: <div class="filter-columns"> of <div class="filter-col">;
+   the dates column is <div class="filter-col filter-col--dates"> of .filter-pair (From | To).
+   Wide panel: one column per section (dates twice as wide), a line between them. Medium: the field columns side by side,
+   dates as a full row underneath (2 pairs per row). Narrow: everything in one column, a line between sections. */
+.filter-columns { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.filter-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.filter-col + .filter-col { padding-top: 16px; border-top: 1px solid #d9d9ee; }
+@container (min-width: 640px) {
+  .filter-columns { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .filter-col + .filter-col { padding-top: 0; border-top: 0; }
+  .filter-col--dates { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; padding-top: 16px !important; border-top: 1px solid #d9d9ee !important; }
+}
+@container (min-width: 1000px) {
+  .filter-columns { grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); gap: 0; }
+  .filter-col { padding: 0 16px; }
+  .filter-col:first-child { padding-left: 0; }
+  .filter-col:last-child { padding-right: 0; }
+  .filter-col + .filter-col { border-left: 1px solid #d9d9ee; }
+  .filter-col--dates { grid-column: auto; grid-template-columns: minmax(0, 1fr); padding-top: 0 !important; border-top: 0 !important; }
+}
+/* section separator without a heading: <div class="filters-divider"></div>. Inside a .filter-group it only shows
+   while the groups are stacked (one per row). */
+.filters-divider { grid-column: 1 / -1; border-top: 1px solid #d9d9ee; }
+@container (min-width: 688px) { .filter-group > .filters-divider { display: none; } }
 
 /* supplier create / edit drawer (Supplier List, Offline Supplier List; booking form → "Other — add offline supplier") */
 .drawer .field .lbl { font-size: var(--fs-sm); font-weight: 500; color: var(--text-2); }
@@ -380,3 +419,20 @@ select.input { appearance: none; padding-right: 32px; cursor: pointer;
 .cv-host .monaco-editor .cv-flash { background: rgba(26, 63, 209, .18); border-radius: 2px; }
 /* text cursor over the viewer: a dark I-beam with a white edge (the system one can be white and vanish on the white editor) */
 .cv-host .monaco-editor .view-lines, .cv-host .monaco-editor .mouse-cursor-text, .cv-host .monaco-editor .lines-content { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='24' viewBox='0 0 16 24'%3E%3Cpath d='M5 3h6M5 21h6M8 3v18' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M5 3h6M5 21h6M8 3v18' stroke='%23141a2e' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") 8 12, text !important; }
+
+/* ---------- type-ahead search (js/typeahead.js): city, hotel … — the B2C destination search look ---------- */
+.ta { position: relative; }
+.ta-list { position: absolute; z-index: 60; left: 0; top: 100%; min-width: 100%; width: max-content; max-width: min(440px, 90vw); margin: 4px 0 0; padding: 4px 0;
+  list-style: none; background: var(--surface); border: 1px solid #e4e4f0; border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgba(16, 16, 90, .12);
+  max-height: 320px; overflow: auto; animation: ta-open .14s ease-out; }
+@keyframes ta-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.ta-list li { position: relative; display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: var(--fs-md); color: var(--text); cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.ta-list li.hi { background: #eef1ff; }
+.ta-list li.hi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--brand); }
+.ta-ico { width: 16px; flex: none; font-size: 13px; color: var(--text-3); text-align: center; }
+.ta-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-name b { font-weight: 700; }
+.ta-loc { color: var(--brand-accent); }
+.ta .input:disabled { cursor: not-allowed; opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .ta-list { animation: none; } }
+@media (max-width: 640px) { .ta-list { width: 100%; max-width: none; } }   /* phone: as wide as the field, long rows end in … */

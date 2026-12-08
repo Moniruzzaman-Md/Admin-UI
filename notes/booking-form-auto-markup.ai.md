@@ -240,9 +240,10 @@ Fields, 4 a row on wide screens:
 
 | Field | Rule |
 |---|---|
-| Hotel name, Address | Required. |
+| Hotel name | Required. Locked until City ("Select city first"). Search (not a dropdown) of the chosen city's hotels in the hotel DB: nothing until 2 typed letters, then matches (contains, starts-with first; max 8; each with its address). Picking one fills Address, Telephone and Category. Free text still accepted (nothing filled). Cleared, with the details it filled (if unedited), when City/Country changes to one it isn't in. |
+| Address | Required. |
 | Country | Required. |
-| City | Required. Disabled until Country, lists its cities, and is cleared when it no longer matches. |
+| City | Required. Locked until Country. Search (not a dropdown) of the chosen country's cities: nothing until 2 typed letters, then matches (contains, starts-with first; max 8). Only listed cities accepted (blur restores the chosen one; empty clears). Cleared when Country changes to one it isn't in. |
 | Telephone, HCN | Optional. |
 | Booking date (date + time) | Required, and **never in the future** (the picker and Save both check: "Booking date can't be in the future."). |
 | Deadline date & time | Read-only, derived (§9). Shows "Waiting for client policy" / "Waiting for client policy fees" until it can be worked out. |
@@ -370,7 +371,7 @@ Fields, 4 a row on wide screens:
 
 **Remarks (Back office only):**
 - An optional textarea, **written only when the booking is created**.
-- On edit, show it read-only with line breaks kept ("No remarks" when empty).
+- On edit, don't show the section at all.
 - **Don't send `remarks` in the edit payload.**
 
 **Price breakdown modal** [`explainRoom`] (shared modal, info tone, single "Got it" button):

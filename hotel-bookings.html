@@ -9,10 +9,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/tokens.css?v=27">
 <link rel="stylesheet" href="css/shell.css?v=33">
-<link rel="stylesheet" href="css/components.css?v=91">
+<link rel="stylesheet" href="css/components.css?v=100">
 <link rel="stylesheet" href="css/datepicker.css?v=8">
-<link rel="stylesheet" href="css/table.css?v=84">
-<link rel="stylesheet" href="css/select.css?v=27">
+<link rel="stylesheet" href="css/table.css?v=93">
+<link rel="stylesheet" href="css/select.css?v=29">
 <style>
   .page-head .btn { text-decoration: none; }
   .bk-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -24,13 +24,110 @@
   @container (max-width: 640px) { .page-head > :first-child { min-width: 160px; } .bk-head-actions { flex: 1 1 0; flex-wrap: nowrap; gap: 8px; justify-content: flex-end; } .bk-head-actions .searchable-select { flex: 0 1 220px; width: auto; min-width: 110px; } }
   @container (max-width: 389px) { .bk-head-actions { flex: 1 1 100%; } .bk-head-actions .searchable-select { flex: 1 1 0; } }
   /* list cells */
-  .bk-id { font-weight: 600; color: var(--brand); }
   .bk-pay { display: inline-flex; align-items: center; gap: 6px; }
-  .bk-pay-ico { font-size: 13px; cursor: help; }
-  .bk-pay-ico.paid { color: var(--green); }
+  /* amounts: right-aligned, same-width digits; the currency code small and grey so the number leads */
+  .bk-money { font-variant-numeric: tabular-nums; }
+  .bk-cur { font-size: 12px; color: #9e9e9e; }
+  /* refund under the payment, in line with the amount above (the icon's width + gap on the right) */
+  .bk-table .bk-refund { padding-right: 20px; }
+  .bk-table .bk-refund.has { padding-right: 0; }
+  .bk-refund .bk-pay-ico { font-size: 12px; width: 14px; text-align: center; }
+  .bk-refund .bk-cur { font-size: 11px; }
+  .bk-pay-ico { font-size: 14px; cursor: help; }
+  .bk-pay-ico.paid { color: #10b981; }
   .bk-pay-ico.refunded { color: #6366f1; }
-  .bk-pay-ico.unpaid { color: var(--red); }
+  .bk-pay-ico.unpaid { color: #ef4444; }
+  .bk-pay-ico.partial { color: #f59e0b; }
   a.tbl-action { text-decoration: none; }
+  /* ---------- booking table: the live portal's current look (measured 2026-12-07) — white header with grey bold titles,
+     8px cells on a light grid, no stripes, two-line cells (value + grey 12px line), green supplier code,
+     6px-rounded status boxes, light-blue square action buttons ---------- */
+  .table.bk-table { color: #000; }
+  .table.bk-table th, .table.bk-table td { border-color: #e5e7eb; }
+  .table.bk-table thead > tr > th { padding: 8px; text-align: left; vertical-align: bottom; font-size: 14px; line-height: 21px; font-weight: 700;
+    text-transform: none; letter-spacing: normal; border-color: rgba(255, 255, 255, .14); }   /* colours: the shared navy header (as Markup) */
+  .table.bk-table thead > tr > th:first-child { padding-left: 8px; }
+  .table.bk-table thead > tr > th.text-center { text-align: center; }
+  .table.bk-table thead > tr > th.text-end { text-align: right; }
+  .table.bk-table td { padding: 8px; height: 64px; }
+  .table.bk-table td:first-child { padding-left: 8px; }
+  .table-hover.bk-table > tbody > tr:hover > * { background-color: #ececec; }
+  .bk-table .cell-sub { display: block; margin-top: 2px; font-size: 12px; line-height: 18px; color: #9e9e9e; }
+  /* HCN (under the Booking ID) uses the same .bk-ref line: copy button first, the HCN fills the width the booking ID
+     sets and fades out when cut, so a long HCN never widens the pinned column */
+  /* Supplier / Ref.: the column is at least 140px (about 15 ref characters); the ref never widens it, it fills
+     whatever width the column gets (more on big screens) and fades out on the right when cut */
+  .bk-table td.bk-sup-cell { min-width: 140px; }
+  .bk-table .bk-ref { display: flex; align-items: center; width: 0; min-width: 100%; }
+  .bk-table .bk-ref .tbl-copy { flex: none; padding: 0 4px 0 0; }
+  .bk-table .bk-ref-val { min-width: 0; overflow: hidden; white-space: nowrap; }
+  /* same for Platform type / Client (min 150px) and Hotel / Guest (min 180px): client name, hotel name and guest name
+     fill the column's width, never widen it, and fade out on the right when cut (full value in the cell's tooltip) */
+  .bk-table td.bk-client-cell { min-width: 150px; }
+  .bk-table td.bk-hotel-cell { min-width: 180px; }
+  .bk-table .bk-fit, .bk-table .tbl-who-name.bk-fit { display: block; width: 0; min-width: 100%; overflow: hidden; white-space: nowrap; }
+  .bk-table .bk-ref-val.is-cut, .bk-table .bk-fit.is-cut { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+  .bk-table .tbl-stack { display: block; line-height: 21px; }
+  .bk-table .bk-stay > span { display: block; }   /* check-in over check-out, both full-weight */
+  /* small grey icons: check-in's on the left of its date, check-out's on the right (hover: Check-in / Check-out) */
+  .bk-table .bk-stay-ico { margin-left: 6px; font-size: 11px; color: #9e9e9e; cursor: help; }
+  .bk-table .bk-stay-ico.in { margin: 0 6px 0 0; }
+  .bk-table .tbl-stack small { display: block; margin-top: 2px; font-size: 12px; line-height: 18px; font-weight: 400; color: #9e9e9e; }
+  .bk-id { color: blue; text-decoration: none; cursor: pointer; }
+  .bk-id:hover { text-decoration: underline; }
+  .bk-table .tbl-status { min-width: 0; padding: 4px 24px; border-radius: 6px; font-size: 14px; line-height: 21px; font-weight: 400; box-shadow: none; border: 1px solid var(--st-bd); }
+  .bk-table .tbl-status::before { display: none; }
+  .bk-table .tbl-actions { gap: 8px; }
+  /* supplier name colour: online (API) green, offline blue (the Offline tag's colour) */
+  /* Platform type / Client (shared .tbl-who, css/table.css): this table's grey and black */
+  .bk-table .tbl-who, .bk-table .tbl-who-name.tbl-muted { color: #9e9e9e; }
+  .bk-table .tbl-who-name { color: #000; }
+  .bk-table .bk-sup { font-weight: 500; }
+  .bk-table .bk-sup.online { color: #138a36; }
+  .bk-table .bk-sup.offline { color: #1d5fb8; }
+  .bk-table .tbl-action { width: 34px; height: 31px; border-radius: 6px; background: #eef0fd; border: 1px solid #c7ccf7; color: #0412c0; }
+  .bk-table .tbl-action:hover { background: #0412c0; border-color: #0412c0; color: #fff; }
+  .bk-table .tbl-action i { font-size: 14px; }
+  /* pinned columns: Booking ID stays on the left, Action on the right while the table scrolls sideways. The edge line +
+     soft shadow show only while rows are scrolled under that column (.bk-scroll-l / -r, set by js/hotel-bookings.js) */
+  .bk-table > * > tr > :first-child, .bk-table > * > tr > :last-child { position: sticky; z-index: 1; }
+  .bk-table > * > tr > :first-child { left: 0; }
+  .bk-table > * > tr > :last-child { right: 0; }
+  .table-responsive .bk-table > thead > tr > :first-child, .table-responsive .bk-table > thead > tr > :last-child { z-index: 3; }
+  .bk-table > * > tr > :first-child::after, .bk-table > * > tr > :last-child::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 8px; pointer-events: none; opacity: 0; transition: opacity .15s; }
+  .bk-table > * > tr > :first-child::after { left: 100%; border-left: 1px solid #d1d5db; background: linear-gradient(to right, rgba(16, 24, 64, .14), transparent); }
+  .bk-table > * > tr > :last-child::after { right: 100%; border-right: 1px solid #d1d5db; background: linear-gradient(to left, rgba(16, 24, 64, .14), transparent); }
+  .bk-scroll-l .bk-table > * > tr > :first-child::after, .bk-scroll-r .bk-table > * > tr > :last-child::after { opacity: 1; }
+  /* narrow screens: Booking ID would take too much of the width, so only Action stays pinned */
+  @container (max-width: 599px) {
+    .bk-table > * > tr > :first-child { position: static; }
+    .bk-table > thead > tr > :first-child { position: sticky; left: auto; }
+    .bk-table > * > tr > :first-child::after { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bk-table > * > tr > *::after { transition: none; } }
+  /* manual booking: an inside bar along the bottom of its Supplier / Ref. cell, in the offline (manual) supplier blue
+     (same build as the special-request bar on the Booking ID cell) */
+  .table.bk-table > tbody > tr.bk-manual > td.bk-sup-cell { box-shadow: inset 0 -3px 0 #1d5fb8; }
+  /* booking with a special request: grey bar on the left edge of the row (live: inset 3px #a3a4a3 on the first cell) */
+  tr.bk-special > td:first-child { box-shadow: inset 3px 0 0 #a3a4a3; }
+  /* filter bar, right end: Booking in progress / Cancellation in progress counts, in their status colour (css/table.css .st-*, the live list's) */
+  .bk-counts { display: flex; gap: 8px; margin-left: auto; }
+  .bk-count { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 6px 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text-2); font: 600 var(--fs-md) var(--font); white-space: nowrap; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+  .bk-count:hover { border-color: var(--st-bd); color: var(--text); }
+  .bk-count:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+  .bk-count-n { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; font-size: 12px; line-height: 24px; text-align: center; background: var(--st-bg); color: var(--st); box-shadow: inset 0 0 0 1px var(--st-bd); }
+  .bk-count-short { display: none; }
+  .bk-count[aria-pressed="true"] { background: var(--st-bg); border-color: var(--st); color: var(--st); }
+  .bk-count[aria-pressed="true"] .bk-count-n { background: var(--st); color: #fff; box-shadow: none; }
+  .bk-count.zero:not([aria-pressed="true"]) { color: var(--text-3); }
+  .bk-count.zero:not([aria-pressed="true"]) .bk-count-n { background: var(--surface-2); color: var(--text-3); box-shadow: inset 0 0 0 1px var(--border); }
+  /* the Booking ID box gives up to 60px before the counts wrap; narrower than that (~1065px) the counts take their own row, half each */
+  @container (max-width: 1124px) { .card .filter-bar > .search-input { width: 180px; } }
+  @container (max-width: 1064px) { .bk-counts { flex: 1 1 100%; margin-left: 0; } .bk-count { flex: 1 1 0; min-width: 0; justify-content: space-between; } }
+  @container (max-width: 480px) { .bk-count-full { display: none; } .bk-count-short { display: inline; } }
+  @media (prefers-reduced-motion: reduce) { .bk-count { transition: none; } }
 </style>
 </head>
 <body data-page="hotel-bookings">
@@ -73,70 +170,69 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Reset
       </button>
+      <!-- bookings that need action: counts over every booking (no filter applies); a click shows exactly those -->
+      <div class="bk-counts" role="group" aria-label="Bookings that need action">
+        <button type="button" class="bk-count st-booking" data-status="BOOKING IN PROGRESS" aria-pressed="false"><span class="bk-count-full">Booking in progress</span><span class="bk-count-short" aria-hidden="true">Booking</span><span class="bk-count-n">0</span></button>
+        <button type="button" class="bk-count st-requested" data-status="CANCELLATION IN PROGRESS" aria-pressed="false"><span class="bk-count-full">Cancellation in progress</span><span class="bk-count-short" aria-hidden="true">Cancellation</span><span class="bk-count-n">0</span></button>
+      </div>
       <div class="filters-summary" data-filters-summary hidden></div>
       <div class="filters-panel" id="filters-panel" data-filters-panel hidden>
-        <div class="filter-groups">
-          <div class="filter-group">
-            <div class="filters-section-label">Client</div>
-            <div class="filter-pair">
-              <div class="filter-field"><label for="f-platform">Platform type</label>
-                <select class="input" id="f-platform"><option value="" data-placeholder>Platform type</option></select></div>
-              <div class="filter-field"><label for="f-client">Client</label>
-                <select class="input" id="f-client" disabled><option value="" data-placeholder>Select platform first</option></select></div>
-            </div>
+        <div class="filter-columns">
+          <div class="filter-col" aria-label="Client and supplier">
+            <div class="filter-field"><label for="f-platform">Platform type</label>
+              <select class="input" id="f-platform"><option value="" data-placeholder>Platform type</option></select></div>
+            <div class="filter-field"><label for="f-client">Client</label>
+              <select class="input" id="f-client" disabled><option value="" data-placeholder>Select platform first</option></select></div>
+            <div class="filter-field"><label for="f-supplier">Supplier</label>
+              <select class="input" id="f-supplier"><option value="" data-placeholder>Supplier</option></select></div>
+            <div class="filter-field"><label for="f-ref">Supplier reference</label>
+              <input class="input" id="f-ref" type="text" placeholder="Supplier reference" autocomplete="off" spellcheck="false"></div>
           </div>
-          <div class="filter-group">
-            <div class="filters-section-label">Supplier</div>
-            <div class="filter-pair">
-              <div class="filter-field"><label for="f-supplier">Supplier</label>
-                <select class="input" id="f-supplier"><option value="" data-placeholder>Supplier</option></select></div>
-              <div class="filter-field"><label for="f-ref">Supplier reference</label>
-                <input class="input" id="f-ref" type="text" placeholder="Supplier reference" autocomplete="off" spellcheck="false"></div>
-            </div>
+          <div class="filter-col" aria-label="Booking">
+            <div class="filter-field"><label id="f-type-l">Booking type</label>
+              <select class="input" id="f-type" data-seg data-no-search hidden><option value="" data-placeholder>Booking type</option><option value="online">Online</option><option value="offline">Manual</option></select></div>
+            <div class="filter-field"><label id="f-hcn-l">Has HCN</label>
+              <select class="input" id="f-hcn" data-seg data-no-search hidden><option value="" data-placeholder>Has HCN</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="filter-field"><label id="f-special-l">Has special request</label>
+              <select class="input" id="f-special" data-seg data-no-search hidden><option value="" data-placeholder>Has special request</option><option value="yes">Yes</option><option value="no">No</option></select></div>
+            <div class="filter-field"><label for="f-staff">Staff</label>
+              <select class="input" id="f-staff"><option value="" data-placeholder>Staff</option></select></div>
           </div>
-        </div>
-        <div class="filters-section-label">Booking</div>
-        <div class="filter-fields">
-          <div class="filter-field"><label for="f-type">Booking type</label>
-            <select class="input" id="f-type"><option value="" data-placeholder>Booking type</option><option value="online">Online</option><option value="offline">Offline</option></select></div>
-          <div class="filter-field"><label for="f-hotel">Hotel name</label>
-            <input class="input" id="f-hotel" type="text" placeholder="Hotel name" autocomplete="off"></div>
-          <div class="filter-field"><label for="f-country">Hotel country</label>
-            <select class="input" id="f-country"><option value="" data-placeholder>Country</option></select></div>
-          <div class="filter-field"><label for="f-guest">Guest name</label>
-            <input class="input" id="f-guest" type="text" placeholder="Guest name" autocomplete="off"></div>
-          <div class="filter-field"><label for="f-staff">Staff</label>
-            <select class="input" id="f-staff"><option value="" data-placeholder>Staff</option></select></div>
-          <div class="filter-field"><label for="f-hcn">Has HCN</label>
-            <select class="input" id="f-hcn"><option value="" data-placeholder>Has HCN</option><option value="yes">Yes</option><option value="no">No</option></select></div>
-          <div class="filter-field"><label for="f-special">Has special request</label>
-            <select class="input" id="f-special"><option value="" data-placeholder>Has special request</option><option value="yes">Yes</option><option value="no">No</option></select></div>
-        </div>
-        <div class="filters-section-label">Dates</div>
-        <div class="filter-pairs">
-          <div class="filter-pair">
-            <div class="filter-field"><label for="f-d-booking-from">Booking date from</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-booking-from" type="text" placeholder="Any date" readonly></div></div>
-            <div class="filter-field"><label for="f-d-booking-to">Booking date to</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-booking-to" type="text" placeholder="Any date" readonly></div></div>
+          <div class="filter-col" aria-label="Hotel and guest">
+            <div class="filter-field"><label for="f-country">Hotel country</label>
+              <select class="input" id="f-country"><option value="" data-placeholder>Country</option></select></div>
+            <div class="filter-field"><label for="f-city">Hotel city</label>
+              <div class="ta" id="f-city-ta"><input class="input" id="f-city" type="text" placeholder="Select country first" disabled><ul class="ta-list" id="f-city-list" role="listbox" hidden></ul></div></div>
+            <div class="filter-field"><label for="f-hotel">Hotel name</label>
+              <div class="ta" id="f-hotel-ta"><input class="input" id="f-hotel" type="text" placeholder="Select city first" disabled><ul class="ta-list" id="f-hotel-list" role="listbox" hidden></ul></div></div>
+            <div class="filter-field"><label for="f-guest">Guest name</label>
+              <input class="input" id="f-guest" type="text" placeholder="Guest name" autocomplete="off"></div>
           </div>
-          <div class="filter-pair">
-            <div class="filter-field"><label for="f-d-status-from">Status date from</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-status-from" type="text" placeholder="Any date" readonly></div></div>
-            <div class="filter-field"><label for="f-d-status-to">Status date to</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-status-to" type="text" placeholder="Any date" readonly></div></div>
-          </div>
-          <div class="filter-pair">
-            <div class="filter-field"><label for="f-d-checkin-from">Check-in date from</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-checkin-from" type="text" placeholder="Any date" readonly></div></div>
-            <div class="filter-field"><label for="f-d-checkin-to">Check-in date to</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-checkin-to" type="text" placeholder="Any date" readonly></div></div>
-          </div>
-          <div class="filter-pair">
-            <div class="filter-field"><label for="f-d-deadline-from">Deadline date from</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-deadline-from" type="text" placeholder="Any date" readonly></div></div>
-            <div class="filter-field"><label for="f-d-deadline-to">Deadline date to</label>
-              <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-deadline-to" type="text" placeholder="Any date" readonly></div></div>
+          <div class="filter-col filter-col--dates" aria-label="Dates">
+              <div class="filter-pair">
+                <div class="filter-field"><label for="f-d-booking-from">Booking date from</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-booking-from" type="text" placeholder="Any date" readonly></div></div>
+                <div class="filter-field"><label for="f-d-booking-to">Booking date to</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-booking-to" type="text" placeholder="Any date" readonly></div></div>
+              </div>
+              <div class="filter-pair">
+                <div class="filter-field"><label for="f-d-status-from">Status date from</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-status-from" type="text" placeholder="Any date" readonly></div></div>
+                <div class="filter-field"><label for="f-d-status-to">Status date to</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-status-to" type="text" placeholder="Any date" readonly></div></div>
+              </div>
+              <div class="filter-pair">
+                <div class="filter-field"><label for="f-d-checkin-from">Check-in date from</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-checkin-from" type="text" placeholder="Any date" readonly></div></div>
+                <div class="filter-field"><label for="f-d-checkin-to">Check-in date to</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-checkin-to" type="text" placeholder="Any date" readonly></div></div>
+              </div>
+              <div class="filter-pair">
+                <div class="filter-field"><label for="f-d-deadline-from">Deadline date from</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-deadline-from" type="text" placeholder="Any date" readonly></div></div>
+                <div class="filter-field"><label for="f-d-deadline-to">Deadline date to</label>
+                  <div class="date-input"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><input class="input" id="f-d-deadline-to" type="text" placeholder="Any date" readonly></div></div>
+              </div>
           </div>
         </div>
       </div>
@@ -144,12 +240,12 @@
 
     <div class="tbl-area">
       <div class="table-responsive">
-        <table class="table table-hover table-striped table-bordered f-14 text-nowrap">
+        <table class="table table-hover table-bordered f-14 text-nowrap bk-table">
           <thead>
-            <tr class="text-uppercase">
-              <th class="text-start">Booking ID</th><th class="text-start">Client name</th><th class="text-start">Guest name</th><th class="text-start">Hotel name</th>
-              <th>Booking date</th><th>Deadline date</th><th>Check-in</th><th>Check-out</th><th>Supplier code</th><th>Supplier ref.</th>
-              <th class="tbl-fit">Cost</th><th class="tbl-fit">Payment</th><th>Platform type</th><th>Status</th><th class="tbl-action-col">Action</th>
+            <tr>
+              <th>Booking ID</th><th>Platform type / Client</th><th>Hotel / Guest</th>
+              <th>Booking date</th><th>Deadline date</th><th>Check-in / out</th><th>Supplier / Ref.</th>
+              <th class="text-end">Cost</th><th class="text-end">Sell Price</th><th class="text-end">Payment / Refund</th><th>Status</th><th class="text-center">Action</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
@@ -173,14 +269,16 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="js/shell.js?v=40"></script>
-<script src="js/select.js?v=29"></script>
+<script src="js/select.js?v=32"></script>
 <script src="js/tooltip.js?v=5"></script>
 <script src="js/history-legacy.js?v=4"></script>
-<script src="js/data.js?v=21"></script>
+<script src="js/data.js?v=43"></script>
 <script src="js/datepicker.js?v=9"></script>
 <script src="js/filters.js?v=2"></script>
 <script src="js/empty-state.js?v=4"></script>
 <script src="js/table-loading.js?v=2"></script>
-<script src="js/hotel-bookings.js?v=10"></script>
+<script src="js/typeahead.js?v=2"></script>
+<script src="js/copy-value.js?v=1"></script>
+<script src="js/hotel-bookings.js?v=77"></script>
 </body>
 </html>

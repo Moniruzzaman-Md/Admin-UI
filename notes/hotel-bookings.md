@@ -5,13 +5,13 @@ Scope: the **booking list** and its **filters** are redesigned.
 
 ## Page header
 
-- **Status switcher** (live: "All Booking" next to Download): All booking (default), Confirmed, Reconfirmed, Cancellation in progress, Cancelled, Booking in progress, Failed. Applies at once (no Search needed) and stays as it is on Reset. Combines with the filters.
+- **Status switcher** (live: "All Booking" next to Download): All booking (default), Confirmed, Reconfirmed, Cancellation in progress, Cancelled, Booking in progress, Failed. Applies at once (no Search needed); Reset puts it back to All booking. Combines with the filters.
 - **Download**: the list as currently shown (status + applied filters, every page) as a CSV file `hotel-bookings-DD-Mon-YYYY.csv`, one row per booking: the list's columns, with currency and amount in separate columns, plus booking type and payment status. Message: "N bookings downloaded" / "No bookings to download". (Live's file format wasn't checked.)
 - **New booking** opens the booking form.
 
 ## Booking list
 
-- In the live portal the list holds API bookings (`booking_type: online`) and manual bookings (`booking_type: offline`, made with the booking form) together. API bookings come from the suppliers, so the prototype can't create them: **it lists only manual bookings** (`js/data.js` › `Bookings`, 4 dummy ones to start with; one is dated the day the demo data is first loaded, so the default today list has a row).
+- In the live portal the list holds API bookings (`booking_type: online`) and manual bookings (`booking_type: offline`, made with the booking form) together. API bookings come from the suppliers, so the prototype can't create them: its online bookings are fixed samples, mixed in with the manual ones (`js/data.js` › `Bookings`). Every Booking in progress and Failed booking is online, since a manual booking never has those statuses.
 - Every manual row carries a **Manual** tag after the booking ID (live has no marker; the type is only visible through the Booking type filter).
 - Order: newest booking date first (then the most recently added).
 - Columns, in the live order (API field in brackets):
@@ -21,7 +21,7 @@ Scope: the **booking list** and its **filters** are redesigned.
   - Hotel name (`hotel_name`)
   - Booking date: date + time (`booking_date`)
   - Deadline date: date + time, — when there is none (`deadline_date` / `cancellation_deadline_date`)
-  - Check-in / Check-out: date (`check_in`, `check_out`)
+  - Check-in / out: one column — check-in date (`check_in`), check-out date (`check_out`) below it, both the same black text
   - Supplier code: the supplier's short code (`api_name`); an offline supplier has no short code, so its supplier code is shown. Hover = supplier name.
   - Supplier ref. (`reference_no`)
   - Cost: supplier price in the supplier currency (`total_price_buying` + `original_currency`)
@@ -40,7 +40,7 @@ Shared filter bar (same as Hotel API Logs / Markup). Nothing filters until **Sea
 - **Search box**: Booking ID (contains, any case).
 - **Panel fields**
   - Supplier reference, Hotel name, Guest name (lead guest): separate text fields, each its own API parameter (contains, any case).
-  - Booking type: Online / Offline (`booking_type`). Every booking in the prototype is Offline, so Online shows no data.
+  - Booking type: Online / Manual (`booking_type` online / offline).
   - Panel sections, in order: Client (Platform type, Client) · Supplier (Supplier, Supplier reference) · Booking (Booking type, Hotel name, Hotel country, Guest name, Staff, Has HCN, Has special request) · Dates.
   - Client depends on Platform type: no platform = Client can't be picked ("Select platform first"); a platform = that platform's clients. Changing the platform empties Client if the chosen client isn't on the new platform's list. B2B clients = partners (disabled partners included, so their old bookings can still be found). Assumption: the prototype has a client list for B2B only; other platforms show "No clients for this platform".
   - Supplier (every supplier: API and offline), Hotel country (countries that have hotels).
@@ -70,3 +70,33 @@ Shared filter bar (same as Hotel API Logs / Markup). Nothing filters until **Sea
 - 2026-11-22: Date pairs always split evenly: 4 per row on wide screens, 2 per row on mid-size, 1 per row below that (never 3 + 1).
 - 2026-11-23: On a narrow screen the filter bar is one line: search box + Search, Filters and Reset as icon buttons (count on the Filters icon; Reset always visible).
 - 2026-11-25: Supplier filter now also lists offline suppliers (formerly temporary, which were excluded): manual bookings are made with them.
+
+- 2026-12-08 — The list holds online (API) and manual bookings, as live does. **Edit** shows only on manual bookings that are Confirmed or Reconfirmed (a manual booking is created as one of those and can only go on to cancellation). Online bookings are never editable.
+- 2026-12-08 — Booking ID (first column) and Action (last column) stay pinned while the table scrolls sideways. On narrow screens (list area under 600px wide) only Action stays pinned.
+- 2026-12-08 — Check-in and Check-out are one column ("Check-in / out"): check-in date, check-out date below it.
+- 2026-12-08 — Check-out date is black like check-in (not grey): both dates matter equally.
+- 2026-12-08 — Supplier reference has a copy button (same as HCN): copies the reference and shows "‹ref› copied". No button when there's no reference.
+- 2026-12-08 — A copied value (HCN, supplier reference) blinks once, 1 second, along with the copied message.
+- 2026-12-08 — Price column renamed **Sell Price** (Download column: Sell price).
+- 2026-12-08 — Platform type / Client: grey line "B2B › partner code" (no code chip), client name under it in regular black like Hotel name.
+- 2026-12-08 — Client code has a copy button (same as HCN / supplier reference): copies the code, "‹code› copied", the code blinks once.
+- 2026-12-08 — Check-in / out: small grey icons — sign-in arrow on the left of the check-in date, sign-out arrow on the right of the check-out date (hover names them). Dates stay black.
+- 2026-12-08 — Manual bookings are colour-coded: their Supplier / Ref. cell has a 3px inside bar along its bottom edge in the offline-supplier blue (like the special-request bar on Booking ID). Online bookings stay white. No tag.
+- 2026-12-08 — A booking with an offline supplier is always manual (user). Manual bookings can also use API suppliers; online bookings never use an offline supplier. The sample data follows this (some manual samples use Travco, offline).
+- 2026-12-08 — Opening the form for a booking that can't be edited returns to the list with the reason: "only manual bookings can be" (online), "it's cancelled" or "it's being cancelled" (manual).
+- 2026-12-08 — Manual bookings never go to Cancellation in progress (the temporary status that shows the previous one); they go to **Force cancel**, then Cancelled (user). Sample data follows this, so a manual booking being cancelled always shows the red Cancellation in progress pill, never a Confirmed-looking one.
+- 2026-12-08 — A manual booking can be Requested for cancel (user confirmed); its cancellation statuses are Requested for cancel and Force cancel, then Cancelled.
+- 2026-12-08 — Supplier / Ref. tooltip (hover anywhere in the cell, or focus the supplier name): two lines — Online / Offline supplier, then Manual / Online booking (manual = the blue bar). The copy button keeps its own tooltip.
+- 2026-12-08: Supplier / Ref. — the copy button sits before the ref; the ref is capped at ~15 characters (15ch) and fades out on the right when cut; the cell tooltip adds a third line 'Ref. <full ref>'. Copy still copies the full ref.
+- 2026-12-08: Supplier / Ref. column has a 140px minimum width (about 15 ref characters); the ref itself is not capped and never widens the column — it uses whatever width the column gets (wider on big screens) and fades out on the right only when cut.
+- 2026-12-08: Platform type / Client (min 150px) and Hotel / Guest (min 180px) work like Supplier / Ref.: client name, hotel name and guest name never widen their column, fill whatever width it gets (wider on big screens) and fade out on the right when cut. Hover shows the full value: client name already has its "SL No - name" tooltip; hotel and guest names get a tooltip only while cut.
+- 2026-12-08: Hotel / Guest cell tooltip (always): "Hotel: <hotel name>" / "Lead Guest: <guest name>" (replaces the cut-only tooltips).
+- 2026-12-08: Platform type / Client cell tooltip (always): "Platform: <platform>" / "Client Code: <code>" / "Client Name: <name>" (replaces the "SL No - name" tooltip on the name).
+- 2026-12-08: HCN (under the Booking ID) works like the supplier ref: copy button before it, it fills the width the booking ID sets and fades out on the right when cut (a long HCN never widens the pinned Booking ID column); hover on the HCN line shows "HCN: <full HCN>".
+- 2026-12-08: long-value sample NZH100000000012582 — one booking with every value that can outgrow its column: client MYP112 "Golden Horizon International Travel & Tours Sdn Bhd", HCN "HCN-MKT-2026-1208-0099887766-ABCDEFG", hotel "The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre", guest "Mr Venkata Subramanian Ramakrishnan Iyengar", ref "RH-2026-1208-XYZ-99887766554433-ABCDEFGHIJ". Manual, Confirmed (editable), with a special request; booked today 5:30 PM, after every other sample, so it is the first row (newest first). The other samples are back to normal values.
+- 2026-12-08: amount tooltips (always, on the whole cell):
+  - Cost: "Supplier cost: <supplier currency + amount>"; when the supplier currency differs from the client's, also "Rate: 1 <supplier cur> = <rate> <client cur>" and "Converted: <client cur + converted cost>".
+  - Sell Price: "Cost: <converted cost>", "Markup: <rule>% = <markup amount>" (just the amount when the markup is fixed), "Sell price: <final price>".
+  - Payment / Refund: "Payment: <Fully Paid | Partially Paid | Unpaid>", "Paid: <paid> of <sell price>", and "Refunded: <refund>" when there is a refund. The payment icons no longer have their own tooltip (their meaning is the Payment line).
+- 2026-12-08: Reset also puts the status switcher back to All booking (before, it kept the chosen status, as live does).
+- 2026-12-08: Reset clears every date (Booking date: Any date, every booking listed) and no chip is left: after a Reset, Any date is Booking date's default until the page is opened again, so it doesn't count as a filter.

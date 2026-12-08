@@ -7,7 +7,6 @@ The AI note (`notes/booking-form-auto-markup.ai.md`) covers the same feature for
 
 **Prototype only (not part of the design):** the dashed controls at the top right.
 - **Open edit sample / Open Add form** switches between a new booking and Edit for the newest saved booking (`?mode=edit`). All Booking › Edit opens a saved booking (`?id=…`).
-- **Remarks: With remark | No remark** (edit only, when the booking has a remark) previews both read-only states. It only changes the screen and is never saved.
 - **How it works / AI note** open these two notes.
 - Saving stores the booking in the browser (`js/data.js` › `Bookings`) instead of the backend. With errors, a payload preview appears under the form.
 
@@ -145,7 +144,10 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 
 - Order: Country, City, Hotel name, Address (then Telephone, HCN, …).
 - **Hotel name, Address, Country, City, Booking date, Check-in and Check-out are required.**
-- City is disabled until Country is set, filtered by it, and cleared when it no longer matches.
+- **Country → City → Hotel name**, each needs the one before (locked with "Select country first" / "Select city first"; clicking a locked one takes you to the first empty field before it).
+- **City** searches the chosen country's cities as you type (a search, not a dropdown: nothing shows until 2 letters are typed), then the best matches: containing the text, starting with it first, max 8. Only listed cities are accepted: leaving the field puts the chosen city back; emptying it clears the city. Changing Country clears a city that isn't in it.
+- **Hotel name** searches the chosen city's hotels in the hotel DB as you type (nothing shows until 2 letters are typed), then the best matches: containing the text, starting with it first, max 8, each with its address. **Picking one fills Address, Telephone and Category** from that hotel. Any other name can still be typed (a hotel not in the DB); then nothing is filled.
+- Changing City (or Country) clears a DB hotel that isn't in the new city, and the Address / Telephone / Category it filled unless they were edited since.
 - **Check-out must be later than check-in** (not the same day). The check-out calendar starts the day after check-in. A clash shows "Check-out must be after check-in." at once and blocks Save. The night count is shown beside Check-out.
 - **Booking date** is required (empty → red border on Save) and can't be in the future (the picker and Save both check).
 - **Deadline date & time** is read-only, worked out from the client policies as Hotel_API does (`BookCHelper.GetEarliestPaidCancellationDate`): the earliest From of a client policy with a fee above 0, across all rooms. With only free policies it's now − offset hours, where "now" is kept from the first save. It shows "Waiting for client policy" / "…fees" until it can be worked out.
@@ -233,7 +235,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
   - Below the table: the calculation (a link like the rate · markup line; opens the same Client Total Price breakdown), a note when a room's markup includes a rounding balance, and Client total price.
 - **Remarks (Back office only):**
   - An optional admin-only note, **written only when the booking is created**.
-  - On an edit it shows read-only, with line breaks kept ("No remarks" when empty). It's never sent to the client or supplier.
+  - Not shown on an edit. It's never sent to the client or supplier.
   - Payload: `remarks` on create only; an edit doesn't send it.
 
 ## 9. Validation model
@@ -520,3 +522,9 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-06 — Full price is one way: supplier Full price → client Full price (client tick locked on); client Full price alone leaves the supplier unticked. With auto calculate client policy on, a Full price supplier policy still gives a full-price client fee.
 - 2026-12-06 — Auto calculate markup: changing No. of rooms or Total supplier price now drops hand-typed room prices and splits every room equally again (before, typed prices were kept and the last room could go negative).
 - 2026-12-06 — Auto calculate markup: lowering No. of rooms below the rooms that have details now re-splits the total over the first N rooms at once; extra rooms show "Not counted · remove" and have no price until removed.
+- 2026-12-07 — Hotel name suggests hotels from the hotel directory; picking one fills Country, City, Address, Telephone and Category. A typed name not in the directory is still accepted.
+- 2026-12-07 — City is now a type-ahead like Hotel name (cities only, "City - Country"); it no longer waits for Country, and picking a city sets its country.
+- 2026-12-07 — Hotel details order is Country → City → Hotel name, each locked until the one before is set. Hotel name lists only the chosen city's hotels and picking one fills Address, Telephone and Category (Country / City are no longer set from the hotel). City lists only the chosen country's cities.
+- 2026-12-07 — City and Hotel name are searches, not dropdowns: clicking in shows nothing; suggestions start at 2 typed letters (the real lists are too long to show).
+- 2026-12-07 — Remarks (Back office only) is no longer shown on an edit (was read-only); the prototype's With remark / No remark switch is gone.
+- 2026-12-08 — Only Confirmed and Reconfirmed manual bookings can be edited. A manual booking is created as one of those two, and can only move on to cancellation (Cancellation in progress / Requested for cancel / Force cancel → Cancelled), which locks it. Online (API) bookings are never editable. Other bookings show no Edit button, and opening the form for one sends you back to All Booking with a "can't be edited" message.

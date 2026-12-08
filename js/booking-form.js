@@ -26,9 +26,7 @@ const CUSTOMER_ITEMS = [];   /* refilled from CUSTOMERS whenever the platform ch
 const setCustomers = () => CUSTOMER_ITEMS.splice(0, CUSTOMER_ITEMS.length, ...(CUSTOMERS[state.platform] || []));
 const custLabel = () => (PLATFORMS.find(x => x.id === state.platform) || {}).cust || 'Client';
 const CITIES = Object.fromEntries(RefData.countries.filter(c => c.cities).map(c => [c.name, c.cities]));   /* hotel countries */
-const COUNTRIES = Object.keys(CITIES).map(c => ({ id: c, label: c }));
-const CITY_ITEMS = [];   /* refilled from CITIES whenever the country changes */
-const setCities = () => CITY_ITEMS.splice(0, CITY_ITEMS.length, ...(CITIES[state.country_name] || []).map(c => ({ id: c, label: c })));
+const COUNTRIES = RefData.countries.filter(c => c.cities).map(c => ({ id: c.name, label: RefData.countryLabel(c) }));   /* "Bangladesh (BD)"; typing the code finds it too */
 const opt = v => ({ id: v, label: v });
 const NATIONALITIES = RefData.countries.map(c => ({ id: c.name, label: c.name, code: c.code }));
 const natCode = c => (NATIONALITIES.find(n => n.id === c) || {}).code || null;
@@ -858,11 +856,12 @@ function refresh() {
     l.classList.toggle('is-empty', !v);
   });
 
-  /* city needs a country first */
-  const cityLocked = !state.country_name, citySel = selects['ss-city'];
-  citySel.input.disabled = cityLocked;
-  citySel.input.placeholder = cityLocked ? 'Select country first' : 'Search city';
-  citySel.root.classList.toggle('locked', cityLocked);
+  /* City needs a country, Hotel name a city (the hotel list is the chosen city's hotels) */
+  [['citySuggest', !state.country_name, 'country_name', 'Select country first', 'Search city'],
+   ['hotelSuggest', !state.city, state.country_name ? 'city' : 'country_name', 'Select city first', 'Search or enter hotel name']].forEach(([id, locked, need, lockedPh, ph]) => {
+    const r = document.getElementById(id), inp = r.querySelector('input');
+    inp.disabled = locked; inp.placeholder = locked ? lockedPh : ph; r.classList.toggle('locked', locked); r.dataset.needPath = locked ? need : '';
+  });
 
   /* amounts need their currency first */
   const curName = p => /customer_currency|portalCurrency/.test(p) ? `${cl.toLowerCase()} currency` : 'supplier currency';
@@ -1398,9 +1397,9 @@ document.addEventListener('click', e => {
     }
     return;
   }
-  const lk = e.target.closest('.ig.locked, .ss.locked, .sec-need');
+  const lk = e.target.closest('.ig.locked, .ss.locked, .ta.locked, .sec-need');
   if (lk) {
-    const p = lk.dataset.needPath, sel = { supplier_id: 'ss-supplier', customer_id: 'ss-customer', supplier_currency: 'ss-supCur', customer_currency: 'ss-custCur', 'ps.supplierCurrency': 'ss-supCur', 'ps.portalCurrency': 'ss-custCur', country_name: 'ss-country', platform: 'ss-platform', 'ps.markupType': 'ss-markup' }[p];
+    const p = lk.dataset.needPath, sel = { supplier_id: 'ss-supplier', customer_id: 'ss-customer', supplier_currency: 'ss-supCur', customer_currency: 'ss-custCur', 'ps.supplierCurrency': 'ss-supCur', 'ps.portalCurrency': 'ss-custCur', country_name: 'ss-country', city: 'ss-city', platform: 'ss-platform', 'ps.markupType': 'ss-markup' }[p];
     const t = sel ? selects[sel].input : document.querySelector(`[data-bind="${p}"]`);
     if (t && !t.disabled) { reveal(t); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus({ preventScroll: true }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); }
     return;
@@ -1482,24 +1481,6 @@ document.querySelectorAll('.adm-wrap .card').forEach(card => {
 /* required markers on static fields */
 document.querySelectorAll('[data-required]').forEach(el => { const l = el.closest('.field')?.querySelector('label.lbl'); if (l) l.classList.add('req'); });
 
-/* remarks on an edit: read-only, as written */
-let savedRemark = '';
-function showRemarksRo() {
-  const ro = document.getElementById('remarksRo'), v = String(state.remarks || '').trim();
-  ro.textContent = v || 'No remarks'; ro.classList.toggle('is-empty', !v);
-}
-/* prototype: preview the edit with its remark or as if none was written (in memory only, never saved) */
-document.getElementById('protoRemarks').addEventListener('click', e => {
-  const b = e.target.closest('[data-proto-rm]'); if (!b) return;
-  state.remarks = b.dataset.protoRm === 'with' ? savedRemark : '';
-  document.querySelectorAll('[data-proto-rm]').forEach(x => x.classList.toggle('on', x === b));
-  showRemarksRo(); refresh();
-  /* take the user to what changed: Remarks, opened, with a short highlight */
-  const card = document.getElementById('remarksCard'); card.classList.remove('closed');
-  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  const ro = document.getElementById('remarksRo'); ro.classList.remove('flash'); void ro.offsetWidth; ro.classList.add('flash');
-});
-
 /* ---------- boot ---------- */
 function load(m) {
   mode = m;
@@ -1514,15 +1495,10 @@ function load(m) {
   document.getElementById('txnHint').textContent = m === 'edit' ? state.unique_trans_id : '';   /* the ": " comes from CSS, so only the ID is coloured */
   document.getElementById('saveBtn').textContent = m === 'edit' ? 'Save changes' : 'Create booking';
   document.querySelectorAll('.is-invalid').forEach(x => x.classList.remove('is-invalid', 'is-empty'));
-  setCities(); setCustomers(); setMarkets(); loadSuppliers();
+  setCustomers(); setMarkets(); loadSuppliers();
   if (m !== 'edit') roomUi.set(state.rooms[0], { open: true, user: false });
-  /* remarks can only be written when the booking is created: an edit shows them read-only */
-  const rmTa = document.querySelector('[data-bind="remarks"]');
-  rmTa.hidden = m === 'edit'; document.getElementById('remarksRo').hidden = m !== 'edit';
-  savedRemark = state.remarks || '';
-  document.getElementById('protoRemarks').hidden = m !== 'edit' || !String(savedRemark).trim();
-  document.querySelectorAll('[data-proto-rm]').forEach(b => b.classList.toggle('on', b.dataset.protoRm === 'with'));
-  showRemarksRo();   /* a new booking: its empty room is open to fill in */
+  /* remarks are written only when the booking is created: an edit doesn't show the section */
+  document.getElementById('remarksCard').style.display = m === 'edit' ? 'none' : '';
   renderRooms(); renderPolicies(); refresh();
   /* load the saved comment without placing the cursor (that would focus the editor and scroll the page) */
   if (typeof ccEditor !== 'undefined') ccEditor.setContents(state.contracting_comment ? ccEditor.clipboard.convert(state.contracting_comment) : [], 'silent');
@@ -1542,9 +1518,45 @@ initSelect('ss-supplier', SUPPLIERS, 'supplier_id', it => {
 initSelect('ss-country', COUNTRIES, 'country_name', () => {
   state.country_name = state.country_name || '';
   if (!(CITIES[state.country_name] || []).includes(state.city)) state.city = '';
-  setCities();
+  dropHotelOfOtherCity();
 }, 'Search country', { noun: 'country' });
-initSelect('ss-city', CITY_ITEMS, 'city', () => { state.city = state.city || ''; }, 'Search city', { noun: 'city' });
+
+/* Country → City → Hotel name, each needs the one before.
+   Hotel name: searches the chosen city's hotels in the hotel DB (RefData.hotels) from 2 typed letters: names containing
+   them, starting with them first, max 8, each with its address. Picking one fills Address,
+   Telephone and Category from that hotel. Any other name can still be typed (a hotel not in the DB); nothing is filled then. */
+const cityHotels = () => RefData.hotels.filter(h => h.country === state.country_name && h.city === state.city);
+Typeahead.init(document.getElementById('hotelSuggest'), {
+  min: 2,
+  find: q => cityHotels().filter(h => h.name.toLowerCase().includes(q)).sort((a, b) => Typeahead.rank(a.name, q) - Typeahead.rank(b.name, q) || a.name.localeCompare(b.name)).slice(0, 8),
+  row: (h, q) => Typeahead.row('bed', h.name, q, h.address),
+  pick: h => {
+    Object.assign(state, { hotel_name: h.name, address: h.address, hotel_phone_number: h.phone, star_rating: h.stars });
+    document.querySelector('[data-bind="hotel_name"]').value = h.name;
+    refresh();
+  },
+});
+/* a DB hotel that isn't in the chosen city any more is cleared, with the details it filled (unless they were edited since) */
+function dropHotelOfOtherCity() {
+  const h = RefData.hotels.find(x => x.name === state.hotel_name);
+  if (!h || (h.city === state.city && h.country === state.country_name)) return;
+  state.hotel_name = '';
+  if (state.address === h.address) state.address = '';
+  if (state.hotel_phone_number === h.phone) state.hotel_phone_number = '';
+  if (Number(state.star_rating) === h.stars) state.star_rating = '';
+}
+
+/* City: searches the chosen country's cities from 2 typed letters (containing them, starting with them first), max 8.
+   Only listed cities are accepted: leaving the field puts the chosen city back; emptying it clears the city. */
+const CITY_LIST = Object.entries(CITIES).flatMap(([country, cities]) => cities.map(city => ({ city, country })));
+const cityInput = Typeahead.init(document.getElementById('citySuggest'), {
+  min: 2,
+  find: q => CITY_LIST.filter(c => c.country === state.country_name && c.city.toLowerCase().includes(q)).sort((a, b) => Typeahead.rank(a.city, q) - Typeahead.rank(b.city, q) || a.city.localeCompare(b.city)).slice(0, 8),
+  row: (c, q) => Typeahead.row('map-marker-alt', c.city, q),
+  pick: c => { state.city = c.city; dropHotelOfOtherCity(); refresh(); },
+  onBlur: inp => { if (!inp.value.trim() && state.city) { state.city = ''; dropHotelOfOtherCity(); refresh(); } else inp.value = state.city || ''; },
+});
+selects['ss-city'] = { root: cityInput.parentElement, input: cityInput, sync: () => { if (document.activeElement !== cityInput) cityInput.value = state.city || ''; } };
 initSelect('ss-markup', MARKUP_TYPES, 'ps.markupType', () => { state.ps.markupType = state.ps.markupType || ''; }, 'Select markup type', { noSearch: true });
 initSelect('ss-status', STATUSES, 'status', () => { state.status = state.status || ''; }, 'Select status', { noun: 'status' });
 initSelect('ss-platform', PLATFORMS, 'platform', () => {
@@ -1597,7 +1609,9 @@ const qs = new URLSearchParams(location.search);
 const backTo = /^[\w-]+\.html$/.test(qs.get('returnUrl') || '') ? qs.get('returnUrl') : 'hotel-bookings.html';
 document.querySelector('.bf-head .back').addEventListener('click', () => { location.href = backTo; });
 /* ?id=N edits that saved booking (All Booking › Edit); ?mode=edit opens the newest one; otherwise Add */
-record = Bookings.get(qs.get('id')) || (qs.get('mode') === 'edit' ? Bookings.list[0] || null : null);
+record = Bookings.get(qs.get('id')) || (qs.get('mode') === 'edit' ? Bookings.list.find(Bookings.canEdit) || null : null);
+/* a Cancelled booking or a cancellation in progress can't be edited: back to the list, which says why */
+if (record && !Bookings.canEdit(record)) location.replace(`${backTo}?locked=${record.id}`);
 const startMode = record ? 'edit' : 'add';
 const proto = document.getElementById('protoMode');
 proto.hidden = !Bookings.list.length && startMode === 'add';

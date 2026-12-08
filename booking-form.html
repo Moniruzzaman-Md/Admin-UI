@@ -9,23 +9,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
 <link rel="stylesheet" href="css/tokens.css?v=27">
 <link rel="stylesheet" href="css/shell.css?v=33">
-<link rel="stylesheet" href="css/components.css?v=91">
-<link rel="stylesheet" href="css/select.css?v=27">
+<link rel="stylesheet" href="css/components.css?v=100">
+<link rel="stylesheet" href="css/select.css?v=29">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.css">
 <link rel="stylesheet" href="css/datepicker.css?v=8">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css">
 <link rel="stylesheet" href="css/modal.css?v=11">
-<link rel="stylesheet" href="css/booking-form.css?v=115">
+<link rel="stylesheet" href="css/booking-form.css?v=120">
 <style>
   /* prototype-only switch between the Add form and the edit sample (not part of the design) */
   .proto-btn { align-self: center; font-size: 12px; font-weight: 500; color: var(--text-2); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 3px 10px; text-decoration: none; white-space: nowrap; }
   .proto-btn:hover { color: var(--brand); border-color: var(--brand); }
   .proto-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-  .proto-seg { display: inline-flex; align-items: center; gap: 2px; padding: 2px; font-size: 12px; color: var(--text-3); border: 1px dashed var(--border-strong); border-radius: 6px; }
-  .proto-seg[hidden] { display: none; }
-  .proto-seg > span { padding: 0 6px; }
-  .proto-seg button { border: 0; background: none; padding: 2px 8px; border-radius: 4px; font: inherit; color: var(--text-2); cursor: pointer; }
-  .proto-seg button.on { background: var(--navy-soft, #eef0fb); color: var(--brand); font-weight: 600; }
 </style>
 </head>
 <body data-page="hotel-bookings">
@@ -40,8 +35,6 @@
       <h1 class="page-title" id="pageTitle">Add New Booking</h1>
     </div>
     <div class="proto-bar">
-      <!-- prototype only: preview an edit with / without a remark (not saved) -->
-      <span class="proto-seg" id="protoRemarks" hidden><span>Remarks:</span><button type="button" data-proto-rm="with" class="on">With remark</button><button type="button" data-proto-rm="none">No remark</button></span>
       <a class="proto-btn" data-proto-note="dev" href="booking-form-notes.html?doc=dev" target="_blank" rel="noopener">How it works</a>
       <a class="proto-btn" data-proto-note="ai" href="booking-form-notes.html?doc=ai" target="_blank" rel="noopener">AI note</a>
       <a class="proto-btn" id="protoMode" href="booking-form.html?mode=edit">Open edit sample</a>
@@ -102,8 +95,8 @@
         <div class="card-header" data-toggle><span>Hotel details<span class="hint" id="txnHint"></span></span><span class="room-sum card-sum sum-fit"></span><button type="button" class="room-errs" data-card-errs hidden></button><button type="button" class="arrow" aria-label="Collapse or expand this section"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M207.029 381.476L12.686 187.132c-9.373-9.373-9.373-24.569 0-33.941l22.667-22.667c9.357-9.357 24.522-9.375 33.901-.04L224 284.505l154.745-154.021c9.379-9.335 24.544-9.317 33.901.04l22.667 22.667c9.373 9.373 9.373 24.569 0 33.941L240.971 381.476c-9.373 9.372-24.569 9.372-33.942 0z"/></svg></button></div>
         <div class="card-body"><div class="row c2 c4">
           <div class="field" id="f-country"><label class="lbl req">Country</label><div class="ss" id="ss-country"></div></div>
-          <div class="field" id="f-city"><label class="lbl req">City</label><div class="ss" id="ss-city" data-need-path="country_name"></div></div>
-          <div class="field"><label class="lbl">Hotel name</label><input type="text" placeholder="Enter hotel name" data-bind="hotel_name" data-required><div class="fb">Hotel name is required.</div></div>
+          <div class="field" id="f-city"><label class="lbl req">City</label><div class="ta" id="citySuggest"><input type="text" placeholder="Search city"><ul class="ta-list" id="citySuggestList" role="listbox" hidden></ul></div></div>
+          <div class="field"><label class="lbl">Hotel name</label><div class="ta" id="hotelSuggest"><input type="text" placeholder="Search or enter hotel name" data-bind="hotel_name" data-required><ul class="ta-list" id="hotelSuggestList" role="listbox" hidden></ul></div><div class="fb">Hotel name is required.</div></div>
           <div class="field"><label class="lbl">Address</label><input type="text" placeholder="Enter address" data-bind="address" data-required><div class="fb">Address is required.</div></div>
           <div class="field"><label class="lbl">Telephone</label><input type="text" placeholder="Enter telephone" data-bind="hotel_phone_number"></div>
           <div class="field"><label class="lbl">HCN</label><input type="text" placeholder="Enter HCN" data-bind="hcn"></div>
@@ -188,7 +181,7 @@
   <!-- ============ Remarks ============ -->
   <div class="card" id="remarksCard">
     <div class="card-header" data-toggle><span>Remarks (Back office only)</span><span class="room-sum card-sum sum-fit"></span><button type="button" class="room-errs" data-card-errs hidden></button><button type="button" class="arrow" aria-label="Collapse or expand this section"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M207.029 381.476L12.686 187.132c-9.373-9.373-9.373-24.569 0-33.941l22.667-22.667c9.357-9.357 24.522-9.375 33.901-.04L224 284.505l154.745-154.021c9.379-9.335 24.544-9.317 33.901.04l22.667 22.667c9.373 9.373 9.373 24.569 0 33.941L240.971 381.476c-9.373 9.372-24.569 9.372-33.942 0z"/></svg></button></div>
-    <div class="card-body"><div class="field"><textarea rows="3" placeholder="Enter remarks" aria-label="Remarks (Back office only)" data-bind="remarks"></textarea><div class="ro remarks-ro" id="remarksRo" title="Added when the booking was created; can't be changed" hidden></div></div></div>
+    <div class="card-body"><div class="field"><textarea rows="3" placeholder="Enter remarks" aria-label="Remarks (Back office only)" data-bind="remarks"></textarea></div></div>
   </div>
 
   <div class="footer">
@@ -213,12 +206,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/flatpickr.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
 <script src="js/shell.js?v=40"></script>
-<script src="js/select.js?v=29"></script>
+<script src="js/select.js?v=32"></script>
 <script src="js/tooltip.js?v=5"></script>
 <script src="js/history-legacy.js?v=4"></script>
-<script src="js/data.js?v=21"></script>
+<script src="js/data.js?v=43"></script>
 <script src="js/api-drawer.js?v=26"></script>
 <script src="js/modal.js?v=5"></script>
-<script src="js/booking-form.js?v=140"></script>
+<script src="js/typeahead.js?v=2"></script>
+<script src="js/booking-form.js?v=150"></script>
 </body>
 </html>

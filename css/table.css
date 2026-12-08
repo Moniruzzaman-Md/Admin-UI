@@ -102,6 +102,14 @@
 .tbl-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .tbl-status.on  { background: #e5f5ec; color: var(--green); }
 .tbl-status.off { background: #fdecee; color: var(--red); }
+/* booking status colours = the live hotel booking list's (STATUS_BADGE_MAP: background · text · border) */
+.tbl-status[class*="st-"] { box-shadow: inset 0 0 0 1px var(--st-bd); background: var(--st-bg); color: var(--st); }
+.st-confirmed   { --st: #10B981; --st-bg: #D1FAE5; --st-bd: #86EFAC; }
+.st-reconfirmed { --st: #8B5CF6; --st-bg: #EDE9FE; --st-bd: #D8B4FE; }
+.st-booking     { --st: #4F46E5; --st-bg: #E0E7FF; --st-bd: #A5B4FC; }   /* booking in progress */
+.st-requested   { --st: #EF4444; --st-bg: #FEE2E2; --st-bd: #FCA5A5; }   /* requested for cancel, force cancel, pending */
+.st-cancelled   { --st: #FEE2E2; --st-bg: #EF4444; --st-bd: #991B1B; }
+.st-failed      { --st: #BE123C; --st-bg: #FECDD3; --st-bd: #FB7185; }
 
 /* flag: on/off option — a check for on, a muted dash for off, so the "on" rows stand out */
 .tbl-flag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 18px; white-space: nowrap; }
@@ -268,12 +276,20 @@ button.tbl-code.is-copy:hover { text-decoration: none; }
 /* Action column: always last and right-aligned (header + buttons) — standing rule for every list */
 .table thead > tr > th.tbl-action-col, .table td.tbl-action-col { width: 1%; padding-left: 16px; padding-right: 16px; text-align: right !important; white-space: nowrap; }
 .table td.tbl-action-col .tbl-actions { justify-content: flex-end; }
-/* group › item cell: a small grey group label (e.g. the portal) then the item's code, with the item's name under the code, left edges aligned */
-.tbl-group { display: grid; grid-template-columns: minmax(38px, auto) 1fr; column-gap: 8px; row-gap: 4px; align-items: center; justify-items: start; }
-.tbl-eyebrow { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: #7a7f95; white-space: nowrap; }
-.tbl-eyebrow .sep { margin-left: 6px; font-weight: 400; }
-.tbl-group-name { grid-column: 2; display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.tbl-group-name .tbl-tag { margin-left: 0; }
+/* group › item cell (portal + client): a grey line "B2B › code", the item's name under it in regular text (no code chip) */
+.tbl-who { display: block; font-size: 12px; line-height: 18px; color: var(--tbl-muted); white-space: nowrap; }
+.tbl-who .sep { margin: 0 4px; }
+.tbl-who-name { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 2px; font-weight: 400; color: var(--tbl-text); }
+.tbl-who-name .tbl-tag { margin-left: 0; }
+.tbl-who-code { display: inline-block; }
+/* copy icon after a value (js/copy-value.js); the copied value blinks once, 1s */
+.tbl-copy { border: 0; background: none; padding: 0 0 0 4px; color: #a6a6a6; cursor: pointer; line-height: 0; vertical-align: middle; }
+.tbl-copy:hover { color: #7a7877; }
+.tbl-copied { border-radius: 3px; animation: tbl-blink 1s ease-in-out; }
+@keyframes tbl-blink { 0%, 100% { background: transparent; } 50% { background: #fde68a; color: #000; } }
+/* reduced motion: a steady highlight for the same 1s instead of the fade */
+@media (prefers-reduced-motion: reduce) { .tbl-copied { animation: tbl-hold 1s steps(1, end); } }
+@keyframes tbl-hold { 0% { background: #fde68a; color: #000; } 100% { background: transparent; } }
 /* status cell with a small warning pill under the status pill */
 .tbl-status-cell { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 .tbl-warn { display: inline-flex; align-items: center; gap: 3px; padding: 0 6px; border-radius: 999px; background: #fff1d6; color: #8a5300; box-shadow: inset 0 0 0 1px #f2d9a6; font-size: 11px; line-height: 16px; font-weight: 600; white-space: nowrap; cursor: help; }
@@ -289,6 +305,8 @@ button.tbl-code.is-copy:hover { text-decoration: none; }
 .shell-main { height: 100%; display: flex; flex-direction: column; padding-bottom: 16px; }
 /* the card never gets shorter than its filter bar (open Filters panel included) + 240px of table: a tall panel makes the page scroll
    instead of being cut off and squeezing the table away */
+/* the page head keeps its own height (its actions wrap to a second row on a phone): a tall card must not squeeze it */
+.shell-main > .page-head { flex: none; }
 .shell-main > .card { flex: 1 1 auto; display: flex; flex-direction: column; }
 .tbl-area { flex: 1 1 auto; min-height: 240px; contain: size; display: flex; flex-direction: column; overflow: hidden; border-radius: 0 0 var(--radius-lg) var(--radius-lg); }
 .tbl-area .table-responsive { flex: 1 1 auto; min-height: 0; overflow: auto; border-top: 0; }

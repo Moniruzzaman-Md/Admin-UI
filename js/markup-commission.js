@@ -160,14 +160,14 @@
   // client cell: the partner, "All clients" for a portal rule without one, a dash when there's no portal (no client applies)
   const agentCell = r => r.agent ? `<span class="tbl-code">${esc(AG[r.agent].code)}</span> <span class="tbl-strong">${esc(AG[r.agent].name)}</span>${AG[r.agent].enabled ? '' : OFF_TAG}`
     : r.portal ? '<span class="tbl-muted">All clients</span>' : '<span class="tbl-muted" aria-label="Not applicable">—</span>';
-  // portal + client in one cell: "B2B ›" then the partner code, the client name under the code (left edges aligned)
+  // portal + client in one cell (as All Booking): grey line "B2B › partner code", the client name under it in regular text
   const whoCell = r => {
-    // a rule with no portal reads the same way: "ALL ›" All clients (every portal, every client)
+    // a rule with no portal or no client: grey line "All" / "B2B", then "All clients"
     const a = r.portal && r.agent && AG[r.agent];
-    const label = `<span class="tbl-eyebrow">${esc(portalText(r.portal))}<span class="sep" aria-hidden="true">›</span></span>`;
+    const line = `<span class="tbl-who">${esc(portalText(r.portal))}${a ? `<span class="sep" aria-hidden="true">›</span><span class="tbl-who-code">${esc(a.code)}${CopyValue.button(a.code, 'client code')}</span>` : ''}</span>`;
     return a
-      ? `<div class="tbl-group">${label}<span class="tbl-code">${esc(a.code)}</span><span class="tbl-group-name"><span class="tbl-strong">${esc(a.name)}</span>${a.enabled ? '' : OFF_TAG}</span></div>`
-      : `<div class="tbl-group">${label}<span class="tbl-muted">All clients</span></div>`;
+      ? `${line}<span class="tbl-who-name">${esc(a.name)}${a.enabled ? '' : OFF_TAG}</span>`
+      : `${line}<span class="tbl-who-name tbl-muted">All clients</span>`;
   };
   const agentOpt = a => `${a.code} · ${a.name}${a.enabled ? '' : ' (Disabled)'}`;
   const apiCell = a => isAllApis(a) ? allChip('All suppliers', 'layer-group') : chipsCell(a.map(apiNm), '');
@@ -669,6 +669,7 @@ ${lines(over)}`;
   }
 
   $('#btn-new').addEventListener('click', () => openEdit(null));
+  CopyValue.wire($('#rows'), toast);   // client code copy (js/copy-value.js)
   $('#rows').addEventListener('click', e => {
     const byId = id => rules.find(r => r.id === +id);
     const ed = e.target.closest('[data-edit]'), hi = e.target.closest('[data-hist]'), de = e.target.closest('[data-del]');

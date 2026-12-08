@@ -17,7 +17,7 @@
   const PARTNER = Object.fromEntries(RefData.partners.map(p => [p.id, p]));
   const agName = id => PARTNER[id].name, agSl = id => PARTNER[id].slNo;
   const IPS = ['203.0.113.24', '203.0.113.190', '198.51.100.17', '198.51.100.186', '192.0.2.74'];
-  const HOTELS = RefData.hotels;
+  const HOTELS = RefData.hotels.slice(0, 8).map(h => h.name);
   // [city, country, country code] for the cities the dummy calls use
   const CITIES = ['Phuket', 'Kuala Lumpur', 'Bali', 'Bangkok'].map(city => { const c = RefData.countries.find(x => (x.cities || []).includes(city)); return [city, c.name, c.code]; });
   const PORTALS = ['B2B', ...RefData.portals];   // where the transaction came from (B2B weighted double)

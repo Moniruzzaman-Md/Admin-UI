@@ -18,7 +18,7 @@
   const digits = n => Array.from({ length: n }, () => Math.floor(rnd() * 10)).join('');
   // shared lists: js/data.js RefData
   const PORTALS = ['B2B', ...RefData.portals];   // where the transaction came from (B2B weighted double)
-  const HOTELS = RefData.hotels.slice(0, 6);
+  const HOTELS = RefData.hotels.slice(0, 6).map(h => h.name);
   const ROOMS = RefData.roomTypes.map((r, i) => { const code = ['RO', 'BB', 'RO', 'HB'][i]; return [r, code, RefData.mealName(code)]; });   // [room, meal code, meal]
 
   const logs = [];
