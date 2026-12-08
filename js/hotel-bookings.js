@@ -173,8 +173,10 @@
     const [payIco, payCls] = PAY[paidAs];
     const refund = refundOf(b);
     // a booking with a special request: grey bar on the row's left edge (as live)
-    // Supplier / Ref. hover: the supplier's type, then the booking's (manual = the blue bar under the cell)
-    const supTip = `${sup ? `${sup.offline ? 'Offline' : 'Online'} supplier` : 'No supplier'}&#10;${Bookings.isManual(b) ? 'Manual booking' : 'Online booking'}${s.reference_no ? `&#10;Ref. ${esc(s.reference_no)}` : ''}`;
+    // Supplier / Ref. hover (user, 2026-12-08): name, short code (when the supplier has one), supplier type, booking type, ref
+    const supTip = [`Supplier Name: ${sup ? esc(sup.name) : '—'}`, sup?.short ? `Supplier Code: ${esc(sup.short)}` : '',
+      `Supplier Type: ${sup ? (sup.offline ? 'Offline' : 'Online') : '—'}`, `Booking Type: ${Bookings.isManual(b) ? 'Manual' : 'Online'}`,
+      `Supplier Ref: ${esc(s.reference_no) || '—'}`].filter(Boolean).join('&#10;');
     const cls = [b.id === marked && 'is-last-opened', String(s.special_request || '').trim() && 'bk-special', Bookings.isManual(b) && 'bk-manual'].filter(Boolean).join(' ');
     // platform + client in one cell: grey line "B2B › partner code", the client name under it
     const who = `<span class="tbl-who">${esc(s.platform || '—')}${cl ? `<span class="sep" aria-hidden="true">›</span><span class="tbl-who-code">${esc(cl.code)}${copyBtn(cl.code, 'client code')}</span>` : ''}</span>${cl
