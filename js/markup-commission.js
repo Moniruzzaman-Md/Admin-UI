@@ -106,6 +106,14 @@
   const RULES_KEY = 'markupRules';
   const rules = AdminData.load(RULES_KEY) || seedRules;
   const storeRules = () => AdminData.save(RULES_KEY, rules);
+  /* long-value sample (user, 2026-12-08): a rule for the partner with the longest name, newest ID so it heads the list
+     (newest first). Added to saved rules too, unless it is there or was deleted */
+  const LONG_ID = 1187;
+  if (!rules.some(r => r.id === LONG_ID) && !AdminData.load('markupLongSampleAdded')) {
+    rules.unshift({ id: LONG_ID, portal: 'b2b', agent: 1089, markets: mk(['my', 'sg', 'th']), api: toApiIds('Hotelbeds'), type: 'percent', amount: '2.5', active: true,
+      history: [{ by: 'Super Admin', at: new Date(2026, 11, 8, 9, 15), created: true }] });
+    storeRules(); AdminData.save('markupLongSampleAdded', true);
+  }
   nextId = rules.reduce((m, r) => Math.max(m, r.id), 0) + 1;   // a new rule always gets a new ID
 
   /* ---------- helpers ---------- */
@@ -164,11 +172,15 @@
   const whoCell = r => {
     // a rule with no portal or no client: grey line "All" / "B2B", then "All clients"
     const a = r.portal && r.agent && AG[r.agent];
-    const line = `<span class="tbl-who">${esc(portalText(r.portal))}${a ? `<span class="sep" aria-hidden="true">›</span><span class="tbl-who-code">${esc(a.code)}${CopyValue.button(a.code, 'client code')}</span>` : ''}</span>`;
+    // without a client the line names the platform in full: "B2B Platform", "All Platform" (user, 2026-12-08)
+    const line = `<span class="tbl-who">${esc(portalText(r.portal))}${a ? '' : ' Platform'}${a ? `<span class="sep" aria-hidden="true">›</span><span class="tbl-who-code">${esc(a.code)}${CopyValue.button(a.code, 'client code')}</span>` : ''}</span>`;
     return a
-      ? `${line}<span class="tbl-who-name">${esc(a.name)}${a.enabled ? '' : OFF_TAG}</span>`
+      ? `${line}<span class="tbl-who-name mk-name"><span class="mk-fit">${esc(a.name)}</span>${a.enabled ? '' : OFF_TAG}</span>`
       : `${line}<span class="tbl-who-name tbl-muted">All clients</span>`;
   };
+  // Platform type / Client hover (as All Booking): platform, client code, client name in full (a long name fades out in the cell)
+  const whoTip = r => { const a = r.portal && r.agent && AG[r.agent];
+    return a ? `Platform: ${esc(portalText(r.portal))}&#10;Client Code: ${esc(a.code)}&#10;Client Name: ${esc(a.name)}` : ''; };
   const agentOpt = a => `${a.code} · ${a.name}${a.enabled ? '' : ' (Disabled)'}`;
   const apiCell = a => isAllApis(a) ? allChip('All suppliers', 'layer-group') : chipsCell(a.map(apiNm), '');
   // "B2B · Skyline Travels · RateHawk · Bangladesh" / "All · Dida · All markets" for titles and dialogs
@@ -255,7 +267,7 @@
         <td class="text-start tbl-fit"><span class="tbl-code">${r.id}</span></td>
         <td class="text-start">${marketsCell(r.markets)}</td>
         <td class="text-start">${apiCell(r.api)}</td>
-        <td class="text-start tbl-fit">${whoCell(r)}</td>
+        <td class="text-start mk-who-cell"${whoTip(r) ? ` data-tooltip="${whoTip(r)}"` : ''}>${whoCell(r)}</td>
         <td class="text-end tbl-fit">${markupCell(r)}</td>
         <td class="text-center tbl-fit"><div class="tbl-status-cell">${status(r.active)}${overlapTag(r)}</div></td>
         <td class="tbl-action-col"><div class="tbl-actions">
@@ -670,6 +682,11 @@ ${lines(over)}`;
 
   $('#btn-new').addEventListener('click', () => openEdit(null));
   CopyValue.wire($('#rows'), toast);   // client code copy (js/copy-value.js)
+  /* a client name too long for its column fades out on the right (as All Booking); checked on every redraw and resize */
+  const fadeNames = () => $('#rows').querySelectorAll('.mk-fit').forEach(v => v.classList.toggle('is-cut', v.scrollWidth > v.clientWidth + 1));
+  new MutationObserver(fadeNames).observe($('#rows'), { childList: true });
+  new ResizeObserver(fadeNames).observe($('#rows').closest('table'));
+  fadeNames();
   $('#rows').addEventListener('click', e => {
     const byId = id => rules.find(r => r.id === +id);
     const ed = e.target.closest('[data-edit]'), hi = e.target.closest('[data-hist]'), de = e.target.closest('[data-del]');
