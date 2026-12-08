@@ -104,6 +104,11 @@
     .bk-table > * > tr > :first-child { position: static; }
     .bk-table > thead > tr > :first-child { position: sticky; left: auto; }
     .bk-table > * > tr > :first-child::after { display: none; }
+    /* the pinned Action column takes less of a phone's width: smaller buttons, gap and side padding */
+    .table.bk-table td:last-child, .table.bk-table thead > tr > th:last-child { padding-left: 6px; padding-right: 6px; }
+    .bk-table .tbl-actions { gap: 6px; }
+    .bk-table .tbl-action { width: 30px; height: 30px; }
+    .bk-table .tbl-action i { font-size: 13px; }
   }
   @media (prefers-reduced-motion: reduce) { .bk-table > * > tr > *::after { transition: none; } }
   /* manual booking: an inside bar along the bottom of its Supplier / Ref. cell, in the offline (manual) supplier blue
