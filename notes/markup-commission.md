@@ -2,7 +2,7 @@
 
 Page: `markup-commission.html` · Live portal: `/admin/hotel-management/markup-commission` · Prototype sidebar: Hotel Management › Markup
 Name: the page is **markup only** — renamed from "Default Markup / Commission (Hotel)" to **Default Markup (Hotel)**, menu "Markup". There is no separate commission value.
-Scope: whole page redesigned (list, filters, create/edit, delete, history). Header and sidebar are the existing shell, unchanged.
+Scope: whole page redesigned (list, filters, create/edit, history). Header and sidebar are the existing shell, unchanged.
 Backend (MySQL schema, overlap queries, API contract, booking-time lookup, migration): [markup-commission-backend.md](markup-commission-backend.md)
 
 ## Portal + client markup — new
@@ -50,7 +50,7 @@ Uses the **reusable table**. Columns: **#** | ID | MARKET | SUPPLIER | PORTAL / 
   - One rule → its ID (`Blocked #1061`); several → a count (`Overrides · 2 rules`).
   - A rule can be Partial **and** Overrides at the same time; both pills show (Blocked / Partial first).
   - Hover / focus lists each rule and what it takes, one per line ("#1117: Hotelbeds in United States"), and for Partial what still applies ("Still applies: Hotelbeds in Malaysia").
-- **Actions** (right-aligned): Edit, History, Delete. Each names itself on hover.
+- **Actions** (right-aligned): Edit, History. No delete. Each names itself on hover.
 - No column sorting. Sorted **latest first** (highest ID first).
 - No rows → standard empty state ("No markups found"). Pagination stays, showing 0.
 - The list fills the screen height: rows scroll inside the table, header row and pagination stay in view.
@@ -101,22 +101,13 @@ Shared filter bar (`js/filters.js`, same as Map-UI hotel-system): a row with the
 - Success → drawer closes, toast "Markup created / updated" (+ " · No overlaps found" when checked).
 - Esc, Cancel, ✕ or clicking outside closes without saving.
 
-## Delete
-
-- Row action, confirm first (shared modal). Title: "Delete markup #‹ID›?"
-- Message: "It stops being added to hotel prices right away." + for a client rule "This client falls back to the next matching markup." / for a portal rule without a client "B2B bookings fall back to the next matching markup." + when this rule overrides others: "#‹ID› applies again where this one overrode it."
-- Shows what is deleted: Portal / Client, Markets (with currency), Suppliers, Markup (amount · type), Status.
-- Note: "It's kept in the records (soft delete) but can't be brought back from this page." Buttons: Cancel (focused first) / Delete markup.
-- Cancel / ✕ / Esc / clicking outside does nothing. Confirm → the row is removed, toast "Markup #‹ID› deleted".
-- **Soft delete** (confirmed): the rule is hidden everywhere (list, filters, overlaps, booking price) but kept in the database with who / when deleted. There's no restore on this page.
-
 ## History (drawer)
 
 Same Edit History as Supplier List (same layout and rules). Title: "History — #‹ID›".
 
 - One card per entry, newest first, "Entry N of M". User name + email, date (DD-Mon-YYYY) + time (hh:mm AM/PM).
 - **Create** — no summary text, just the values: Portal (All / B2B), Client (code + name, or All clients), Markets (each with its currency, "Bangladesh BDT"), Suppliers (or All suppliers), Markup (amount · type), Status.
-- **Status Change** — only Status changed, no summary text: old → new status, and "Added to hotel prices again." / "No longer added to hotel prices."
+- **Status Change** — only Status changed, no summary text: old → new status only, no line under it.
 - **Edit** — no summary text, one row per changed field, **old value → new value**. **Markets** and **Suppliers** show only what changed: a "Removed" line (the markets / suppliers taken out) and an "Added" line (the ones put in), each only when it has something. Switching to or from All markets / All suppliers shows old → new instead (nothing to add or remove). Markup type + amount are one "Markup" row.
 - The live history's **Commission** column is dropped: it only ever shows "%". The live API NAME is empty in history rows and needs fixing.
 - Needs per entry: operation, changed fields with old + new values (full snapshot for Create), user name, user email, timestamp.
@@ -220,3 +211,5 @@ Still open (backend, doesn't change the screen): whether the pricing service can
 - 2026-12-08 — Platform type / Client works like All Booking for long names: the column is at least 220px and takes 15% of the table (wider on big screens); a long client name never widens it and fades out on the right when cut, with a Disabled tag kept whole after it. Hover on the cell shows "Platform: <platform>" / "Client Code: <code>" / "Client Name: <name>" (rules with a client only).
 - 2026-12-08 — Long-name sample: rule #1187 (newest, so first in the list) for MYP112 "Golden Horizon International Travel & Tours Sdn Bhd" · Malaysia, Singapore, Thailand · Hotelbeds · 2.5%. It is added once to saved rules; deleting it keeps it deleted (Reset Demo Data brings it back).
 - 2026-12-08 — Platform type / Client on a rule without a client: the grey line names the platform in full, "B2B Platform" / "All Platform" (a rule with a client keeps "B2B › code").
+- 2026-12-09 — Delete removed: no Delete row action and no delete confirm.
+- 2026-12-09 — History Status Change: the line under the pills ("Added to hotel prices again." / "No longer added to hotel prices.") removed; only old → new status shows.

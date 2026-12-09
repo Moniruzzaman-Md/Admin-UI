@@ -18,7 +18,7 @@
    An Edit / Status Change entry adds one row per changed field:
      <dl class="history-changes"><div><dt>Currency</dt><dd><span class="hc-old">USD</span><svg class="hc-arrow">...</svg><span class="hc-new">EUR</span></dd></div>...</dl>
    A Status Change entry shows the switch instead:
-     <div class="history-status on|off"><span class="hs-pill old">Inactive</span><svg class="hc-arrow">...</svg><span class="hs-pill new">Active</span><span class="hs-note">…</span></div>
+     <div class="history-status on|off"><span class="hs-pill old">Inactive</span><svg class="hc-arrow">...</svg><span class="hs-pill new">Active</span></div>
    Operation pill colours: Create = success, Edit = info, Status Change = neutral. */
 
 .history-list { display: flex; flex-direction: column; gap: 22px; }
@@ -101,7 +101,6 @@
 .history-status.on  .hs-pill.new { background: #e5f5ec; color: var(--green); }
 .history-status.off .hs-pill.new { background: #fdecee; color: var(--red); }
 .history-status .hc-arrow { flex: none; color: var(--brand-accent); }
-.hs-note { flex-basis: 100%; font-size: 12px; line-height: 18px; color: var(--text-3); }
 
 .history-empty { margin: 0; padding: 28px 0; text-align: center; color: var(--text-3); }
 

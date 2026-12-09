@@ -163,10 +163,9 @@
       const rows = SHOW.filter(([k]) => keys.includes(k)).map(([k, l, f]) => [l, f(before), f(after), LIST_KEYS.includes(k)]);
       const nowActive = after.active;
       after = before;
-      // only Status changed → its own compact entry: what happened, old → new pill, and what it means
+      // only Status changed → its own compact entry: old → new pill
       if (keys.length === 1 && keys[0] === 'active') return {
-        op: 'Status Change', summary: '', active: nowActive,
-        note: nowActive ? 'Used for search and booking again.' : 'No longer used for search or booking.', ...h,
+        op: 'Status Change', summary: '', active: nowActive, ...h,
       };
       return { op: 'Edit', summary: '', rows, ...h };
     });
@@ -191,8 +190,7 @@
             ? `<dl class="history-fields">${h.fields.map(([k, v, wide]) => `<div${wide ? ' class="wide"' : ''}><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
             : h.op === 'Status Change'
             ? `<div class="history-status ${h.active ? 'on' : 'off'}">
-                <span class="hs-pill old">${h.active ? 'Inactive' : 'Active'}</span>${ARROW}<span class="hs-pill new">${h.active ? 'Active' : 'Inactive'}</span>
-                <span class="hs-note">${h.note}</span></div>`
+                <span class="hs-pill old">${h.active ? 'Inactive' : 'Active'}</span>${ARROW}<span class="hs-pill new">${h.active ? 'Active' : 'Inactive'}</span></div>`
             : `<dl class="history-changes">${h.rows.map(([k, o, n, list]) => `<div><dt>${k}</dt><dd${list ? ' class="wrap"' : ''}><span class="hc-old">${o}</span>${ARROW}<span class="hc-new">${n}</span></dd></div>`).join('')}</dl>`}
         </div>
       </div>`).join('')}</div>` : '<p class="history-empty">No history yet</p>';

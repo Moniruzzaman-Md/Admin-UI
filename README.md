@@ -88,7 +88,7 @@ Use dummy data only in published pages - no real customer names, booking refs, e
 |---|---|---|---|
 | [Supplier List](hotel-apis.html) | Whole page (list, filters, create/edit, history) | Draft | 2026-11-17 |
 | [Offline Supplier List](offline-suppliers.html) | Whole page (list, filters, create/edit, history) | Draft | 2026-11-25 |
-| [Default Markup (Hotel)](markup-commission.html) | Whole page (list, filters, create/edit, delete, history) | Draft | 2026-11-18 |
+| [Default Markup (Hotel)](markup-commission.html) | Whole page (list, filters, create/edit, history) | Draft | 2026-11-18 |
 | [Hotel Logs](hotel-logs.html) | Whole page (filters, list, log viewer) | Draft | 2026-11-20 |
 | [Hotel Api Logs](hotel-api-logs.html) | Whole page (filters, list, log viewer) | Draft | 2026-11-20 |
 | [Hotel All Booking](hotel-bookings.html) | Booking list (manual bookings) + filters; + Add New opens the booking form | Draft | 2026-11-22 |

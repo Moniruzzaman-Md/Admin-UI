@@ -68,7 +68,7 @@ Same as the Map-UI screens' Edit History. Title: "History — ‹name›".
 - Each card: user name + email, date (DD-Mon-YYYY) + time (hh:mm AM/PM), then an **operation** and a **description**.
 - Operations:
   - **Create** — no summary text, just the starting values as a labelled grid: Supplier name, Supplier code, Short code, Reference code, Currency, Status, Allow B2C (Enabled / Disabled), Hold booking (Enabled / Disabled).
-  - **Status Change** — only Status changed. No summary text: old → new status pill, then what it means: "Used for search and booking again." / "No longer used for search or booking." (If Status changes together with other fields in one save, it is an Edit row instead.)
+  - **Status Change** — only Status changed. No summary text: old → new status pill only, no line under it. (If Status changes together with other fields in one save, it is an Edit row instead.)
   - **Edit** — everything else. No summary text: one row per changed field: label, old value (struck through) → new value. One save = one entry. Hold booking, amount type and amount show as one "Hold booking" row (e.g. "Enabled · 50 MYR → Enabled · 15%").
   - Values in every entry use the list's wording: Active / Inactive, Enabled / Disabled, codes as code chips.
 - Saving with no changes writes nothing.
@@ -149,3 +149,4 @@ Same as the Map-UI screens' Edit History. Title: "History — ‹name›".
 - 2026-11-25 — Contacts drawer redesigned: group headers with Copy all, a row per value with Send email / Call + Copy, country code as a chip, empty state, footer Edit contacts / Add contacts.
 - 2026-11-25 — Contacts drawer: Send email opens in a new tab.
 - 2026-11-25 — Fix: Send email opened in the same tab in Firefox (it ignores target="_blank" on mailto links); the new tab is now opened by script.
+- 2026-12-09 — History Status Change: the line under the pills ("Used for search and booking again." / "No longer used for search or booking.") removed; only old → new status shows.

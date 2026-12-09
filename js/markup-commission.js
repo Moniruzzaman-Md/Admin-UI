@@ -250,7 +250,6 @@
   const ICON = {
     edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>',
     hist: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    del: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V4h6v3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   };
 
   function render() {
@@ -273,7 +272,6 @@
         <td class="tbl-action-col"><div class="tbl-actions">
           <button class="tbl-action" type="button" data-edit="${r.id}" data-tip="Edit" aria-label="Edit markup: ${esc(ruleLabel(r))}">${ICON.edit}</button>
           <button class="tbl-action" type="button" data-hist="${r.id}" data-tip="History" aria-label="History: ${esc(ruleLabel(r))}">${ICON.hist}</button>
-          <button class="tbl-action danger" type="button" data-del="${r.id}" data-tip="Delete" aria-label="Delete markup: ${esc(ruleLabel(r))}">${ICON.del}</button>
         </div></td>
       </tr>`).join('')
       : EmptyState.row(8);
@@ -449,7 +447,6 @@
       over: out.filter(o => rank(o.rule) < rank(data)),  // older rules this one wins over
     };
   }
-  const ids = list => list.map(o => `#${o.rule.id}`).join(', ');
   // Blocked vs Partial looks at all newer rules together: a rule is split into supplier × market cells
   // (All markets is one cell of its own), and it's Blocked when every cell is taken by some newer rule.
   const cellsOf = d => d.api.flatMap(a => (d.markets.length ? d.markets : [null]).map(m => [a, m]));
@@ -568,35 +565,6 @@ ${lines(over)}`;
     render();
   });
 
-  /* ---------- delete (confirm first, shared modal: js/modal.js) ---------- */
-  async function askDelete(rule) {
-    const over = overlapsOf(rule, rule).over;
-    const fallback = rule.portal ? `${rule.agent ? 'This client' : `${PT[rule.portal].name} bookings`} fall${rule.agent ? 's' : ''} back to the next matching markup.` : '';
-    const ok = await Modal.open({
-      tone: 'danger',
-      title: `Delete markup #${rule.id}?`,
-      message: `It stops being added to hotel prices right away.${fallback ? ' ' + fallback : ''}${over.length ? ` ${ids(over)} ${over.length === 1 ? 'applies' : 'apply'} again where this one overrode ${over.length === 1 ? 'it' : 'them'}.` : ''}`,
-      details: [
-        ['Platform type / Client', esc(whoText(rule))],
-        ['Markets', rule.markets.length ? marketItems(rule.markets) : 'All markets'],
-        ['Suppliers', esc(apiName(rule.api))],
-        ['Markup', `${esc(markupText(rule))} · ${rule.type === 'percent' ? 'Percent' : 'Fixed'}`],
-        ['Status', rule.active ? dot('on', 'Active') : dot('off', 'Inactive')],
-      ],
-      note: 'It’s kept in the records (soft delete) but can’t be brought back from this page.',
-      confirm: 'Delete markup',
-    });
-    if (!ok) return;
-    // rules whose saved overlap names this one: worked out again, so no pill points at a deleted rule
-    const named = rules.filter(r => { const d = saved[r.id]; return d && [...d.by, ...d.over].some(x => x.id === rule.id); });
-    delete saved[rule.id];
-    rules.splice(rules.indexOf(rule), 1);
-    named.forEach(saveOverlap);
-    storeSaved(); storeRules();
-    toast(`Markup #${rule.id} deleted`);
-    render();
-  }
-
   /* ---------- history: same card design and rules as Supplier List ----------
      Create = the values the rule was created with. Edit = one row per changed field, old value → new value;
      Markets and Suppliers show only what was removed / added. Status Change = old → new status and what it means. Newest first. */
@@ -646,8 +614,7 @@ ${lines(over)}`;
       const nowActive = after.active;
       after = before;
       if (keys.length === 1 && keys[0] === 'active') return {
-        op: 'Status Change', summary: '', active: nowActive,
-        note: nowActive ? 'Added to hotel prices again.' : 'No longer added to hotel prices.', ...h,
+        op: 'Status Change', summary: '', active: nowActive, ...h,
       };
       return { op: 'Edit', summary: '', rows, ...h };
     });
@@ -672,8 +639,7 @@ ${lines(over)}`;
             ? `<dl class="history-fields">${h.fields.map(([k, v, wide]) => `<div${wide ? ' class="wide"' : ''}><dt>${k}</dt><dd${wide ? ' class="wrap"' : ''}>${v}</dd></div>`).join('')}</dl>`
             : h.op === 'Status Change'
             ? `<div class="history-status ${h.active ? 'on' : 'off'}">
-                <span class="hs-pill old">${h.active ? 'Inactive' : 'Active'}</span>${ARROW}<span class="hs-pill new">${h.active ? 'Active' : 'Inactive'}</span>
-                <span class="hs-note">${h.note}</span></div>`
+                <span class="hs-pill old">${h.active ? 'Inactive' : 'Active'}</span>${ARROW}<span class="hs-pill new">${h.active ? 'Active' : 'Inactive'}</span></div>`
             : `<dl class="history-changes">${h.rows.map(([k, o, n, wide]) => `<div><dt>${k}</dt><dd${wide ? ' class="wrap"' : ''}>${o == null ? n : `<span class="hc-old">${o}</span>${ARROW}<span class="hc-new">${n}</span>`}</dd></div>`).join('')}</dl>`}
         </div>
       </div>`).join('')}</div>` : '<p class="history-empty">No history yet</p>';
@@ -689,10 +655,9 @@ ${lines(over)}`;
   fadeNames();
   $('#rows').addEventListener('click', e => {
     const byId = id => rules.find(r => r.id === +id);
-    const ed = e.target.closest('[data-edit]'), hi = e.target.closest('[data-hist]'), de = e.target.closest('[data-del]');
+    const ed = e.target.closest('[data-edit]'), hi = e.target.closest('[data-hist]');
     if (ed) openEdit(byId(ed.dataset.edit));
     if (hi) openHistory(byId(hi.dataset.hist));
-    if (de) askDelete(byId(de.dataset.del));
   });
 
   load();
