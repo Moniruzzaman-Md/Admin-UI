@@ -78,6 +78,65 @@
 .hd .danger-btn:hover { background: #f3414133; border-color: #f3414199; }
 .hd .btn-row i { font-size: 14px; }
 .hd .custom-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
+/* redesign: summary section at the top (filled bit by bit) */
+/* dividers = the 1px gaps showing the grey background, so they stay right however the items wrap */
+/* the box is a size container: the layout follows the summary's own width (sidebar open or collapsed), not the screen */
+.hd .hd-sum-box { container: hdsum / inline-size; margin-bottom: 1.5rem; }
+.hd .hd-summary { border: 1px solid #ddd; border-radius: 8px; background: #e8e8e8; display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; }
+.hd .hd-sum-item { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: #fff; min-width: 0; }
+.hd .hd-sum-label { font-size: 12px; color: #7a7877; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hd .hd-sum-sep { margin: 0 2px; font-size: 20px; line-height: 12px; position: relative; top: -1px; }
+.hd .hd-sum-arrow { color: #7a7877; font-weight: 400; }
+.hd .hd-sum-cur { font-size: 12px; font-weight: 400; color: #9e9e9e; margin-right: -2px; }
+.hd .hd-sum-value { font-variant-numeric: tabular-nums; }
+/* payment: the All Booking list's icon colours */
+.hd .hd-pay-ico { font-size: 14px; }
+.hd .hd-pay-ico.refunded { color: #6366f1; font-size: 12px; }   /* as the All Booking list (its undo glyph fills more of its box, so 12px reads the same size as the 14px circles) */
+.hd .hd-pay-ico.paid { color: #10b981; }
+.hd .hd-pay-ico.partial { color: #f59e0b; }
+.hd .hd-pay-ico.unpaid { color: #ef4444; }
+/* Layouts by the summary's width (user, 2026-12-10: same order everywhere, every view tidy):
+   ≥ 974px  one row. Sizing (user, 2026-12-11): every box takes the width of its content but at least its minimum
+            (min = its longest normal content, so boxes don't move from booking to booking: Booking ID 194, Client price
+            160, Stay 234, Booking Status 240 = "CANCELLATION IN PROGRESS"); Client takes the rest (at least 140).
+            Mins + dividers = 972px, plus the 2px border = 974px (the switch must count the border, else the last box drops to a 2nd row).
+   600–973  three aligned columns: Booking ID | Client price | Client / Stay (spans 2) | Booking Status
+   < 600    two aligned columns: Booking ID (full) / Client price | Client / Stay (full) / Booking Status (full)
+   < 290    one column, same order (smallest phones)
+   Columns are sized to their content (user, 2026-12-11: look good at every width): the first two take what their
+   values need, Client takes the rest — so a long status or price stays on one line; wrapping inside a cell is only the
+   last resort on the narrowest screens. */
+@container hdsum (max-width: 973px) {
+  .hd .hd-summary { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "id price client" "stay stay status"; }
+  .hd .hd-sum-id { grid-area: id; } .hd .hd-sum-price { grid-area: price; } .hd .hd-sum-client { grid-area: client; }
+  .hd .hd-sum-status { grid-area: status; } .hd .hd-sum-stay { grid-area: stay; }
+  .hd .hd-sum-price .hd-sum-value, .hd .hd-sum-status .hd-sum-value { white-space: normal; flex-wrap: wrap; row-gap: 0; }
+  .hd .hd-sum-label { flex-wrap: wrap; white-space: normal; }
+}
+@container hdsum (max-width: 599px) {
+  .hd .hd-summary { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id id" "price client" "stay stay" "status status"; }
+  .hd .hd-sum-item { padding: 10px 12px; }
+}
+/* the smallest phones (summary under 290px, e.g. 360px screens): Client price and Client can't share a row without the
+   client wrapping, so every item gets its own row */
+@container hdsum (max-width: 289px) {
+  .hd .hd-summary { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "price" "client" "stay" "status"; }
+}
+
+.hd .hd-sum-nights { margin-left: 4px; font-size: 11px; font-weight: 600; line-height: 16px; color: #1a1ab9; background: #f2f3fc; border: 1px solid #4A2BF11A; border-radius: 10px; padding: 0 8px; }
+.hd .hd-sum-value { font-size: 14px; font-weight: 600; color: #2a2e2f; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* long client name (user, 2026-12-11): one line that fades out on the right (.blur-overflow, as Hotel Details), full name
+   in the hover. The name takes exactly the width of its item, whatever that is (no fixed cap): width 0 + min-width 100%
+   means it never widens the item itself, so it can't push Booking Status onto a second row; the Client item takes the
+   row's spare space in the one-row layout, and the Client column's in the grids. */
+@container hdsum (min-width: 974px) {
+  .hd .hd-sum-item { flex: 0 0 auto; }
+  .hd .hd-sum-id { min-width: 194px; } .hd .hd-sum-price { min-width: 160px; }
+  .hd .hd-sum-stay { min-width: 234px; } .hd .hd-sum-status { min-width: 240px; }
+  .hd .hd-sum-client { flex: 1 1 0; min-width: 140px; }
+}
+.hd .hd-sum-client .hd-sum-value { display: block; }
+.hd .hd-sum-name.blur-overflow { display: block; width: 0; min-width: 100%; }
 .hd .card-header { background: #1a1ab9; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; border-radius: 12px; user-select: none; }
 .hd .header-text { font-weight: 500; font-size: 14px; line-height: 20px; }
 .hd .icon-copy { cursor: pointer; display: inline-block; line-height: 0; vertical-align: middle; }
@@ -111,14 +170,6 @@
 .hd .custom-table-bordered thead tr th:last-child, .hd .custom-table-bordered tbody tr td:last-child { border-right: none !important; }
 .hd .custom-table-bordered tbody tr:last-child td { border-bottom: none !important; }
 .hd .text-blue { color: #0412c0; }
-.hd .custom-table.price-secret-table thead tr th:not(:first-child) { text-align: end !important; }
-.hd .price-secret-table tbody tr td:not(:first-child) { text-align: end; font-variant-numeric: tabular-nums; }
-.hd .price-secret-rate-note { margin-bottom: 8px; text-align: right; font-size: 10px; line-height: 1.4; color: #9ca3af; font-variant-numeric: tabular-nums; }
-.hd .price-secret-flat { font-weight: 400; color: #9ca3af; }
-.hd .price-secret-footer { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-top: 8px; }
-.hd .price-secret-calc, .hd .price-secret-note-text { font-size: 10px; color: #9ca3af; font-variant-numeric: tabular-nums; }
-.hd .price-secret-calc b { font-weight: 500; color: #6b7280; }
-.hd .price-secret-note-text { margin-left: auto; font-style: italic; text-align: right; }
 .hd .bookmark-remove-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; color: #ff4d4f; cursor: pointer; font-size: 16px; margin-right: 4px; }
 .hd .overlay-x { position: absolute; top: 3px; right: 2px; font-size: 9px !important; color: #fff; }
 .hd .circle-add-btn { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background-color: #4361ee; color: #fff; cursor: pointer; font-size: 10px; vertical-align: -3px; }
@@ -131,7 +182,11 @@
 .hd .dropdown-item-custom { font-size: 14px; }
 .hd .dropdown-item-custom:hover, .hd .dropdown-item-custom:focus-visible { background-color: #f0f4ff; color: #0736d1 !important; outline: 0; }
 .hd .blur-overflow { display: inline-block; white-space: nowrap; overflow: hidden; position: relative; }
-.hd .blur-overflow.is-cut:after { content: ""; position: absolute; right: 0; top: 0; height: 100%; width: 60px; background: linear-gradient(to right, transparent, #ffffff); }
+/* a long value fades out on the right, never "…" (user, 2026-12-11): also guest names / emails (.overflow-text) and HCN */
+.hd .blur-overflow.is-cut:after, .hd .overflow-text.is-cut:after { content: ""; position: absolute; right: 0; top: 0; height: 100%; width: 60px; background: linear-gradient(to right, transparent, var(--fade-bg, #ffffff)); pointer-events: none; }
+.hd .value.value-fit-copy { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.hd .value-fit-copy .blur-overflow { min-width: 0; flex: 0 1 auto; }
+.hd .value-fit-copy .icon-copy { flex: none; }
 .hd .overflow-text { display: block; white-space: nowrap; overflow: hidden; max-width: 100%; position: relative; }
 @media (max-width: 767px) { .hd .btn-scroll-wrapper { text-align: start; justify-content: flex-start; } .hd .dropdown-item-custom { font-size: 12px; } }
 
@@ -199,3 +254,120 @@
 .hd .btn { height: auto; }
 .hd .btn-row > *, .hd .btn-row > .dropdown > button { align-self: stretch; height: 100%; }
 .hd .btn-row button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* ---------- Supplier and Price card: throwaway-concept style (user 2026-12-11) ----------
+   light white header with a short brand bar, key/value pairs, a left-to-right price flow and a readable rate line.
+   Layout = flex/grid + one container query only (Tailwind-expressible). */
+.hd .sp-card { background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; color: #141a2e; font-size: 14px; }
+.hd .sp-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e4e7ef; cursor: pointer; user-select: none; }
+.hd .sp-h h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 24px; color: #000088; display: flex; align-items: center; gap: 8px; }
+.hd .sp-h h2::before { content: ""; width: 3px; height: 16px; border-radius: 2px; background: #0000aa; }
+.hd .sp-h .arrow-btn { margin-left: auto; border: 0; padding: 0; color: #7c849a; line-height: 1; }
+.hd .sp-h .arrow-btn i { font-size: 12px; }
+.hd .sp-h .arrow { transform: rotate(-90deg); transition: transform .15s; }
+.hd .sp-h .arrow.rotate { transform: none; }
+.hd .sp-h:has(+ .sp-b[hidden]) { border-bottom: 0; }
+.hd .sp-b { padding: 14px 16px; container: spb / inline-size; }
+.hd .sp-k { font-size: 12px; color: #7c849a; line-height: 18px; }
+.hd .sp-v { margin-top: 2px; line-height: 20px; display: flex; align-items: center; gap: 6px; }
+.hd .sp-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
+.hd .sp-kv .sp-v { font-weight: 500; overflow-wrap: anywhere; }
+.hd .sp-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #e4e7ef; border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden; }
+.hd .sp-flow.sp-flow-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hd .sp-flow .sp-cell { background: #fff; padding: 10px 12px; min-width: 0; }
+.hd .sp-flow .sp-v { font-weight: 600; white-space: nowrap; }
+.hd .sp-flow .sp-final { background: #f6f7ff; }
+.hd .sp-flow .sp-final .sp-v { color: #0000aa; font-size: 16px; }
+/* top row: supplier reference left (fades when long, copy stays visible), rate fine print right */
+.hd .sp-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+.hd .sp-ref { min-width: 0; flex: 1 1 180px; }   /* not enough room beside the rate lines: they move under the reference */
+.hd .sp-ref .sp-v { font-weight: 500; gap: 4px; }
+.hd .sp-ref .blur-overflow { min-width: 0; flex: 0 1 auto; }
+.hd .sp-ref .icon-copy { flex: none; }
+.hd .sp-top .sp-rate { flex: none; margin: 0 0 0 auto; }
+/* rate fine print: top right, as on the Agent Rate card (user 2026-12-11) */
+.hd .sp-rate { text-align: right; font-size: 10px; line-height: 1.4; color: #9ca3af; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+/* 5 boxes (user, 2026-12-11, same rule as the summary): each number box is as wide as its content but at least its
+   minimum (= its longest normal content, so boxes don't move between bookings); Supplier takes the rest (at least 110px)
+   and a long supplier name fades out at whatever width it gets. Mins + dividers = 556px, under the 560px switch. */
+.hd .sp-flow.sp-flow-5 { grid-template-columns: minmax(110px, 1fr) minmax(100px, auto) minmax(115px, auto) minmax(95px, auto) minmax(130px, auto); }
+.hd .sp-flow .sp-sup .sp-v { display: block; }
+.hd .sp-name.blur-overflow { display: block; width: 0; min-width: 100%; }
+/* calculation fine print: bottom, as on the Agent Rate card (user 2026-12-11) */
+.hd .sp-calc { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; font-size: 10px; line-height: 1.4; color: #9ca3af; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hd .sp-calc b { font-weight: 500; color: #6b7280; }
+.hd .sp-flat-note { margin-left: auto; font-style: italic; text-align: right; }
+/* narrow card: the price flow goes 2 × 2 (3-step flow: client price takes the full second row) */
+@container spb (max-width: 519px) {
+  .hd .sp-flow, .hd .sp-flow.sp-flow-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .sp-flow-3 .sp-final { grid-column: 1 / -1; }
+
+}
+/* 5-box flow needs ~520px; below 560px it goes Supplier (full row) + 2 × 2 */
+@container spb (max-width: 559px) {
+  .hd .sp-flow.sp-flow-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .sp-flow-5 .sp-sup { grid-column: 1 / -1; }
+}
+/* narrow phones: Agent Price (the larger figure) gets its own row; the very narrowest stack every box */
+@container spb (max-width: 299px) {
+  .hd .sp-flow-5 .sp-final, .hd .sp-flow-5 .sp-cell:nth-child(4) { grid-column: 1 / -1; }   /* Markup too, so no empty cell */
+}
+@container spb (max-width: 259px) {
+  .hd .sp-flow.sp-flow-5 { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- Hotel Details, redesigned (replaced the old card; user 2026-12-11) ----------
+   Supplier and Price's look. Every value fills its box and fades out when longer (width 0 + min-width 100%).
+   Layout = flex/grid + container queries only (Tailwind-expressible). */
+.hd .hd2-card { margin-bottom: 1.5rem; }
+.hd .hd2-stars { display: inline-flex; gap: 2px; color: #FF9500; font-size: 11px; }
+/* stars at the body's top right (user, 2026-12-11), on the hotel name's line; the name takes the rest and fades */
+.hd .hd2-top { display: flex; align-items: center; gap: 12px; }
+.hd .hd2-top .hd2-name { flex: 1 1 auto; min-width: 0; }
+.hd .hd2-top .hd2-stars { flex: none; }
+.hd .hd2-fill.blur-overflow { display: block; width: 0; min-width: 100%; }
+.hd .hd2-hotel { margin-bottom: 12px; }
+.hd .hd2-name { font-size: 16px; font-weight: 600; line-height: 24px; }
+.hd .hd2-addr { font-size: 13px; line-height: 20px; color: #7c849a; }
+/* contact rows (Compact identity, user 2026-12-11): icon + one line of values + copy */
+.hd .hd2-contacts { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }   /* at the card's foot */
+.hd .hd2-crow { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hd .hd2-cico { flex: none; width: 14px; text-align: center; font-size: 12px; color: #7c849a; }
+.hd .hd2-crow .sp-v { flex: 1 1 auto; min-width: 0; margin-top: 0; font-weight: 500; }
+.hd .hd2-kv-item { min-width: 0; }
+.hd .hd2-kv-item .sp-v { display: block; }
+.hd .hd2-hcn .sp-v, .hd .hd2-contact .sp-v { display: flex; align-items: center; gap: 4px; }
+.hd .hd2-hcn .hd2-fill.blur-overflow, .hd .hd2-contact .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }   /* copy button stays visible */
+.hd .hd2-hcn .icon-copy, .hd .hd2-contact .icon-copy, .hd .hd2-cwrap { flex: none; }
+/* several values: the copy icon carries their count and opens a small menu (each value in full + Copy all) */
+.hd .hd2-cbtn { position: relative; }
+.hd .hd2-ccount { position: absolute; top: -6px; right: -7px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px; background: #0000aa; color: #fff; font-size: 9px; font-weight: 600; line-height: 13px; text-align: center; }
+.hd .hd2-cbtn[aria-expanded="true"] img { filter: none !important; }
+.hd .hd2-cmenu { position: fixed; z-index: 1050; min-width: 200px; max-width: min(340px, calc(100vw - 16px)); padding: 4px; background: #fff; border: 1px solid #e4e7ef; border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 26, 46, .12); display: flex; flex-direction: column; }
+.hd .hd2-cmenu[hidden] { display: none; }
+.hd .hd2-citem { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; font-size: 13px; font-weight: 500; line-height: 18px; color: #141a2e; text-align: left; cursor: pointer; }
+.hd .hd2-citem:hover, .hd .hd2-citem:focus-visible { background: #f2f3fc; outline: none; }
+.hd .hd2-citem img { flex: none; width: 14px; }
+.hd .hd2-cval { min-width: 0; overflow-wrap: anywhere; }   /* the full value, never cut */
+.hd .hd2-call { margin-top: 4px; border-top: 1px solid #e4e7ef; border-radius: 0 0 6px 6px; padding-top: 8px; color: #0000aa; font-weight: 600; justify-content: flex-start; }
+.hd .hd2-dot { color: #9ca3af; font-weight: 400; }
+/* same rule as the summary: dates as wide as their content (minimum = their longest normal content), HCN takes the rest */
+.hd .sp-flow.hd2-band { grid-template-columns: minmax(110px, 1fr) minmax(105px, auto) minmax(170px, auto); }
+/* narrow card: HCN gets its own row, the two dates share the next */
+@container spb (max-width: 439px) {
+  .hd .sp-flow.hd2-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .hd2-band .hd2-hcn { grid-column: 1 / -1; }
+}
+@container spb (max-width: 349px) {
+  .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr); }   /* side by side, the deadline cell needs ~170px: one per row below 350px */
+}
+
+/* inline copy blink (user, 2026-12-11), as the All Booking list (css/table.css .tbl-copied): the copied value blinks once, 1s */
+.hd .hd-copied { border-radius: 3px; animation: hd-blink 1s ease-in-out; }
+.hd .hd-copied.is-cut:after { opacity: 0; }   /* a faded line drops its fade while it blinks */
+@keyframes hd-blink { 0%, 100% { background: transparent; } 50% { background: #fde68a; color: #000; } }
+@media (prefers-reduced-motion: reduce) { .hd .hd-copied { animation: hd-hold 1s steps(1, end); } }
+@keyframes hd-hold { 0% { background: #fde68a; color: #000; } 100% { background: transparent; } }
+
+/* Empty value: "Not Available" in its own colour (Tailwind text-amber-700) */
+.hd .hd-na { color: #b45309; font-weight: 500; white-space: nowrap; }

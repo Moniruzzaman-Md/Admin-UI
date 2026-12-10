@@ -65,7 +65,7 @@ A sticky save bar at the bottom shows Client total price, Cancel and **Create bo
 
 ### Screen sizes
 - No sideways scroll from 320 px up. Checked at 320, 375, 600, 768, 900, 1024, 1280, 1440 and 1920 px, sections open and collapsed.
-- Hotel details: 4 fields a row on wide screens (Country · City · Name · Address / Telephone · HCN · Booking date · Deadline / Check-in · Check-out · Booking status · Category), then 2, then 1. Contact details: email beside country code + mobile on wide screens. Contracting comment and Special requests sit side by side and always share one height.
+- Hotel details: 4 fields a row on wide screens (Country · City · Name · Address / Telephone · Email · HCN · Booking date / Deadline · Check-in · Check-out · Booking status / Category), then 2, then 1. Contact details: email beside country code + mobile on wide screens. Contracting comment and Special requests sit side by side and always share one height.
 - Section header at 900 px and narrower: title, pill and arrow on the first line; the collapsed summary gets its own line below. Rooms & guests' "Rooms filled" + Recalculate also go under the title.
 - Booking source summary as space shrinks: Platform is dropped first (≤1240 px section width), then Supplier ref (≤1060 px), then Client (≤700 px). Supplier, Rate and Markup always show.
 - Hotel details summary as space shrinks:
@@ -144,17 +144,18 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
 
 ## 4. Hotel details
 
-- Order: Country, City, Hotel name, Address (then Telephone, HCN, …).
+- Order: Country, City, Hotel name, Address (then Telephone, Email, HCN, …).
 - **Hotel name, Address, Country, City, Booking date, Check-in and Check-out are required.**
 - **Country → City → Hotel name**, each needs the one before (locked with "Select country first" / "Select city first"; clicking a locked one takes you to the first empty field before it).
 - **City** searches the chosen country's cities as you type (a search, not a dropdown: nothing shows until 2 letters are typed), then the best matches: containing the text, starting with it first, max 8. Only listed cities are accepted: leaving the field puts the chosen city back; emptying it clears the city. Changing Country clears a city that isn't in it.
-- **Hotel name** searches the chosen city's hotels in the hotel DB as you type (nothing shows until 2 letters are typed), then the best matches: containing the text, starting with it first, max 8, each with its address. **Picking one fills Address, Telephone and Category** from that hotel. Any other name can still be typed (a hotel not in the DB); then nothing is filled.
-- Changing City (or Country) clears a DB hotel that isn't in the new city, and the Address / Telephone / Category it filled unless they were edited since.
+- **Hotel name** searches the chosen city's hotels in the hotel DB as you type (nothing shows until 2 letters are typed), then the best matches: containing the text, starting with it first, max 8, each with its address. **Picking one fills Address, Telephone, Email (when the hotel has one) and Category** from that hotel. Picking a hotel with no email clears an email filled from another hotel, but keeps one typed by hand. Any other name can still be typed (a hotel not in the DB); then nothing is filled.
+- Changing City (or Country) clears a DB hotel that isn't in the new city, and the Address / Telephone / Email / Category it filled unless they were edited since.
 - **Check-out must be later than check-in** (not the same day). The check-out calendar starts the day after check-in. A clash shows "Check-out must be after check-in." at once and blocks Save. The night count is shown beside Check-out.
 - **Booking date** is required (empty → red border on Save) and can't be in the future (the picker and Save both check).
 - **Deadline date & time** is read-only, worked out from the client policies as Hotel_API does (`BookCHelper.GetEarliestPaidCancellationDate`): the earliest From of a client policy with a fee above 0, across all rooms. With only free policies it's now − offset hours, where "now" is kept from the first save. It shows "Waiting for client policy" / "…fees" until it can be worked out.
 - **Booking status:** CONFIRMED / RE CONFIRMED / CANCELLED, disabled until a supplier is picked.
-- Telephone, HCN and Category (1–5 stars, clearable) are optional. Booking status comes before Category.
+- Telephone, Email, HCN and Category (1–5 stars, clearable) are optional.
+- Telephone and Email (the hotel's) each take one or several values in one field, separated by commas (the label says so). On leaving the field the list is tidied to "a, b" (a ";" counts as a comma; empty pieces are dropped). Email: every value must be a valid email, else the field is invalid with "Enter valid emails, separated by commas." and save is blocked. Telephone is not checked. Booking status comes before Category.
 - The booking ID beside the "Hotel details" title (edit only) uses the same size and weight as the other values on the page, in a distinct colour (amber on the blue header) so it stands out. Copying it selects the ID only, without the ": " before it.
 - Dates display as `DD Mon, YYYY` (24-hour) and are stored as `YYYY-MM-DD`, `YYYY-MM-DDTHH:mm`, or `YYYY-MM-DDTHH:mm:ss` for policies.
 
@@ -274,6 +275,7 @@ Field by field. Fields marked *add only* are not sent on Edit. `unique_trans_id`
 | `unique_trans_id` *(edit only)* | the booking ID |
 | `total_price` | client total |
 | `hotel_name`, `address`, `country_name`, `city`, `hotel_phone_number`, `hcn`, `reference_no` | text |
+| `hotel_email` | text, one or several emails separated by ", "; null when empty (new field) |
 | `booking_date` | `YYYY-MM-DD HH:mm:ss` |
 | `check_in`, `check_out` | `YYYY-MM-DD` |
 | `cancellation_deadline_date` | `YYYY-MM-DD HH:mm:ss`, or null |
@@ -541,3 +543,5 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-10 — Commission Remarks (Back office only) has Amount only; the Remark field is removed (payload: `commission_amount` only).
 - 2026-12-10 — Commission Remarks: Amount takes the full width. The section is locked until the client currency is set, with the same header pill as Cancellation policies (Select platform type / client / client currency first).
 - 2026-12-10 — Commission amount can't be more than the total markup (client total − converted price); checked live and on save, blocks save.
+- 2026-12-11 — Hotel details: new optional Email field (the hotel's; payload `hotel_email`) after Telephone. Telephone and Email both say "several: separate with commas", are tidied to "a, b" when left, and each Email value must be valid.
+- 2026-12-11 — Hotel name: picking a hotel from the hotel DB also fills Email when the hotel has one (one or several, comma-separated); a hotel without one clears a DB-filled email but keeps a typed one. Changing City clears it with the other filled details.

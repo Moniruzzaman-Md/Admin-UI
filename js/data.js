@@ -86,32 +86,33 @@
       ['Breakfast Dinner', 'BD'], ['Lunch Only', 'LO'], ['Dinner Only', 'DO'], ['Lunch Dinner', 'LD'], ['Lunch Or Dinner', 'LOD'], ['All Inclusive Soft', 'AI'],
       ['Ultra All Inclusive', 'AI'], ['Premium All Inclusive', 'AI'], ['Super All Inclusive', 'AI'], ['Half Board Plus', 'HB'], ['Full Board Plus', 'FB'],
       ['Self Catering', 'SC'], ['Iftar', 'IR'], ['Suhur', 'SR'], ['Iftar And Suhur', 'IS'], ['Iftar Or Suhur', 'IOS']],
-    // hotel directory: the manual booking form's Hotel name suggestions (pick one = its city, country, address, phone, stars).
+    // hotel directory: the manual booking form's Hotel name suggestions (pick one = its address, phone, email when it has
+    // one — several separated by ", " — and stars).
     // The first 8 also name the dummy hotels on the log pages.
     hotels: [
-      { name: "Harbour View Hostel", city: "Singapore", country: "Singapore", address: "21 Keppel Road", phone: "+65 6271 4400", stars: 2 },
-      { name: "Lagoon Bay Resort", city: "Langkawi", country: "Malaysia", address: "Pantai Cenang", phone: "+60 4 955 1200", stars: 4 },
+      { name: "Harbour View Hostel", city: "Singapore", country: "Singapore", address: "21 Keppel Road", phone: "+65 6271 4400", stars: 2, email: "reservations@harbourviewhostel.example.com, frontdesk@harbourviewhostel.example.com" },
+      { name: "Lagoon Bay Resort", city: "Langkawi", country: "Malaysia", address: "Pantai Cenang", phone: "+60 4 955 1200", stars: 4, email: "reservations@lagoonbayresort.example.com" },
       { name: "Old Town Boutique Hotel", city: "Edinburgh", country: "United Kingdom", address: "5 Royal Mile", phone: "+44 131 555 0101", stars: 4 },
-      { name: "Riverside Suites", city: "Bangkok", country: "Thailand", address: "88 Charoen Krung Road", phone: "+66 2 266 9000", stars: 4 },
-      { name: "Palm Grove Inn", city: "Kuala Lumpur", country: "Malaysia", address: "12 Jalan Example, Bukit Bintang", phone: "+60 3 2141 7788", stars: 3 },
+      { name: "Riverside Suites", city: "Bangkok", country: "Thailand", address: "88 Charoen Krung Road", phone: "+66 2 266 9000", stars: 4, email: "reservations@riversidesuites.example.com" },
+      { name: "Palm Grove Inn", city: "Kuala Lumpur", country: "Malaysia", address: "12 Jalan Example, Bukit Bintang", phone: "+60 3 2141 7788", stars: 3, email: "reservations@palmgroveinn.example.com, frontdesk@palmgroveinn.example.com" },
       { name: "Skyline City Hotel", city: "Dubai", country: "United Arab Emirates", address: "Sheikh Zayed Road", phone: "+971 4 331 2000", stars: 5 },
-      { name: "Garden Court Hotel", city: "London", country: "United Kingdom", address: "30 Kensington Gardens Square", phone: "+44 20 7229 2553", stars: 3 },
-      { name: "Seabreeze Residence", city: "Singapore", country: "Singapore", address: "88 Sentosa Gateway", phone: "+65 6275 0100", stars: 4 },
+      { name: "Garden Court Hotel", city: "London", country: "United Kingdom", address: "30 Kensington Gardens Square", phone: "+44 20 7229 2553", stars: 3, email: "reservations@gardencourthotel.example.com" },
+      { name: "Seabreeze Residence", city: "Singapore", country: "Singapore", address: "88 Sentosa Gateway", phone: "+65 6275 0100", stars: 4, email: "reservations@seabreezeresidence.example.com" },
       { name: "Dhaka Regency Hotel", city: "Dhaka", country: "Bangladesh", address: "Airport Road, Nikunja 2", phone: "+880 2 8901 6000", stars: 5 },
-      { name: "Amari Dhaka", city: "Dhaka", country: "Bangladesh", address: "47 Road 41, Gulshan 2", phone: "+880 2 9898 0100", stars: 5 },
-      { name: "Emerald Dhaka", city: "Dhaka", country: "Bangladesh", address: "House 29, Road 11, Banani", phone: "+880 2 5504 1212", stars: 4 },
+      { name: "Amari Dhaka", city: "Dhaka", country: "Bangladesh", address: "47 Road 41, Gulshan 2", phone: "+880 2 9898 0100", stars: 5, email: "reservations@amaridhaka.example.com" },
+      { name: "Emerald Dhaka", city: "Dhaka", country: "Bangladesh", address: "House 29, Road 11, Banani", phone: "+880 2 5504 1212", stars: 4, email: "reservations@emeralddhaka.example.com" },
       { name: "Hotel Agrabad", city: "Chattogram", country: "Bangladesh", address: "Agrabad C/A", phone: "+880 31 713 311", stars: 4 },
-      { name: "Sea Pearl Beach Resort", city: "Cox's Bazar", country: "Bangladesh", address: "Inani Beach", phone: "+880 341 52 090", stars: 5 },
-      { name: "Kuala Lumpur Grand Tower", city: "Kuala Lumpur", country: "Malaysia", address: "168 Jalan Bukit Bintang", phone: "+60 3 2142 1000", stars: 5 },
+      { name: "Sea Pearl Beach Resort", city: "Cox's Bazar", country: "Bangladesh", address: "Inani Beach", phone: "+880 341 52 090", stars: 5, email: "reservations@seapearlbeachresort.example.com, frontdesk@seapearlbeachresort.example.com" },
+      { name: "Kuala Lumpur Grand Tower", city: "Kuala Lumpur", country: "Malaysia", address: "168 Jalan Bukit Bintang", phone: "+60 3 2142 1000", stars: 5, email: "reservations@kualalumpurgrandtower.example.com" },
       { name: "Penang Heritage Hotel", city: "George Town", country: "Malaysia", address: "10 Lebuh Armenian", phone: "+60 4 263 1188", stars: 3 },
-      { name: "Bali Sunset Villas", city: "Bali", country: "Indonesia", address: "Jalan Pantai Kuta", phone: "+62 361 751 999", stars: 4 },
-      { name: "Jakarta City Lights", city: "Jakarta", country: "Indonesia", address: "Jalan M.H. Thamrin 28", phone: "+62 21 3983 8888", stars: 4 },
+      { name: "Bali Sunset Villas", city: "Bali", country: "Indonesia", address: "Jalan Pantai Kuta", phone: "+62 361 751 999", stars: 4, email: "reservations@balisunsetvillas.example.com" },
+      { name: "Jakarta City Lights", city: "Jakarta", country: "Indonesia", address: "Jalan M.H. Thamrin 28", phone: "+62 21 3983 8888", stars: 4, email: "reservations@jakartacitylights.example.com, frontdesk@jakartacitylights.example.com" },
       { name: "Phuket Ocean Resort", city: "Phuket", country: "Thailand", address: "Patong Beach Road", phone: "+66 76 340 400", stars: 4 },
-      { name: "Bangkok Riverside Palace", city: "Bangkok", country: "Thailand", address: "257 Charoen Nakhon Road", phone: "+66 2 476 0022", stars: 5 },
-      { name: "Makkah Clock View Hotel", city: "Makkah", country: "Saudi Arabia", address: "King Abdul Aziz Endowment", phone: "+966 12 571 7777", stars: 5 },
+      { name: "Bangkok Riverside Palace", city: "Bangkok", country: "Thailand", address: "257 Charoen Nakhon Road", phone: "+66 2 476 0022", stars: 5, email: "reservations@bangkokriversidepalace.example.com" },
+      { name: "Makkah Clock View Hotel", city: "Makkah", country: "Saudi Arabia", address: "King Abdul Aziz Endowment", phone: "+966 12 571 7777", stars: 5, email: "reservations@makkahclockviewhotel.example.com" },
       { name: "Madinah Gate Hotel", city: "Madinah", country: "Saudi Arabia", address: "King Faisal Road", phone: "+966 14 818 1000", stars: 4 },
-      { name: "Dubai Marina Suites", city: "Dubai", country: "United Arab Emirates", address: "Marina Walk", phone: "+971 4 399 9000", stars: 4 },
-      { name: "London Bridge Inn", city: "London", country: "United Kingdom", address: "8 Borough High Street", phone: "+44 20 7855 2200", stars: 3 },
+      { name: "Dubai Marina Suites", city: "Dubai", country: "United Arab Emirates", address: "Marina Walk", phone: "+971 4 399 9000", stars: 4, email: "reservations@dubaimarinasuites.example.com" },
+      { name: "London Bridge Inn", city: "London", country: "United Kingdom", address: "8 Borough High Street", phone: "+44 20 7855 2200", stars: 3, email: "reservations@londonbridgeinn.example.com" },
     ],
     roomTypes: ['Dormitory - Female Only', 'Deluxe Double Room', 'Superior Twin Room', 'Family Suite'],
   };
@@ -308,6 +309,22 @@
         ps: { supplier: 'Juniper', supplierCurrency: 'EUR', supplierPrice: 300, portalCurrency: 'INR', conversionRate: 97.2, reverseRate: 0.010288, convertedPrice: 29160, markupType: 'Percent', markupRule: 8, markupAmount: 2332.8, noOfRooms: 2, finalPrice: 31492.8, issue: '' },
         cancellation_all: pol('2027-01-05T23:59:58', 31492.8, '2027-01-06T00:00:00', 300),
       } },
+      // 2026-12-11: flat (fixed) markup on more than one room, so the "500 (F) × 2" / "(rule × N rooms)" price display has a real sample
+      { id: 200, txn: 'NZH100000000012395', createdAt: '2026-11-25T12:10:00', createdBy: 'Ops Team', payment: 'Fully Paid', state: { ...base,
+        supplier_id: 3, supplier_currency: 'MYR', platform: 'B2B', customer_id: 1047, customer_currency: 'BDT', market_id: 21,
+        hotel_name: 'Highland Pines Hotel', address: 'Jalan Besar, Tanah Rata', country_name: 'Malaysia', city: 'Cameron Highlands',
+        booking_date: '2026-11-25T12:05', cancellation_deadline_date: '2027-01-15T23:59', check_in: '2027-01-20', check_out: '2027-01-23',
+        star_rating: 4, status: 'RE CONFIRMED', lead_pax_name: 'Tanvir Hossain',
+        guest_email: 'ops@northstartours.example.com', contact_dial: '+880', contact_mobile: '1819555333', meal: 'Breakfast', hcn: 'HCN-70315',
+        rooms: [
+          room('Deluxe Twin Room', 380, 10070, 300, [guest('Mr', 'Tanvir', 'Hossain', 'Bangladesh', { is_lead: true }), guest('Mrs', 'Sadia', 'Hossain', 'Bangladesh')]),
+          room('Deluxe Twin Room', 380, 10070, 300, [guest('Mr', 'Imran', 'Hossain', 'Bangladesh'), guest('Ms', 'Ayesha', 'Hossain', 'Bangladesh')]),
+        ],
+        reference_no: 'RH-88231',
+        ps: { supplier: 'RateHawk', supplierCurrency: 'MYR', supplierPrice: 760, portalCurrency: 'BDT', conversionRate: 26.5, reverseRate: 0.037736, convertedPrice: 20140, markupType: 'Fixed', markupRule: 300, markupAmount: 600, noOfRooms: 2, finalPrice: 20740, issue: '' },
+        remarks: '',
+        cancellation_all: pol('2027-01-15T23:59:58', 20740, '2027-01-16T00:00:00', 760),
+      } },
       // made today (dates relative to the day the demo data is first loaded), so All Booking's default "today" list has a row
       (() => {
         const d = n => { const x = new Date(); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -326,7 +343,27 @@
         } };
       })(),
       ...statusSamples(),
-    ];
+    ].map(withPhones);
+  }
+  /* 2026-12-11 (user): hotel contact samples, none to a couple of each: one field per kind, several values separated by
+     ", " — hotel_phone_number (as the booking form's) and hotel_email. A sample that already has a value keeps it; the
+     rest go none / one / two in turn (phones change every booking, emails every third, so every mix shows up). */
+  function withPhones(b, i) {
+    const st = { ...b.state };
+    if (!String(st.hotel_phone_number || '').trim()) {
+      const DIAL = { Malaysia: '+60 3', Singapore: '+65', Thailand: '+66 2', 'United Arab Emirates': '+971 4', 'United Kingdom': '+44 20',
+        Netherlands: '+31 20', Bangladesh: '+880 2', India: '+91 22', Indonesia: '+62 21' };
+      const dial = DIAL[st.country_name] || '+1', n = k => `${dial} ${String(2100 + (b.id * 37 + k * 911) % 7900)} ${String(1000 + (b.id * 53 + k * 271) % 9000)}`;
+      const count = String(st.hotel_name).length > 60 ? 2 : i % 3;   // the long-value sample: two
+      if (count) st.hotel_phone_number = Array.from({ length: count }, (_, k) => n(k)).join(', ');
+    }
+    if (!String(st.hotel_email || '').trim()) {
+      const long = String(st.hotel_name).length > 60;
+      const slug = String(st.hotel_name).toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, long ? 60 : 24);
+      const count = long ? 2 : Math.floor(i / 3) % 3;   // phones cycle every booking, emails every 3rd: all 9 mixes
+      st.hotel_email = ['reservations', 'frontdesk'].slice(0, count).map(u => `${u}@${slug}.example.com`).join(', ');
+    }
+    return { ...b, state: st };
   }
   /* 2026-12-07: at least 2 bookings of every status (incl. the hidden ones: PENDING, REQUESTED FOR CANCEL, FORCE CANCEL).
      Dates are relative to the day the data is first loaded: the first of each pair is booked today (shows in the default list). */
@@ -428,6 +465,14 @@
   /* 2026-12-07: add the status samples to a saved list that predates them (matched by transaction id; new ids after the highest) */
   (() => {
     const have = new Set(bookings.map(b => b.txn)), add = statusSamples().filter(s => !have.has(s.txn));
+    if (!add.length) return;
+    let id = bookings.reduce((m, b) => Math.max(m, b.id), 0);
+    add.forEach(s => { s.id = ++id; bookings.push(s); });
+    save('hotelBookings', bookings);
+  })();
+  /* 2026-12-11: add seed bookings missing from a saved list (e.g. the 2-room flat-markup sample); new ids after the highest */
+  (() => {
+    const have = new Set(bookings.map(b => b.txn)), add = seedBookings().filter(s => !have.has(s.txn));
     if (!add.length) return;
     let id = bookings.reduce((m, b) => Math.max(m, b.id), 0);
     add.forEach(s => { s.id = ++id; bookings.push(s); });

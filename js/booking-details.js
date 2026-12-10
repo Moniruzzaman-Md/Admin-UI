@@ -24,11 +24,13 @@
   const raw = v => String(Number(v));                                   // live prints these numbers as they come (300, 0.3, 120)
   const osMoney = (cur, v) => `<span class="os-cur">${esc(cur)}</span>${num2(v)}`;
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  const NA = 'N/A';
+  const NA_TEXT = 'Not Available';
+  const NA = `<span class="hd-na">${NA_TEXT}</span>`;   // empty value
   const orNA = v => (String(v ?? '').trim() ? esc(v) : NA);
   const fa = (name, cls = '') => `<i class="fas fa-${name}${cls ? ' ' + cls : ''}" aria-hidden="true"></i>`;
-  const COPY = (what, val, grey) => `<span class="icon-copy" role="button" tabindex="0" data-copy="${esc(val)}" data-tooltip="Copy ${what}" aria-label="Copy ${what}"><img src="assets/icon/copy.svg" alt="copy"${grey ? ' style="filter: brightness(0) saturate(100%) invert(68%) sepia(0%) saturate(0%) hue-rotate(0deg) brightness(95%) contrast(90%);"' : ''}></span>`;
-  const row = (label, value, opts = {}) => `<p class="info-row"><span class="label">${label}</span><span class="value${opts.fit ? ' cursor-pointer blur-overflow' : ''}"${opts.style ? ` style="${opts.style}"` : ''}${opts.fit ? ` data-tooltip="${esc(opts.fit)}"` : ''}> ${value} </span></p>`;
+  const GREY = ' style="filter: brightness(0) saturate(100%) invert(68%) sepia(0%) saturate(0%) hue-rotate(0deg) brightness(95%) contrast(90%);"';
+  const COPY = (what, val, grey) => `<span class="icon-copy" role="button" tabindex="0" data-copy="${esc(val)}" data-tooltip="Copy ${what}" aria-label="Copy ${what}"><img src="assets/icon/copy.svg" alt="copy"${grey ? GREY : ''}></span>`;
+  const row = (label, value, opts = {}) => `<p class="info-row"><span class="label">${label}</span><span class="value${opts.fit ? ' cursor-pointer blur-overflow' : ''}${opts.cls ? ` ${opts.cls}` : ''}"${opts.style ? ` style="${opts.style}"` : ''}${opts.fit ? ` data-tooltip="${esc(opts.fit)}"` : ''}> ${value} </span></p>`;
   const card = (id, title, body, first) => `<div class="custom-card${first ? '' : ' mt-4'}" id="${id}"><div class="card-header m-2" data-toggle><span>${title}</span><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="card-body">${body}</div></div>`;
 
   /* ---------- the booking ---------- */
@@ -42,12 +44,14 @@
       'FORCE CANCEL': 'Force cancel', CANCELLED: 'Cancelled', 'BOOKING IN PROGRESS': 'Booking in progress', PENDING: 'Pending', FAILED: 'Failed' };
     const order = Object.keys(RAW), seen = new Map();
     Bookings.list.forEach(x => {
-      const key = [x.state.status, Bookings.isManual(x), x.state.status === 'CONFIRMED' && Bookings.isVisa(x)].join('|');
+      const flatN = x.state.ps?.markupType === 'Fixed' && (Number(x.state.ps.noOfRooms) || 1) > 1;   // flat markup on several rooms gets its own entry
+      // a visa booking gets its own entry in every status (e.g. a failed visa booking: its part-payment is refunded)
+      const key = [x.state.status, Bookings.isManual(x), Bookings.isVisa(x), flatN].join('|');
       if (!seen.has(key) || (b && x.txn === b.txn)) seen.set(key, x);
     });
     const opts = [...seen.values()].sort((p, q) => order.indexOf(p.state.status) - order.indexOf(q.state.status) || Bookings.isManual(q) - Bookings.isManual(p)).map(x => {
       const s = x.state, shown = s.status === 'CANCELLATION IN PROGRESS' ? ` (shown as ${Bookings.statusOf(s)[0]})` : '';
-      const tags = [Bookings.isManual(x) ? 'manual' : 'online', s.status === 'CONFIRMED' && Bookings.isVisa(x) ? 'visa' : ''].filter(Boolean).join(', ');
+      const tags = [Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : '', s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : ''].filter(Boolean).join(', ');
       return `<option value="${esc(x.txn)}"${b && x.txn === b.txn ? ' selected' : ''}>${esc(RAW[s.status] || s.status)}${shown} · ${tags}</option>`;
     });
     const sel = $('#protoSample');
@@ -97,19 +101,93 @@
     'BOOKING IN PROGRESS': ['BOOKING IN PROGRESS', '#4F46E5'], PENDING: ['BOOKING IN PROGRESS', '#EF4444'], FAILED: ['FAILED', '#BE123C'] };
   const shown = Bookings.shownStatus(s), [stLabel, stColor] = STATUS_LOOK[shown] || [shown || '—', '#6B7280'];
   const dl = s.cancellation_deadline_date;
-  const hotelBody = `<div class="row">
-    <div class="col-12 col-lg-6">
-      ${row('Hotel Name', orNA(s.hotel_name), { fit: s.hotel_name })}${row('Address', orNA(s.address), { fit: s.address })}
-      ${row('Country', orNA(s.country_name))}${row('City', orNA(s.city))}${row('Telephone', orNA(s.hotel_phone_number))}
-      ${row('HCN', s.hcn ? `${esc(s.hcn)} ${COPY('HCN', s.hcn, true)}` : NA)}
-    </div>
-    <div class="col-12 col-lg-6">
-      ${row('Booking Date', esc(dMY(s.booking_date)) || NA)}${row('Check-in Date', esc(dMY(s.check_in)) || NA)}${row('Check-out Date', esc(dMY(s.check_out)) || NA)}
-      ${row('Deadline Date', parts(dl) ? esc(dMY(dl)) : '-')}${row('Deadline Time', parts(dl) ? esc(time(dl)) : '-')}
-      ${Number(s.star_rating) > 0 ? row('Category', Array.from({ length: Number(s.star_rating) }, () => '<i class="fas fa-star" style="color: #FF9500;" aria-hidden="true"></i>').join('')) : ''}
-    </div>
-    <div class="col-12">${row('Booking Status', esc(stLabel), { style: `color: ${stColor};` })}</div>
-  </div>`;
+
+  /* ---------- Hotel Details, redesigned (replaced the old card; user 2026-12-11) ----------
+     Same data as Hotel Details (+ hotel Email): hotel name with the stars at the body's top right (user, 2026-12-11); over "address · city, country"; a Telephone
+     row and an Email row (icons); then HCN, Booking Date and Deadline (date · time) in one boxed row. Long values fade out at whatever width they get. */
+  const hd2Card = (() => {
+    const fit = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow cursor-pointer" data-tooltip="${esc(v)}">${esc(v)}</span>` : NA;
+    const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
+    const stars = Number(s.star_rating) > 0 ? `<span class="hd2-stars" role="img" aria-label="${Number(s.star_rating)}-star">${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Number(s.star_rating))}</span>` : '';
+    const hcn = s.hcn ? `${fit(s.hcn, 'hd2-fill')}${COPY('HCN', s.hcn, true)}` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
+    /* Telephone + Email (user, 2026-12-11): none to a couple of values in one field each, shown on one line separated by
+       ", " (fades when too long; hover lists them all). Copy: one value = the copy icon copies it; several = the icon
+       carries the count and opens a small menu: copy any one value (shown in full) or all of them; it stays open after a copy. */
+    const list = v => String(v || '').split(/\s*[,;]\s*/).filter(Boolean);
+    const copyMenu = (one, many, vals) => `<span class="hd2-cwrap"><span class="icon-copy hd2-cbtn" role="button" tabindex="0" data-cmenu aria-haspopup="menu" aria-expanded="false" data-tooltip="Copy ${many}" aria-label="Copy ${many} (${vals.length})"><img src="assets/icon/copy.svg" alt=""${GREY}><span class="hd2-ccount" aria-hidden="true">${vals.length}</span></span><span class="hd2-cmenu" role="menu" hidden>${
+      vals.map((v, k) => `<button type="button" role="menuitem" class="hd2-citem" data-copy="${esc(v)}" data-part="${k}"><span class="hd2-cval">${esc(v)}</span><img src="assets/icon/copy.svg" alt="" aria-hidden="true"${GREY}></button>`).join('')
+      }<button type="button" role="menuitem" class="hd2-citem hd2-call" data-part="all" data-copy="${esc(vals.join(', '))}" data-copied="All ${vals.length} ${many} copied">Copy all ${vals.length}</button></span></span>`;
+    const contact = (one, many, raw) => { const vals = list(raw); return !vals.length ? NA
+      : `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${vals.map(esc).join('&#10;')}">${vals.map(v => `<span class="hd2-part">${esc(v)}</span>`).join(', ')}</span>${vals.length === 1 ? COPY(one, vals[0], true) : copyMenu(one, many, vals)}`; };
+    const deadline = parts(dl) ? `${esc(dMY(dl))} <span class="hd2-dot">·</span> ${esc(time(dl))}` : '-';
+    // "Compact identity" (user, 2026-12-11): city + country fold into the address line ("address · city, country"; hover
+    // names each part); Telephone and Email are icon rows, each one line with its copy
+    const place = [s.city, s.country_name].map(v => String(v ?? '').trim()).filter(Boolean).join(', ');
+    const where = [String(s.address ?? '').trim(), place].filter(Boolean);
+    const whereTip = [['Address', s.address], ['City', s.city], ['Country', s.country_name]].map(([k, v]) => `${k}: ${esc(String(v ?? '').trim() || NA_TEXT)}`).join('&#10;');
+    const crow = (ico, label, value) => `<div class="hd2-crow hd2-contact"><i class="fas fa-${ico} hd2-cico" aria-hidden="true" data-tooltip="${label}"></i><span class="visually-hidden">${label}: </span><div class="sp-v">${value}</div></div>`;
+    const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${fit(s.hotel_name, 'hd2-fill')}</div>${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${whereTip}">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
+      <div class="sp-flow hd2-band">${kv('HCN', hcn, ' sp-cell hd2-hcn')}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div>
+      <div class="hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email))}</div>`;
+    return `<section class="sp-card hd2-card" id="hotelCardNew"><div class="sp-h" data-toggle><h2>Hotel Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b hd2-b">${body}</div></section>`;
+  })();
+
+  /* ---------- Summary (redesign, filled bit by bit as the user moves items here) ----------
+     Booking ID (was in the Hotel Details title) · Booking Status (was the last Hotel Details row; same label + colour) */
+  const sumItem = (label, value, k) => `<div class="hd-sum-item hd-sum-${k}"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${value}</span></div>`;
+  // order (user, 2026-12-11): Booking ID · Client price · Client · Stay · Booking Status
+  const summary = sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
+    + priceItem()
+    + clientItem()
+    + stayItem()
+    + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status');
+  // Client price (user, 2026-12-10), as the All Booking list's amounts: small grey currency + amount, then the payment icon
+  // only (the list's: paid green ✓, partial amber ◐, unpaid red ✕; a Refunded booking counts as Fully Paid). Hover = the
+  // list's Sell Price + Payment tooltips: Cost / Markup / Sell price / Payment / Paid ‹x› of ‹total› / Refunded.
+  function amt(cur, v) { return v === '' || v == null ? '—' : `${cur} ${num2(v)}`; }
+  // refund icon (user, 2026-12-11): only beside the summary's client price, when the booking has a refund;
+  // same icon and colour as the All Booking list's refund line
+  function priceItem() {
+    const PAY = { 'Fully Paid': ['check-circle', 'paid'], 'Partially Paid': ['adjust', 'partial'], Unpaid: ['times-circle', 'unpaid'] };
+    const paidAs = b.payment === 'Refunded' ? 'Fully Paid' : PAY[b.payment] ? b.payment : 'Unpaid';
+    const [ico, cls] = PAY[paidAs], cur = ps.portalCurrency, refund = Bookings.refundOf(b);
+    // conversion first (user, 2026-12-10), as the list's Cost tooltip: supplier cost, rate and converted cost when the
+    // supplier currency differs; same currency = just the cost
+    const conv = ps.supplierCurrency && ps.supplierCurrency !== cur
+      ? [`Supplier cost: ${amt(ps.supplierCurrency, ps.supplierPrice)}`, `Rate: 1 ${ps.supplierCurrency} = ${ps.conversionRate === '' ? '—' : +ps.conversionRate} ${cur}`, `Converted: ${amt(cur, ps.convertedPrice)}`]
+      : [`Cost: ${amt(cur, ps.convertedPrice)}`];
+    const tip = [...conv,
+      `Markup: ${ps.markupType === 'Percent' && ps.markupRule !== '' ? `${+ps.markupRule}% = ` : ''}${amt(cur, ps.markupAmount)}`,
+      `Sell price: ${amt(cur, ps.finalPrice)}`, `Payment: ${paidAs}`, `Paid: ${amt(cur, Bookings.paidOf(b))} of ${amt(cur, ps.finalPrice)}`,
+      refund != null ? `Refunded: ${amt(cur, refund)}` : ''].filter(Boolean).map(esc).join('&#10;');
+    const v = ps.finalPrice === '' || ps.finalPrice == null ? '—' : `<span class="hd-sum-cur">${esc(cur)}</span>${num2(ps.finalPrice)}`;
+    return `<div class="hd-sum-item hd-sum-price" data-tooltip="${tip}"><span class="hd-sum-label">Client price</span><span class="hd-sum-value">${v}<i class="fas fa-${ico} hd-pay-ico ${cls}" role="img" aria-label="${paidAs}"></i>${refund != null ? '<i class="fas fa-undo hd-pay-ico refunded" role="img" aria-label="Refunded"></i>' : ''}</span></div>`;
+  }
+  // Stay (user, 2026-12-10): check-in → check-out (were the Check-in / Check-out Date rows of Hotel Details) with the night
+  // count on the arrow; the grey label line carries rooms + guests, so the item stays two lines like the others.
+  // Hover: guests per room.
+  function stayItem() {
+    const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const ci = parts(s.check_in), co = parts(s.check_out);
+    const nights = ci && co ? Math.round((Date.UTC(+ci.y, MONTHS.indexOf(ci.mo), +ci.d) - Date.UTC(+co.y, MONTHS.indexOf(co.mo), +co.d)) / -864e5) : null;
+    const count = gs => { const ch = gs.filter(g => g.type === 'Child').length; return [pl(gs.length - ch, 'adult'), ch ? pl(ch, 'child').replace('childs', 'children') : ''].filter(Boolean).join(', '); };
+    const all = rooms.flatMap(r => r.guests || []);
+    // "3 rooms · 4 adults, 1 child [3 nights]"
+    const counts = [rooms.length ? pl(rooms.length, 'room') : '', all.length ? count(all) : ''].filter(Boolean).join(' · ');
+    // the night pill sits at the end of this upper line (user, 2026-12-10); the dates line keeps a plain →
+    // no "Stay ›" prefix (user, 2026-12-10: keep it compact); nothing to count = "Stay" so the line is never empty
+    const label = `${counts || 'Stay'}${nights > 0 ? `<span class="hd-sum-nights">${pl(nights, 'night')}</span>` : ''}`;
+    const tip = rooms.map((r, i) => `Room ${i + 1}: ${count(r.guests || [])}${(r.guests || []).filter(g => g.type === 'Child' && g.child_age !== '').map(g => ` (child ${esc(g.child_age)})`).join('')}`).join('&#10;');
+    const arrow = '<span class="hd-sum-arrow" aria-label="to">→</span>';
+    return `<div class="hd-sum-item hd-sum-stay"${tip ? ` data-tooltip="${tip}"` : ''}><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${esc(dMY(s.check_in)) || NA} ${arrow} ${esc(dMY(s.check_out)) || NA}</span></div>`;
+  }
+  // Client, as the All Booking list's Client column (user, 2026-12-10): grey "‹platform› › ‹client code›" (copy) over the
+  // client name; hover = Platform / Client Code / Client Name
+  function clientItem() {
+    const cl = RefData.partners.find(p => p.id === s.customer_id);
+    const tip = `Platform: ${esc(s.platform) || '—'}&#10;Client Code: ${esc(cl?.code) || '—'}&#10;Client Name: ${esc(cl?.name) || '—'}`;
+    return `<div class="hd-sum-item hd-sum-client" data-tooltip="${tip}"><span class="hd-sum-label">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</span><span class="hd-sum-value"><span class="hd-sum-name blur-overflow">${cl ? esc(cl.name) : '—'}</span></span></div>`;
+  }
 
   /* ---------- Guest Details ---------- */
   const guestBody = rooms.map((r, i) => `<div class="table-responsive mt-3"><p class="room-title">Room ${i + 1}</p><table class="custom-table"><thead><tr class="custom-table-head"><th style="width: 40%;">Name</th><th style="width: 30%;">Nationality</th><th style="width: 20%;">Type</th><th style="width: 10%;">Age</th></tr></thead><tbody>${
@@ -121,20 +199,25 @@
     <div class="table-responsive mt-2"><table class="custom-table last-col-end"><thead><tr class="custom-table-head"><th>Room</th><th>Guest</th><th>Price</th></tr></thead><tbody class="custom-table-body">${
     rooms.map((r, i) => `<tr><td>${i + 1}</td><td>${(r.guests || []).length}</td><td class="text-end">${esc(ps.portalCurrency)} ${num2(r._cust)}</td></tr>`).join('')}</tbody></table></div>`;
 
-  /* ---------- Supplier Details ---------- */
-  const supplierBody = `<div class="table-responsive"><table class="custom-table last-col-end"><thead><tr class="custom-table-head"><th>Supplier Name</th><th>Reference</th><th>Price</th></tr></thead><tbody class="custom-table-body"><tr><td>${sup ? esc(sup.name) : orNA(ps.supplier)}</td><td>${orNA(s.reference_no)}</td><td class="text-blue text-end">${esc(ps.supplierCurrency)} ${num2(ps.supplierPrice)}</td></tr></tbody></table></div>`;
+  /* Supplier Details: removed (user, 2026-12-11); supplier name, reference and price are in Supplier and Price */
 
-  /* ---------- Agent Rate & Financial Details ---------- */
-  const rateBody = (() => {
+  /* ---------- Supplier and Price (new card, throwaway-concept style; user 2026-12-11) ----------
+     Same data as Agent Rate & Financial Details (fixed by management), restyled: values printed exactly as that card prints them. */
+  const spBody = (() => {
     const same = ps.supplierCurrency === ps.portalCurrency, n = Number(ps.noOfRooms) || rooms.length || 1, flat = ps.markupType === 'Fixed';
     const rate = same ? 1 : Number(ps.conversionRate), rev = same ? 1 : Number(ps.reverseRate), SC = esc(ps.supplierCurrency), PC = esc(ps.portalCurrency);
-    const note = same ? 'Same currency' : `1 ${PC} = ${raw(rev)} ${SC}<br> 1 ${SC} ÷ ${raw(rev)} = ${raw(rate)} ${PC}`;
-    const mk = ps.markupRule === '' || ps.markupRule == null ? '-' : flat ? `${raw(ps.markupRule)} <span class="price-secret-flat">(F)${n > 1 ? ` × ${n}` : ''}</span>` : `${raw(ps.markupRule)} %`;
-    return `<div class="price-secret-rate-note"> ${note} </div>
-      <div class="table-responsive"><table class="custom-table custom-table-bordered price-secret-table"><thead><tr class="custom-table-head"><th>Supplier</th><th>Supplier Price</th><th>Conversion Rate</th><th>Markup</th><th>Agent Price</th></tr></thead>
-      <tbody class="custom-table-body"><tr><td>${sup ? esc(sup.name) : orNA(ps.supplier)}</td><td>${SC} ${raw(ps.supplierPrice)}</td><td>${raw(rate)}</td><td> ${mk} </td><td class="text-blue">${PC} ${raw(ps.finalPrice)}</td></tr></tbody></table></div>
-      <div class="price-secret-footer"><span class="price-secret-calc">(${SC} ${raw(ps.supplierPrice)} ÷ ${raw(rev)}) = ${PC} ${raw(ps.convertedPrice)} + ${PC} ${raw(ps.markupAmount)}${flat && n > 1 ? ` (${raw(ps.markupRule)} × ${n} rooms)` : ''} = <b>${PC} ${raw(ps.finalPrice)}</b></span>${flat ? '<span class="price-secret-note-text">* Flat Markup Is Applied Per Room</span>' : ''}</div>`;
+    const cell = (k, v, extra = '') => `<div class="sp-cell${extra}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
+    const mk = ps.markupRule === '' || ps.markupRule == null ? '-' : flat ? `${raw(ps.markupRule)} (F)${n > 1 ? ` × ${n}` : ''}` : `${raw(ps.markupRule)} %`;
+    const note = same ? 'Same currency' : `1 ${PC} = ${raw(rev)} ${SC}<br>1 ${SC} ÷ ${raw(rev)} = ${raw(rate)} ${PC}`;
+    // top row (user, 2026-12-11): supplier reference top left, rate fine print top right
+    const ref = s.reference_no ? `<span class="blur-overflow cursor-pointer" data-tooltip="${esc(s.reference_no)}">${esc(s.reference_no)}</span>${COPY('supplier reference', s.reference_no, true)}` : NA;
+    return `<div class="sp-top"><div class="sp-ref"><div class="sp-k">Supplier Reference</div><div class="sp-v">${ref}</div></div><div class="sp-rate">${note}</div></div>
+      <div class="sp-flow sp-flow-5">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Price', `${SC} ${raw(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell('Agent Price', `${PC} ${raw(ps.finalPrice)}`, ' sp-final')}</div>
+      <div class="sp-calc"><span>(${SC} ${raw(ps.supplierPrice)} ÷ ${raw(rev)}) = ${PC} ${raw(ps.convertedPrice)} + ${PC} ${raw(ps.markupAmount)}${flat && n > 1 ? ` (${raw(ps.markupRule)} × ${n} rooms)` : ''} = <b>${PC} ${raw(ps.finalPrice)}</b></span>${flat ? '<span class="sp-flat-note">* Flat Markup Is Applied Per Room</span>' : ''}</div>`;
   })();
+  const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
+
+  /* Agent Rate & Financial Details: removed (user, 2026-12-11); its data now lives in Supplier and Price */
 
   /* ---------- Contracting Comment & Special Requests (comment cut at 300 characters, Show More / Show Less) ---------- */
   const tmp = document.createElement('div'); tmp.innerHTML = s.contracting_comment || '';
@@ -236,18 +319,18 @@
   /* ---------- the page (live structure) ---------- */
   $('#hdPage').innerHTML = `<section class="bg-custom-color"><div class="m-3 p-3 bg-white rounded-3">
     <div class="row g-1 title-row">
-      <div class="col-12 col-md-3"><h6><span class="cursor-pointer" role="button" tabindex="0" id="hdBack" aria-label="Back">${fa('arrow-left')}</span> Booking Details </h6><span class="subtitle">Manage and review complete hotel information</span></div>
+      <div class="col-12 col-md-3"><h6><span class="cursor-pointer" role="button" tabindex="0" id="hdBack" aria-label="Back">${fa('arrow-left')}</span> Booking Details </h6></div>
       <div class="col-12 col-md-9 btn-scroll-wrapper"><div class="btn-row" id="hdActions">${BUTTONS.filter(([show]) => show).map(([, html]) => html).join('')}</div></div>
     </div>
+    <div class="hd-sum-box"><div class="hd-summary" id="hdSummary">${summary}</div></div>
     <div class="content row">
       <div class="col-12 col-lg-6">
-        ${card('hotelCard', `Hotel Details: <span class="header-text">${esc(b.txn)} ${COPY('booking ID', b.txn)}</span>`, hotelBody, true)}
+        ${hd2Card}
         ${card('guestCard', 'Guest Details', guestBody)}
         ${card('roomCard', 'Room Details', roomBody)}
-        ${card('supplierCard', 'Supplier Details', supplierBody)}
       </div>
       <div class="col-12 col-lg-6">
-        ${card('rateCard', 'Agent Rate &amp; Financial Details', rateBody, true)}
+        ${spCard}
         ${card('commentCard', 'Contracting Comment &amp; Special Requests', commentBody)}
         ${card('policyCard', 'Cancellation Policies', policyBody)}
         ${card('remarksCard', 'Remarks (Back office only)', remarksBody)}
@@ -262,8 +345,21 @@
   const closeMenus = () => page.querySelectorAll('.dropdown-menu.show').forEach(m => { m.classList.remove('show'); m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
   const activate = e => {
     if (e.target.closest('#hdBack')) { location.href = back; return; }
+    const cm = e.target.closest('[data-cmenu]');
+    if (cm) { toggleCopyMenu(cm); return; }
     const cp = e.target.closest('[data-copy]');
-    if (cp) { navigator.clipboard?.writeText(cp.dataset.copy); toast(`${cp.dataset.copy} copied`); return; }
+    if (cp) {
+      navigator.clipboard?.writeText(cp.dataset.copy)?.catch(() => {}); toast(cp.dataset.copied || `${cp.dataset.copy} copied`);
+      // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
+      // sections only (Summary, Supplier and Price, Hotel Details redesign). In a phone / email menu (user, 2026-12-11):
+      // the menu stays open and the copied row blinks there (Copy all: every value row), so another can be copied next.
+      const menu = cp.closest('.hd2-cmenu');
+      if (menu) { (cp.dataset.part === 'all' ? menu.querySelectorAll('.hd2-citem:not(.hd2-call)') : [cp]).forEach(blink); return; }
+      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew')) {
+        const prev = cp.previousElementSibling; blink(prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
+      }
+      return;
+    }
     const m = e.target.closest('[data-menu]');
     if (m) {   // live's menus open under the button, right-aligned, outside the scrolling button row (container="body")
       const list = m.nextElementSibling, open = !list.classList.contains('show');
@@ -289,16 +385,45 @@
       body.hidden = !open; h.querySelector('.arrow').classList.toggle('rotate', open); h.querySelector('.arrow-btn').setAttribute('aria-expanded', String(open));
     }
   };
-  page.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); activate(e); });
+  // copy menu (several phones / emails): opens under its icon, kept inside the screen; stays open after a copy; closes on
+  // the icon again, a click elsewhere, Escape, scroll or resize
+  function blink(el) {
+    if (!el) return;
+    el.classList.remove('hd-copied'); void el.offsetWidth; el.classList.add('hd-copied');
+    el.addEventListener('animationend', () => el.classList.remove('hd-copied'), { once: true });
+  }
+  // (the menu is moved to the page while open: inside the card, the card's size container would hold it)
+  function closeCopyMenus(focusBtn) {
+    page.querySelectorAll('.hd2-cmenu:not([hidden])').forEach(m => { m.hidden = true; m._btn.setAttribute('aria-expanded', 'false'); if (focusBtn) m._btn.focus(); });
+  }
+  function toggleCopyMenu(btn) {
+    if (!btn._menu) { btn._menu = btn.nextElementSibling; btn._menu._btn = btn; page.appendChild(btn._menu); }
+    const m = btn._menu, open = m.hidden;
+    closeCopyMenus(); closeMenus();
+    if (!open) return;
+    m.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
+    m.style.left = `${Math.max(8, Math.min(r.left - 10, innerWidth - w - 8))}px`;
+    m.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`;
+    m.querySelector('button').focus();
+  }
+  page.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); if (!e.target.closest('.hd2-cwrap, .hd2-cmenu')) closeCopyMenus(); activate(e); });
   page.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && page.querySelector('.hd2-cmenu:not([hidden])')) { closeCopyMenus(true); return; }
     if (e.key === 'Escape') { const open = page.querySelector('.dropdown-menu.show'); if (open) { closeMenus(); open.previousElementSibling.focus(); } return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); activate(e); }
   });
-  document.addEventListener('click', e => { if (!e.target.closest('#hdPage')) closeMenus(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#hdPage')) { closeMenus(); closeCopyMenus(); } });
   page.querySelector('#hdActions').addEventListener('scroll', closeMenus, { passive: true });
-  window.addEventListener('resize', closeMenus);
-  document.querySelector('.shell-main')?.addEventListener('scroll', closeMenus, { passive: true });
+  window.addEventListener('resize', () => { closeMenus(); closeCopyMenus(); });
+  document.querySelector('.shell-main')?.addEventListener('scroll', () => { closeMenus(); closeCopyMenus(); }, { passive: true });
+  window.addEventListener('scroll', () => closeCopyMenus(), { passive: true });
   const ta = $('#hdRemark'); if (ta) ta.addEventListener('input', () => { $('#hdRemarkAdd').disabled = !ta.value.trim(); });
-  // a long hotel name / address fades out on the right (live's blur-overflow)
-  page.querySelectorAll('.blur-overflow').forEach(v => v.classList.toggle('is-cut', v.scrollWidth > v.clientWidth + 1));
+  // a long value (hotel name, address, summary client name) fades out on the right (live's blur-overflow), never "…"
+  // (user, 2026-12-11); re-checked when its width changes, since the summary changes layout with the screen
+  // the fade blends into whatever is behind the value (white cards, grey guest tables)
+  const behind = e => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') return c; } return '#fff'; };
+  const markCut = v => { const cut = v.scrollWidth > v.clientWidth + 1; v.classList.toggle('is-cut', cut); if (cut) v.style.setProperty('--fade-bg', behind(v)); };
+  const cutRO = new ResizeObserver(es => es.forEach(e => markCut(e.target)));
+  page.querySelectorAll('.blur-overflow, .overflow-text').forEach(v => { markCut(v); cutRO.observe(v); });
 })();

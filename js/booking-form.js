@@ -70,7 +70,7 @@ const newGuest = () => ({ ...plainGuest(), nationality: (allGuests().find(g => g
 const newRoom = () => ({ room_type: state.rooms[0]?.room_type || '', typeAuto: true, price: state.rooms[0]?.price ?? '', priceAuto: true, guests: [newGuest()], cancellation: emptyScope() });
 const blankState = () => ({
   supplier_id: null, supplier_currency: null, platform: '', customer_id: null, customer_currency: null, market_id: null,
-  hotel_name: '', address: '', country_name: '', city: '', hotel_phone_number: '', hcn: '',
+  hotel_name: '', address: '', country_name: '', city: '', hotel_phone_number: '', hotel_email: '', hcn: '',
   booking_date: '', cancellation_deadline_date: '', check_in: '', check_out: '', star_rating: '', status: '',
   lead_pax_name: '', guest_email: '', contact_dial: '', contact_mobile: '', meal: '',
   rooms: [{ room_type: '', price: '', priceAuto: true, cancellation: emptyScope(), guests: [{ ...plainGuest(), is_lead: true }] }],
@@ -1154,6 +1154,8 @@ function validate() {
     if (v !== '' && el.dataset.min !== undefined && Number(v) < Number(el.dataset.min)) bad = true;
     if (v !== '' && el.dataset.max !== undefined && Number(v) > Number(el.dataset.max)) bad = true;
     if (v !== '' && el.hasAttribute('data-email') && !/^\S+@\S+\.\S+$/.test(v)) bad = true;
+    /* hotel emails (user, 2026-12-11): one or several, separated by commas — each must be a valid email */
+    if (v !== '' && el.hasAttribute('data-emails') && !splitList(v).every(x => /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(x))) bad = true;
     mark(wrap, bad, v === '');
     if (bad) errors.push(el.dataset.bind);
   });
@@ -1290,7 +1292,7 @@ function buildPayload() {
     ...(!edit && { platform_type: s.platform || null, customer_id: s.customer_id, supplier_currency: ps.supplierCurrency, customer_currency: ps.portalCurrency, market_id: s.market_id }),
     ...(edit && { unique_trans_id: s.unique_trans_id }),
     total_price: num(ps.finalPrice),
-    hotel_name: s.hotel_name, address: s.address, country_name: s.country_name, city: s.city, hotel_phone_number: s.hotel_phone_number, hcn: s.hcn,
+    hotel_name: s.hotel_name, address: s.address, country_name: s.country_name, city: s.city, hotel_phone_number: s.hotel_phone_number, hotel_email: s.hotel_email || null, hcn: s.hcn,
     reference_no: s.reference_no, booking_date: dt(s.booking_date), check_in: s.check_in, check_out: s.check_out,
     cancellation_deadline_date: dt(s.cancellation_deadline_date), star_rating: num(s.star_rating), status: s.status,
     lead_pax_name: s.lead_pax_name, guest_email: s.guest_email,
@@ -1363,6 +1365,14 @@ document.addEventListener('input', e => {
   if (path === 'onePolicy' || path === 'clientAuto') { derive(); renderPolicies(); }
   if (el.hasAttribute('data-policy-title') && !state.onePolicy) renderPolicies();
   refresh();
+});
+/* hotel telephone / email (user, 2026-12-11): several values in one field, separated by commas; tidied to "a, b" when
+   the field is left (a ";" counts as a comma, empty pieces dropped) */
+function splitList(v) { return String(v ?? '').split(/\s*[,;]\s*/).map(x => x.trim()).filter(Boolean); }
+document.addEventListener('focusout', e => {
+  const el = e.target; if (!el.matches?.('[data-list][data-bind]')) return;
+  const tidy = splitList(el.value).join(', '); if (tidy === el.value) return;
+  el.value = tidy; set(el.dataset.bind, tidy); refresh();
 });
 document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.tz === 'mode') { state.tz.mode = e.target.value; refresh(); return; }
@@ -1555,7 +1565,7 @@ initSelect('ss-country', COUNTRIES, 'country_name', () => {
 /* Country → City → Hotel name, each needs the one before.
    Hotel name: searches the chosen city's hotels in the hotel DB (RefData.hotels) from 2 typed letters: names containing
    them, starting with them first, max 8, each with its address. Picking one fills Address,
-   Telephone and Category from that hotel. Any other name can still be typed (a hotel not in the DB); nothing is filled then. */
+   Telephone, Email (when the hotel has one) and Category from that hotel. Any other name can still be typed (a hotel not in the DB); nothing is filled then. */
 const cityHotels = () => RefData.hotels.filter(h => h.country === state.country_name && h.city === state.city);
 Typeahead.init(document.getElementById('hotelSuggest'), {
   min: 2,
@@ -1563,6 +1573,10 @@ Typeahead.init(document.getElementById('hotelSuggest'), {
   row: (h, q) => Typeahead.row('bed', h.name, q, h.address),
   pick: h => {
     Object.assign(state, { hotel_name: h.name, address: h.address, hotel_phone_number: h.phone, star_rating: h.stars });
+    /* Email (user, 2026-12-11): filled from the hotel when it has one; a hotel without one clears an email that came
+       from another DB hotel, but keeps one typed by hand */
+    if (h.email) state.hotel_email = h.email;
+    else if (RefData.hotels.some(x => x.email && x.email === state.hotel_email)) state.hotel_email = '';
     document.querySelector('[data-bind="hotel_name"]').value = h.name;
     refresh();
   },
@@ -1574,6 +1588,7 @@ function dropHotelOfOtherCity() {
   state.hotel_name = '';
   if (state.address === h.address) state.address = '';
   if (state.hotel_phone_number === h.phone) state.hotel_phone_number = '';
+  if (h.email && state.hotel_email === h.email) state.hotel_email = '';
   if (Number(state.star_rating) === h.stars) state.star_rating = '';
 }
 
