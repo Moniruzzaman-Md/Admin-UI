@@ -19,16 +19,13 @@
     : `<span class="bk-cur">${esc(cur)}</span> ${Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   // booking status as stored → as listed (live labels)
   // live labels and colours (css/table.css .st-*); several stored statuses share a label, as live
-  const STATUS = { CONFIRMED: ['Confirmed', 'st-confirmed'], 'RE CONFIRMED': ['Reconfirmed', 'st-reconfirmed'],
-    'BOOKING IN PROGRESS': ['Booking in progress', 'st-booking'], PENDING: ['Booking in progress', 'st-requested'],
-    'REQUESTED FOR CANCEL': ['Cancellation in progress', 'st-requested'],
-    'FORCE CANCEL': ['Cancellation in progress', 'st-requested'], CANCELLED: ['Cancelled', 'st-cancelled'], FAILED: ['Failed', 'st-failed'] };
+  const STATUS = Bookings.STATUS;
   // payment status icon after the amount — live's icons: green paid, amber partially paid, red unpaid, indigo refunded.
   // A refunded booking shows two: the paid icon on the payment line (it was paid in full) and the refund icon on the refund line.
   // refund amount: saved on the record; a refunded booking without one got everything back; none otherwise
   // amount paid: Fully Paid (and refunded, which were paid in full) = the total; Partially Paid = saved on the record
-  const paidOf = b => b.paid != null ? b.paid : ['Fully Paid', 'Refunded'].includes(b.payment) ? b.state.ps.finalPrice : 0;
-  const refundOf = b => b.refund != null ? b.refund : b.payment === 'Refunded' ? b.state.ps.finalPrice : null;
+  const paidOf = Bookings.paidOf;
+  const refundOf = Bookings.refundOf;
   const PAY = { 'Fully Paid': ['check-circle', 'paid'], 'Partially Paid': ['adjust', 'partial'], Unpaid: ['times-circle', 'unpaid'] };
   // the icon's meaning is in the cell's tooltip (Payment: …), so the icon has no tooltip of its own (it would re-anchor the cell's)
   const payIcon = (ico, cls, label) => `<i class="fas fa-${ico} bk-pay-ico ${cls}" role="img" aria-label="${label}"></i>`;
@@ -63,7 +60,8 @@
   // live's hidden switcher values: a status view also takes the stored statuses listed under the same label
   // CANCELLATION IN PROGRESS is a temporary status that always has a previous_status (user, 2026-12-08): the list shows that
   // status (Confirmed / Reconfirmed) with its colour; the filter and the count still find it as a cancellation in progress
-  const shownStatus = s => s.status === 'CANCELLATION IN PROGRESS' && s.previous_status ? s.previous_status : s.status;
+  const shownStatus = Bookings.shownStatus;
+  const detailsUrl = b => `booking-details.html?id=${encodeURIComponent(b.txn)}&returnUrl=hotel-bookings.html`;
   const VIEW_ALSO = { 'CANCELLATION IN PROGRESS': ['REQUESTED FOR CANCEL', 'FORCE CANCEL'], 'BOOKING IN PROGRESS': ['PENDING'] };
   const inView = (status, v) => status === v || (VIEW_ALSO[v] || []).includes(status);
   const DATES = [   // [key, input, value of a booking, future dates allowed]
@@ -183,7 +181,7 @@
       ? `<span class="tbl-who-name bk-fit" tabindex="0">${esc(cl.name)}</span>`
       : '<span class="tbl-who-name tbl-muted">—</span>'}`;
     return `<tr${cls ? ` class="${cls}"` : ''}>
-      <td><a class="bk-id" href="#" data-details="${esc(b.txn)}">${esc(b.txn)}</a>${Bookings.isManual(b) ? '<span class="visually-hidden"> (manual booking)</span>' : ''}${s.hcn ? `<span class="cell-sub bk-ref" data-tooltip="HCN: ${esc(s.hcn)}">${copyBtn(s.hcn, 'HCN')}<span class="bk-ref-val">${esc(s.hcn)}</span></span>` : ''}</td>
+      <td><a class="bk-id" href="${esc(detailsUrl(b))}" target="_blank" rel="noopener" data-details="${esc(b.txn)}" data-new-tab>${esc(b.txn)}</a>${Bookings.isManual(b) ? '<span class="visually-hidden"> (manual booking)</span>' : ''}${s.hcn ? `<span class="cell-sub bk-ref" data-tooltip="HCN: ${esc(s.hcn)}">${copyBtn(s.hcn, 'HCN')}<span class="bk-ref-val">${esc(s.hcn)}</span></span>` : ''}</td>
       <td class="bk-client-cell" data-tooltip="Platform: ${esc(s.platform) || '—'}&#10;Client Code: ${esc(cl?.code) || '—'}&#10;Client Name: ${esc(cl?.name) || '—'}">${who}</td>
       <td class="bk-hotel-cell" data-tooltip="Hotel: ${esc(s.hotel_name) || '—'}&#10;Lead Guest: ${esc(leadGuest(s)) || '—'}">${s.hotel_name ? `<span class="bk-fit" tabindex="0">${esc(s.hotel_name)}</span>` : '<span class="tbl-muted">—</span>'}<span class="cell-sub bk-fit">${esc(leadGuest(s)) || '—'}</span></td>
       <td>${dateCell(s.booking_date)}</td>
@@ -353,8 +351,14 @@
   syncCounts();
 
   /* HCN under the booking ID: the copy icon copies it */
-  // Booking ID / eye open live's booking details page, which this prototype doesn't have yet
-  $('#rows').addEventListener('click', e => { const d = e.target.closest('[data-details]'); if (d) { e.preventDefault(); toast('The booking details page isn’t in this prototype yet'); } });
+  /* booking details (as live): the Booking ID opens it in a NEW tab (live: window.open), the eye in the SAME tab (live: router
+     navigate). Both pass returnUrl = this list, which the details page's back arrow goes to */
+  $('#rows').addEventListener('click', e => {
+    const d = e.target.closest('[data-details]'); if (!d) return;
+    e.preventDefault();
+    const b = Bookings.getByTxn(d.dataset.details); if (!b) return;
+    if (d.hasAttribute('data-new-tab')) window.open(detailsUrl(b), '_blank', 'noopener'); else location.href = detailsUrl(b);
+  });
   CopyValue.wire($('#rows'), toast);   // HCN, supplier reference, client code
 
   /* Download: the list as it is filtered now (every page), one row per booking, the list's columns; CSV */

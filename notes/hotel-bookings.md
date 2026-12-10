@@ -28,7 +28,7 @@ Scope: the **booking list** and its **filters** are redesigned.
   - Payment: client total in the client currency (`total_price_selling` + `currency`) + payment status icon (`payment_layer.status`: Fully Paid / Refunded / Unpaid; hover = status)
   - Platform type (`platform_type`)
   - Status (`status`): CONFIRMED → Confirmed, RE CONFIRMED → Reconfirmed, CANCELLED → Cancelled
-  - Action: **Edit** → the booking form in edit mode for that booking (`booking-form.html?id=…`). Live has View details here instead; there's no details page in the prototype.
+  - Booking ID → the booking details page in a NEW tab; Action: **View details** (eye) → the details page in the SAME tab (as live); **Edit** → the booking form in edit mode (`booking-form.html?id=…`).
 - Pagination: 20 / 50 / 100 rows per page.
 
 ## Filters
@@ -102,3 +102,4 @@ Shared filter bar (same as Hotel API Logs / Markup). Nothing filters until **Sea
 - 2026-12-08: Reset clears every date (Booking date: Any date, every booking listed) and no chip is left: after a Reset, Any date is Booking date's default until the page is opened again, so it doesn't count as a filter.
 - 2026-12-08: phones (list narrower than 600px): the pinned Action column is narrower (30px buttons, 6px gap and side padding: 79px instead of 93px) so more of the row shows. Checked at 320, 375, 414, 768, 1024px: no page-level sideways scroll, table scrolls inside its card, filter panel fields fit, tooltips stay on screen.
 - 2026-12-08: Supplier / Ref. tooltip is now: "Supplier Name: <name>", "Supplier Code: <short code>" (only when the supplier has one; offline suppliers have none), "Supplier Type: Online | Offline", "Booking Type: Manual | Online", "Supplier Ref: <ref>".
+- 2026-12-10: Booking ID and the eye open the new Booking Details page (`booking-details.html?id=<booking ID>&returnUrl=hotel-bookings.html`): the ID in a new tab, the eye in the same tab, as live. Status labels and paid / refund amounts now come from the shared data file, so the list and the details page always agree.

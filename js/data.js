@@ -450,8 +450,25 @@
     });
     if (changed) save('hotelBookings', bookings);
   })();
+  /* status as stored → [label, pill class] (live labels; css/table.css .st-*). Several stored statuses share a label, as live.
+     CANCELLATION IN PROGRESS is temporary and always has previous_status: it is SHOWN as that status (user, 2026-12-08) */
+  const STATUS = { CONFIRMED: ['Confirmed', 'st-confirmed'], 'RE CONFIRMED': ['Reconfirmed', 'st-reconfirmed'],
+    'BOOKING IN PROGRESS': ['Booking in progress', 'st-booking'], PENDING: ['Booking in progress', 'st-requested'],
+    'REQUESTED FOR CANCEL': ['Cancellation in progress', 'st-requested'],
+    'FORCE CANCEL': ['Cancellation in progress', 'st-requested'], CANCELLED: ['Cancelled', 'st-cancelled'], FAILED: ['Failed', 'st-failed'] };
+  const shownStatus = s => s.status === 'CANCELLATION IN PROGRESS' && s.previous_status ? s.previous_status : s.status;
   window.Bookings = {
     list: bookings,
+    STATUS,
+    // the status a booking is shown as (state → stored status) and its [label, pill class]
+    shownStatus,
+    statusOf: s => STATUS[shownStatus(s)] || [shownStatus(s) || '—', 'off'],
+    getByTxn: txn => bookings.find(b => b.txn === txn) || null,
+    // visa booking (live is_visa_booking): a Confirmed kind that pays part up front — Partially Paid (user, 2026-12-07)
+    isVisa: b => b.payment === 'Partially Paid',
+    // amount paid / refunded (client currency): Fully Paid = the total; Partially Paid = saved; refund saved (Cancelled / Failed)
+    paidOf: b => b.paid != null ? b.paid : ['Fully Paid', 'Refunded'].includes(b.payment) ? b.state.ps.finalPrice : 0,
+    refundOf: b => b.refund != null ? b.refund : b.payment === 'Refunded' ? b.state.ps.finalPrice : null,
     get: id => bookings.find(b => b.id === Number(id)) || null,
     // booking_type: 'online' (API) or 'offline' (manual; a record without one is manual — the form makes those)
     // a booking with an offline supplier is always manual (user, 2026-12-08)

@@ -93,3 +93,4 @@ Use dummy data only in published pages - no real customer names, booking refs, e
 | [Hotel Api Logs](hotel-api-logs.html) | Whole page (filters, list, log viewer) | Draft | 2026-11-20 |
 | [Hotel All Booking](hotel-bookings.html) | Booking list (manual bookings) + filters; + Add New opens the booking form | Draft | 2026-11-22 |
 | [Hotel Booking Form](booking-form.html) | Whole page (manual Add / Edit booking) — own CSS/JS (`css/booking-form.css`, `js/booking-form.js`), not yet on the shared components | Draft | 2026-11-22 |
+| [Hotel Booking Details](booking-details.html?id=NZH100000000012345) | Whole page: every section, header buttons by raw status (buttons don't work yet) — `css/booking-details.css`, `js/booking-details.js` | Draft | 2026-12-10 |

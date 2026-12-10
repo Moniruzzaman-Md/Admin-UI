@@ -1,0 +1,143 @@
+/* Hotel Booking Details (booking-details.html). Cards follow the booking form's admin card (header + round arrow);
+   status pills, copy button and money codes come from css/table.css. The page is a size container: its layout follows
+   its own width (sidebar open or collapsed), not the window's */
+.bd-wrap { container: bd / inline-size; font-size: 14px; line-height: normal; color: var(--text); }
+
+/* ---------- page head ---------- */
+.bd-head { margin-bottom: 12px; }
+.bd-title { display: flex; align-items: center; gap: 6px; }
+.bd-title .back { margin-left: -6px; color: var(--text-2); }
+.bd-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.bd-actions .btn i { font-size: 13px; }
+.bd-actions .btn-refresh { width: 36px; padding: 0; }
+.bd-actions .btn-cancel { color: var(--red); border-color: #f0b9be; }
+.bd-actions .btn-cancel:hover { background: var(--red-bg); }
+/* narrow page: the buttons take their own row under the title, left-aligned */
+@container bd (max-width: 760px) { .bd-head { align-items: flex-start; } .bd-actions { flex: 1 1 100%; justify-content: flex-start; } }
+
+/* dropdown buttons (Download, History) */
+.bd-dd { position: relative; }
+.bd-dd .caret { font-size: 11px; margin-left: 2px; transition: transform .15s; }
+.bd-dd.open .caret { transform: rotate(180deg); }
+.bd-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 60; min-width: 210px; padding: 6px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-lg); }
+.bd-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius-sm);
+  background: none; font: 500 var(--fs-sm) var(--font); color: var(--text); text-align: left; cursor: pointer; white-space: nowrap; }
+.bd-menu button i { width: 14px; color: var(--text-3); text-align: center; }
+.bd-menu button:hover, .bd-menu button:focus-visible { background: var(--brand-soft); color: var(--brand); outline: 0; }
+.bd-menu button:hover i { color: var(--brand); }
+@container bd (max-width: 760px) { .bd-menu { right: auto; left: 0; } }
+
+/* prototype-only sample picker (dashed, like the booking form's prototype links) */
+.proto-bar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0 8px 4px; font-size: 12px; color: var(--text-2); }
+.proto-bar .searchable-select { width: 300px; }
+.proto-bar .ss-trigger, .proto-bar .searchable-select > button { border-style: dashed; }
+
+/* ---------- layout: two columns once there's room, full-width Other section below ---------- */
+.bd-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 12px; }
+@container bd (min-width: 900px) { .bd-grid { grid-template-columns: 1fr 1fr; align-items: start; } .bd-full { grid-column: 1 / -1; } }
+.bd-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.bd-missing { padding: 32px; text-align: center; margin-top: 16px; }
+.bd-missing p { margin: 0 0 16px; }
+
+/* ---------- admin card (as the booking form) ---------- */
+.bd-wrap .card { min-width: 0; }
+.bd-wrap .card-header { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border);
+  font-size: var(--fs-lg); font-weight: 600; user-select: none; cursor: pointer; }
+.bd-wrap .card-header > .ttl { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.bd-wrap .card.closed > .card-header { border-bottom: 0; }
+.bd-wrap .card.closed > .card-body { display: none; }
+.bd-wrap .card-body { padding: 16px; }
+.bd-wrap .arrow { width: 32px; height: 32px; margin: -4px -4px -4px 0; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%;
+  background: #fff; color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s; }
+.bd-wrap .arrow:hover { border-color: var(--navy, var(--brand)); background: var(--brand-soft); color: var(--brand); }
+.bd-wrap .arrow:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 2px; }
+.bd-wrap .arrow svg { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .3s ease; }
+.bd-wrap .closed > .card-header .arrow svg, .bd-wrap .closed > .bd-sub-head .arrow svg { transform: rotate(0deg); }
+/* the booking ID beside "Hotel details" + its copy button */
+.bd-txn { font-size: 13px; font-weight: 600; color: var(--brand-accent); font-variant-numeric: tabular-nums; display: inline-flex; align-items: center; cursor: auto; }
+
+/* ---------- label / value grid ---------- */
+.bd-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px 20px; margin: 0; }
+.bd-kv > div { min-width: 0; }
+.bd-kv .wide { grid-column: 1 / -1; }
+.bd-kv dt { font-size: 12px; font-weight: 500; color: var(--text-3); margin-bottom: 3px; }
+.bd-kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.bd-kv + .bd-kv, .bd-table-wrap + .bd-kv, .bd-kv + .bd-table-wrap { margin-top: 16px; }
+.bd-divider { height: 1px; background: var(--border); margin: 16px 0; }
+.na { color: var(--text-3); font-weight: 400; }
+.stars { color: #f5a623; letter-spacing: 1px; font-size: 13px; }
+.bd-copy-line { display: inline-flex; align-items: center; }
+
+/* ---------- small tables (guests, rooms, rates, policies, remarks, transactions) ---------- */
+.bd-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+.bd-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.bd-table th { padding: 8px 12px; background: #f8f9fb; color: var(--text-2); font-weight: 600; font-size: 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.bd-table td { padding: 10px 12px; border-top: 1px solid var(--border); font-weight: 500; vertical-align: top; }
+.bd-table tr:first-child td { border-top: 0; }
+.bd-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bd-table tfoot td { background: #f8f9fb; font-weight: 600; border-top: 1px solid var(--border); }
+.cur { font-size: 11px; color: #9e9e9e; font-weight: 500; }
+.amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.amt.agent { color: var(--brand); font-weight: 700; }
+.amt.agent .cur { color: inherit; opacity: .6; }
+
+/* room / guest group title */
+.bd-group + .bd-group { margin-top: 16px; }
+.bd-group-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin: 0 0 8px; }
+.lead-tag { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 600; }
+
+/* Agent Rate & Financial Details */
+.rate-line { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 16px; margin-bottom: 8px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.calc-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 8px; font-size: 12px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.calc-line .note { font-style: italic; }
+
+/* Contracting comment */
+.bd-comment { line-height: 1.55; overflow-wrap: anywhere; }
+.bd-comment p, .bd-comment ul, .bd-comment ol { margin: 0 0 6px; }
+.bd-comment ul, .bd-comment ol { padding-left: 20px; }
+.bd-more { border: 0; background: none; padding: 0; margin-top: 2px; font: 500 var(--fs-sm) var(--font); color: var(--brand-accent); cursor: pointer; }
+.bd-more:hover { text-decoration: underline; }
+
+/* Cancellation policies */
+.pol-block + .pol-block { margin-top: 18px; }
+.pol-title { font-weight: 600; margin: 0 0 4px; }
+.pol-sub { font-size: 13px; color: var(--text-2); margin: 0 0 8px; }
+.pol-info { font-size: 12px; color: var(--text-3); margin: 0 0 8px; }
+
+/* Remarks (Back office only) */
+.bd-textarea { width: 100%; min-height: 84px; resize: vertical; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  font: var(--fs-md) var(--font); color: var(--text); outline: 0; }
+.bd-textarea:focus { border-color: var(--brand-accent); box-shadow: var(--focus-ring); }
+.bd-row-end { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.bd-remark { white-space: pre-line; font-weight: 400; }
+
+/* ---------- Other section: collapsible sub-sections (closed by default) ---------- */
+.bd-sub { border: 1px solid var(--border); border-radius: var(--radius); }
+.bd-sub + .bd-sub { margin-top: 12px; }
+.bd-sub-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-weight: 600; cursor: pointer; user-select: none; }
+.bd-sub-head > .ttl { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; }
+.bd-sub-head > .ttl i { color: var(--brand-accent); width: 16px; text-align: center; }
+.bd-sub-head .arrow { width: 28px; height: 28px; margin: -2px 0; }
+.bd-sub-body { padding: 14px; border-top: 1px solid var(--border); }
+.bd-sub.closed > .bd-sub-body { display: none; }
+.bd-empty { margin: 0; color: var(--text-3); text-align: center; padding: 8px 0; }
+
+/* cancellation details: panels of label/value rows */
+.bd-panels { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@container bd (min-width: 720px) { .bd-panels { grid-template-columns: 1fr 1fr; } }
+.bd-panel { padding: 12px 14px; border-radius: var(--radius); background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
+.bd-panel h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.bd-panel dl { margin: 0; }
+.bd-panel dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 5px 0; font-size: 13px; }
+.bd-panel dl > div + div { border-top: 1px dashed var(--border); }
+.bd-panel dt { color: var(--text-2); }
+.bd-panel dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.bd-panel dd.unpaid { color: var(--amber); }
+.bd-panel dd.charge { color: var(--red); }
+.bd-panel dl > div.total { border-top: 1px solid var(--border-strong); margin-top: 2px; }
+.bd-panel dl > div.total dd { color: var(--brand); }
+.fail-reason { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--red-bg); color: #8a1f28; font-weight: 500; }
+.txn-type { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--gray-bg); color: var(--text-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bd-net { display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; font-weight: 600; }
