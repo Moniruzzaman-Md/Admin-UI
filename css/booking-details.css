@@ -193,3 +193,9 @@
 /* live's menus are attached to <body>, outside the component, so its 14px / grey item rules don't reach them: the items
    render in Bootstrap's 16px dark text (measured). Same here */
 .hd .dropdown-menu .dropdown-item-custom { font-size: 16px; color: #212529 !important; }
+
+/* the shared components.css gives .btn a fixed 36px height: here buttons take live's size. In the header row every
+   button is as tall as the tallest (live: 42.6px, the row's flex stretch), label centred */
+.hd .btn { height: auto; }
+.hd .btn-row > *, .hd .btn-row > .dropdown > button { align-self: stretch; height: 100%; }
+.hd .btn-row button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
