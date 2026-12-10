@@ -105,27 +105,28 @@
   /* ---------- Hotel Details, redesigned (replaced the old card; user 2026-12-11) ----------
      Same data as Hotel Details (+ hotel Email): hotel name with the stars at the body's top right (user, 2026-12-11); over "address · city, country"; a Telephone
      row and an Email row (icons); then HCN, Booking Date and Deadline (date · time) in one boxed row. Long values fade out at whatever width they get. */
+  /* shared by the redesigned cards: fading value, contact value(s) with copy / copy menu, icon contact row */
+  const fit = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow cursor-pointer" data-tooltip="${esc(v)}">${esc(v)}</span>` : NA;
+  const list = v => String(v || '').split(/\s*[,;]\s*/).filter(Boolean);
+  const copyMenu = (one, many, vals) => `<span class="hd2-cwrap"><span class="icon-copy hd2-cbtn" role="button" tabindex="0" data-cmenu aria-haspopup="menu" aria-expanded="false" data-tooltip="Copy ${many}" aria-label="Copy ${many} (${vals.length})"><img src="assets/icon/copy.svg" alt=""${GREY}><span class="hd2-ccount" aria-hidden="true">${vals.length}</span></span><span class="hd2-cmenu" role="menu" hidden>${
+    vals.map((v, k) => `<button type="button" role="menuitem" class="hd2-citem" data-copy="${esc(v)}" data-part="${k}"><span class="hd2-cval">${esc(v)}</span><img src="assets/icon/copy.svg" alt="" aria-hidden="true"${GREY}></button>`).join('')
+    }<button type="button" role="menuitem" class="hd2-citem hd2-call" data-part="all" data-copy="${esc(vals.join(', '))}" data-copied="All ${vals.length} ${many} copied">Copy all ${vals.length}</button></span></span>`;
+  const contact = (one, many, raw) => { const vals = list(raw); return !vals.length ? NA
+    : `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${vals.map(esc).join('&#10;')}">${vals.map(v => `<span class="hd2-part">${esc(v)}</span>`).join(', ')}</span>${vals.length === 1 ? COPY(one, vals[0], true) : copyMenu(one, many, vals)}`; };
+  const crow = (ico, label, value) => `<div class="hd2-crow hd2-contact"><i class="fas fa-${ico} hd2-cico" aria-hidden="true" data-tooltip="${label}"></i><span class="visually-hidden">${label}: </span><div class="sp-v">${value}</div></div>`;
   const hd2Card = (() => {
-    const fit = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow cursor-pointer" data-tooltip="${esc(v)}">${esc(v)}</span>` : NA;
     const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
     const stars = Number(s.star_rating) > 0 ? `<span class="hd2-stars" role="img" aria-label="${Number(s.star_rating)}-star">${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Number(s.star_rating))}</span>` : '';
     const hcn = s.hcn ? `${fit(s.hcn, 'hd2-fill')}${COPY('HCN', s.hcn, true)}` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
     /* Telephone + Email (user, 2026-12-11): none to a couple of values in one field each, shown on one line separated by
        ", " (fades when too long; hover lists them all). Copy: one value = the copy icon copies it; several = the icon
        carries the count and opens a small menu: copy any one value (shown in full) or all of them; it stays open after a copy. */
-    const list = v => String(v || '').split(/\s*[,;]\s*/).filter(Boolean);
-    const copyMenu = (one, many, vals) => `<span class="hd2-cwrap"><span class="icon-copy hd2-cbtn" role="button" tabindex="0" data-cmenu aria-haspopup="menu" aria-expanded="false" data-tooltip="Copy ${many}" aria-label="Copy ${many} (${vals.length})"><img src="assets/icon/copy.svg" alt=""${GREY}><span class="hd2-ccount" aria-hidden="true">${vals.length}</span></span><span class="hd2-cmenu" role="menu" hidden>${
-      vals.map((v, k) => `<button type="button" role="menuitem" class="hd2-citem" data-copy="${esc(v)}" data-part="${k}"><span class="hd2-cval">${esc(v)}</span><img src="assets/icon/copy.svg" alt="" aria-hidden="true"${GREY}></button>`).join('')
-      }<button type="button" role="menuitem" class="hd2-citem hd2-call" data-part="all" data-copy="${esc(vals.join(', '))}" data-copied="All ${vals.length} ${many} copied">Copy all ${vals.length}</button></span></span>`;
-    const contact = (one, many, raw) => { const vals = list(raw); return !vals.length ? NA
-      : `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${vals.map(esc).join('&#10;')}">${vals.map(v => `<span class="hd2-part">${esc(v)}</span>`).join(', ')}</span>${vals.length === 1 ? COPY(one, vals[0], true) : copyMenu(one, many, vals)}`; };
     const deadline = parts(dl) ? `${esc(dMY(dl))} <span class="hd2-dot">·</span> ${esc(time(dl))}` : '-';
     // "Compact identity" (user, 2026-12-11): city + country fold into the address line ("address · city, country"; hover
     // names each part); Telephone and Email are icon rows, each one line with its copy
     const place = [s.city, s.country_name].map(v => String(v ?? '').trim()).filter(Boolean).join(', ');
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
     const whereTip = [['Address', s.address], ['City', s.city], ['Country', s.country_name]].map(([k, v]) => `${k}: ${esc(String(v ?? '').trim() || NA_TEXT)}`).join('&#10;');
-    const crow = (ico, label, value) => `<div class="hd2-crow hd2-contact"><i class="fas fa-${ico} hd2-cico" aria-hidden="true" data-tooltip="${label}"></i><span class="visually-hidden">${label}: </span><div class="sp-v">${value}</div></div>`;
     const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${fit(s.hotel_name, 'hd2-fill')}</div>${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${whereTip}">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
       <div class="sp-flow hd2-band">${kv('HCN', hcn, ' sp-cell hd2-hcn')}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div>
       <div class="hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email))}</div>`;
@@ -189,15 +190,24 @@
     return `<div class="hd-sum-item hd-sum-client" data-tooltip="${tip}"><span class="hd-sum-label">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</span><span class="hd-sum-value"><span class="hd-sum-name blur-overflow">${cl ? esc(cl.name) : '—'}</span></span></div>`;
   }
 
-  /* ---------- Guest Details ---------- */
-  const guestBody = rooms.map((r, i) => `<div class="table-responsive mt-3"><p class="room-title">Room ${i + 1}</p><table class="custom-table"><thead><tr class="custom-table-head"><th style="width: 40%;">Name</th><th style="width: 30%;">Nationality</th><th style="width: 20%;">Type</th><th style="width: 10%;">Age</th></tr></thead><tbody>${
-    (r.guests || []).map(g => { const n = [g.first_name, g.last_name].filter(Boolean).join(' '); return `<tr class="custom-table-body"><td><span class="overflow-text cursor-pointer" data-tooltip="${esc(n)}"> ${orNA(n)} </span></td><td>${orNA(g.nationality)}</td><td>${orNA(g.type)}</td><td>${g.type === 'Child' && g.child_age !== '' ? esc(g.child_age) : '-'}</td></tr>`; }).join('')}</tbody></table></div>`).join('')
-    + `<div class="table-responsive mt-4"><table class="custom-table"><thead><tr class="custom-table-head"><th>Email</th><th>Contact No</th></tr></thead><tbody><tr class="custom-table-body"><td><span class="overflow-text cursor-pointer" data-tooltip="${esc(s.guest_email)}"> ${orNA(s.guest_email)} </span></td><td><span class="overflow-text cursor-pointer"> ${s.contact_mobile ? esc(`${s.contact_dial || ''}${s.contact_mobile}`) : NA} </span></td></tr></tbody></table></div>`;
-
-  /* ---------- Room Details ---------- */
-  const roomBody = `<div class="row"><div class="col-12">${row('Room Type', orNA(rooms[0]?.room_type))}</div>${s.meal ? `<div class="col-12">${row('Meal', esc(s.meal))}</div>` : ''}</div>
-    <div class="table-responsive mt-2"><table class="custom-table last-col-end"><thead><tr class="custom-table-head"><th>Room</th><th>Guest</th><th>Price</th></tr></thead><tbody class="custom-table-body">${
-    rooms.map((r, i) => `<tr><td>${i + 1}</td><td>${(r.guests || []).length}</td><td class="text-end">${esc(ps.portalCurrency)} ${num2(r._cust)}</td></tr>`).join('')}</tbody></table></div>`;
+  /* ---------- Guest and Room Details (replaced the old Guest Details and Room Details cards; user 2026-12-11) ----------
+     (No at-a-glance counts: the Summary covers that; user 2026-12-11): each room
+     with its type, meal, price and guests (lead marked, nationality, adult or child with age); the booking's email and contact no last. */
+  const grCard = (() => {
+    const PC = esc(ps.portalCurrency);
+    const age = g => g.child_age !== '' && g.child_age != null ? ` <span class="hd2-dot">·</span> ${esc(g.child_age)} yrs` : ` <span class="hd2-dot">·</span> ${NA}`;
+    const guest = g => {
+      const n = [g.first_name, g.last_name].filter(Boolean).join(' '), kid = g.type === 'Child';
+      return `<li class="gr-g"><i class="fas fa-${kid ? 'child' : 'user'} gr-gico" aria-hidden="true"></i><div class="gr-gname">${fit(n, 'hd2-fill')}${g.is_lead ? '<span class="gr-lead">Lead</span>' : ''}</div>`
+        + `<div class="gr-gmeta">${fit(g.nationality, 'gr-nat')}<span class="gr-type"><span class="hd2-dot">·</span> ${kid ? `Child${age(g)}` : orNA(g.type)}</span></div></li>`;
+    };
+    const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><div class="gr-rinfo"><div class="gr-rtype">${fit(r.room_type, 'hd2-fill')}</div><span class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span>${fit(r.meal || s.meal, 'gr-mealv')}</span></div><span class="gr-price" data-tooltip="Room price">${PC} ${num2(r._cust)}</span></div>`
+      + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul></div>`;
+    const phone = s.contact_mobile ? `${s.contact_dial || ''} ${s.contact_mobile}`.trim() : '';
+    const body = `<div class="gr-rooms">${rooms.length ? rooms.map(room).join('') : NA}</div>
+      <div class="hd2-contacts">${crow('envelope', 'Email', contact('email', 'emails', s.guest_email))}${crow('phone-alt', 'Contact No', contact('contact number', 'contact numbers', phone))}</div>`;
+    return `<section class="sp-card gr-card" id="grCard"><div class="sp-h" data-toggle><h2>Guest and Room Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
+  })();
 
   /* Supplier Details: removed (user, 2026-12-11); supplier name, reference and price are in Supplier and Price */
 
@@ -326,8 +336,7 @@
     <div class="content row">
       <div class="col-12 col-lg-6">
         ${hd2Card}
-        ${card('guestCard', 'Guest Details', guestBody)}
-        ${card('roomCard', 'Room Details', roomBody)}
+        ${grCard}
       </div>
       <div class="col-12 col-lg-6">
         ${spCard}
@@ -355,7 +364,7 @@
       // the menu stays open and the copied row blinks there (Copy all: every value row), so another can be copied next.
       const menu = cp.closest('.hd2-cmenu');
       if (menu) { (cp.dataset.part === 'all' ? menu.querySelectorAll('.hd2-citem:not(.hd2-call)') : [cp]).forEach(blink); return; }
-      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew')) {
+      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew, #grCard')) {
         const prev = cp.previousElementSibling; blink(prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;

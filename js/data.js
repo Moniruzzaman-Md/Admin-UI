@@ -414,8 +414,8 @@
       ['CANCELLATION IN PROGRESS', 'Fully Paid', 0, 22, 3, 5, 1052, 'Thames Bridge Hotel', '17 Southwark Street', 'United Kingdom', 'London', 4, 'Neha', 'Sharma', 'Ms', 'India', 'Standard Double Room', 330, 'HCN-61244', '', 'Super Admin'],
       ['FORCE CANCEL', 'Partially Paid', 0, 17, 2, 6, 1068, 'Seabreeze Residence', '88 Sentosa Gateway', 'Singapore', 'Singapore', 4, 'Jia Hui', 'Tan', 'Ms', 'Singapore', 'Family Suite', 260, '', '', 'Rahim Uddin'],
       // long-value sample (keep it last): every value that can outgrow its column at once — client name, HCN, hotel name,
-      // guest name and supplier ref (set below). A manual Confirmed booking with a special request, so it is editable and shows both bars
-      ['CONFIRMED', 'Unpaid', 0, 30, 3, 3, 1089, 'The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 5, 'Venkata Subramanian', 'Ramakrishnan Iyengar', 'Mr', 'India', 'Executive Club Suite', 720, 'HCN-MKT-2026-1208-0099887766-ABCDEFG', 'Late check-in around midnight.', 'Ops Team'],
+      // guest name, room type, meal and supplier ref (meal + ref set below). A manual Confirmed booking with a special request, so it is editable and shows both bars
+      ['CONFIRMED', 'Unpaid', 0, 30, 3, 3, 1089, 'The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 5, 'Venkata Subramanian', 'Ramakrishnan Iyengar', 'Mr', 'India', 'Premier Deluxe King Room with Panoramic Ocean View and Private Balcony', 720, 'HCN-MKT-2026-1208-0099887766-ABCDEFG', 'Late check-in around midnight.', 'Ops Team'],
     ];
     /* the last row is the long-value sample (user, 2026-12-08): booked today at 17:30, after every other sample (those are
        booked 09:00–16:59), so it is the newest booking and heads the list (newest first) */
@@ -423,7 +423,29 @@
     const hhmm = i => i === LONG ? '17:30' : `${String(9 + (i % 8)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`;
     return ROWS.map(([status, payment, booked, cin, nights, supId, clId, hotel, address, country, city, stars, first, last, title, nat, roomType, sp, hcn, special, staff], i) => {
       const [supName, sc, short] = SUP[supId], [cc, market, email, dial, mobile] = CL[clId];
-      const rate = RATE[sc][cc], conv = Math.round(sp * rate * 100) / 100, mk = Math.round(conv * 0.1 * 100) / 100, final = Math.round((conv + mk) * 100) / 100;
+      const rate = RATE[sc][cc], r2 = v => Math.round(v * 100) / 100;
+      // per room: supplier price → converted → markup (10%) → client price; the booking's figures are the rooms' sums
+      const priced = (type, p, guests) => { const c = r2(p * rate), m = r2(c * 0.1); return { room_type: type, price: p, _conv: c, _mk: m, _cust: r2(c + m), cancellation: { essentialInformation: '', agent: [], supplier: [] }, guests }; };
+      const pax = (t, f, l, n, extra) => ({ title: t, first_name: f, last_name: l, type: 'Adult', child_age: '', gender: t === 'Mr' ? 'Male' : 'Female', nationality: n, is_lead: false, ...extra });
+      /* the long-value sample holds every Guest / Room edge case (user, 2026-12-11): 3 rooms — a long room type, a short
+         one, a mid one — with 1 to 4 guests each; adults and children (one child with no age given); long names; a long
+         nationality; the lead in room 1 */
+      const rooms = i === LONG ? [
+        priced(roomType, 300, [
+          pax(title, first, last, nat, { is_lead: true }),
+          pax('Mrs', 'Lakshmi Padmavathi', 'Venkataraman Ramakrishnan Iyengar', 'India'),
+          pax('Ms', 'Aadhya Sri Lakshmi', 'Ramakrishnan Iyengar', 'India', { type: 'Child', child_age: 12 }),
+          pax('Mr', 'Vishnu Vardhan', 'Ramakrishnan Iyengar', 'India', { type: 'Child', child_age: 4 }),
+        ]),
+        priced('Twin Room', 240, [
+          pax('Mr', 'Jean-Baptiste Alexandre', 'Delacroix-Montgomery', 'Saint Vincent and the Grenadines'),
+          pax('Ms', 'Marie-Christine', 'Delacroix-Montgomery', 'Saint Vincent and the Grenadines'),
+          pax('Ms', 'Élodie', 'Delacroix-Montgomery', 'Saint Vincent and the Grenadines', { type: 'Child', child_age: 7 }),
+        ]),
+        priced('Executive Club Suite', 180, [pax('Mr', 'Maximilian Alexander', 'von Hohenzollern-Sigmaringen', 'Germany')]),
+      ] : [priced(roomType, sp, [pax(title, first, last, nat, { is_lead: true })])];
+      const sum = k => r2(rooms.reduce((a, r) => a + r[k], 0));
+      const conv = sum('_conv'), mk = sum('_mk'), final = sum('_cust');
       const dl = d(cin - 4);
       // amount paid: a visa (Partially Paid) booking pays 30% up front
       const paid = payment === 'Fully Paid' ? final : payment === 'Partially Paid' ? Math.round(final * 30) / 100 : 0;
@@ -437,11 +459,10 @@
           supplier_id: supId, supplier_currency: sc, platform: 'B2B', customer_id: clId, customer_currency: cc, market_id: market,
           hotel_name: hotel, address, country_name: country, city, hcn, special_request: special,
           booking_date: `${d(booked)}T${hhmm(i)}`, cancellation_deadline_date: `${dl}T23:59`, check_in: d(cin), check_out: d(cin + nights),
-          star_rating: stars, status, ...(PREV[i] ? { previous_status: PREV[i] } : {}), lead_pax_name: `${first} ${last}`, guest_email: email, contact_dial: dial, contact_mobile: mobile, meal: i % 2 ? 'Breakfast' : 'Room Only',
-          rooms: [{ room_type: roomType, price: sp, _conv: conv, _mk: mk, _cust: final, cancellation: { essentialInformation: '', agent: [], supplier: [] },
-            guests: [{ title, first_name: first, last_name: last, type: 'Adult', child_age: '', gender: title === 'Mr' ? 'Male' : 'Female', nationality: nat, is_lead: true }] }],
+          star_rating: stars, status, ...(PREV[i] ? { previous_status: PREV[i] } : {}), lead_pax_name: `${first} ${last}`, guest_email: email, contact_dial: dial, contact_mobile: mobile, meal: i === LONG ? 'Breakfast, Lunch and Dinner Included with Free Minibar and Afternoon Tea' : i % 2 ? 'Breakfast' : 'Room Only',
+          rooms,
           reference_no: i === LONG ? `${short}-2026-1208-XYZ-99887766554433-ABCDEFGHIJ` : `${short}-${400100 + i * 37}`,
-          ps: { supplier: supName, supplierCurrency: sc, supplierPrice: sp, portalCurrency: cc, conversionRate: rate, reverseRate: Math.round(1 / rate * 1e6) / 1e6, convertedPrice: conv, markupType: 'Percent', markupRule: 10, markupAmount: mk, noOfRooms: 1, finalPrice: final, issue: '' },
+          ps: { supplier: supName, supplierCurrency: sc, supplierPrice: sp, portalCurrency: cc, conversionRate: rate, reverseRate: Math.round(1 / rate * 1e6) / 1e6, convertedPrice: conv, markupType: 'Percent', markupRule: 10, markupAmount: mk, noOfRooms: rooms.length, finalPrice: final, issue: '' },
           remarks: '',
           cancellation_all: {
             essentialInformation: 'In Case Of Early Exit Or No Show 100% Of The Fee Shall Be Applicable',

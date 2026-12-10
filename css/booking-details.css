@@ -371,3 +371,41 @@
 
 /* Empty value: "Not Available" in its own colour (Tailwind text-amber-700) */
 .hd .hd-na { color: #b45309; font-weight: 500; white-space: nowrap; }
+
+/* ---------- Guest and Room Details (new card above Guest Details; user 2026-12-11) ---------- */
+.hd .gr-card { margin-top: 1.5rem; }
+.hd .gr-rooms { display: flex; flex-direction: column; gap: 10px; }
+.hd .gr-room { border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden; }
+.hd .gr-rh { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f6f7ff; border-bottom: 1px solid #e4e7ef; }
+.hd .gr-rno { flex: none; font-size: 12px; font-weight: 600; color: #000088; }
+.hd .gr-rinfo { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.hd .gr-rtype { flex: 0 1000 auto; min-width: 0; font-weight: 600; line-height: 20px; --fade-bg: #f6f7ff; }
+.hd .gr-rtype .hd2-fill.blur-overflow { width: auto; min-width: 0; }
+.hd .gr-meal { flex: 0 1 auto; min-width: 0; max-width: 40%; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 10px; background: #fff; border: 1px solid #e4e7ef; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+.hd .gr-meal i { font-size: 10px; color: #7c849a; }
+.hd .gr-meal i { flex: none; }
+.hd .gr-meal .gr-mealv.blur-overflow { display: block; min-width: 0; --fade-bg: #fff; }   /* a long meal fades (full on hover); the room type keeps most of the line */
+.hd .gr-price { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hd .gr-gl { list-style: none; margin: 0; padding: 4px 12px; }
+.hd .gr-g { display: grid; grid-template-columns: 14px minmax(55%, 1fr) minmax(0, max-content); align-items: center; column-gap: 10px; padding: 6px 0; line-height: 20px; }
+.hd .gr-g + .gr-g { border-top: 1px dashed #eceef4; }
+.hd .gr-gico { font-size: 12px; color: #7c849a; text-align: center; }
+.hd .gr-gname { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
+.hd .gr-gname .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }
+.hd .gr-lead { flex: none; padding: 0 6px; border-radius: 4px; background: #e8e8fb; color: #0000aa; font-size: 11px; font-weight: 600; line-height: 18px; }
+.hd .gr-gmeta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* the name keeps over half the row; a long nationality fades */
+.hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
+.hd .gr-gmeta .gr-type { flex: none; }
+.hd .gr-none { display: block; }
+/* card under 560px: the room type and meal go under "Room N · price" (room type keeps its room) */
+@container spb (max-width: 559px) {
+  .hd .gr-rh { flex-wrap: wrap; row-gap: 2px; }
+  .hd .gr-rno { margin-right: auto; }
+  .hd .gr-rinfo { order: 3; flex-basis: 100%; flex-wrap: wrap; row-gap: 4px; }   /* meal drops below a type that needs the line */
+  .hd .gr-meal { max-width: 100%; }   /* on its own line it may use all of it before fading */
+}
+/* narrow card: a guest's nationality · type go under the name */
+@container spb (max-width: 399px) {
+  .hd .gr-g { grid-template-columns: 14px minmax(0, 1fr); }
+  .hd .gr-gmeta { grid-column: 2; justify-content: flex-start; }
+}
