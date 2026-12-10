@@ -1013,7 +1013,7 @@ function refresh() {
   document.querySelectorAll('[data-derived]').forEach(el => { el.innerHTML = derivedRows(el.dataset.derived); });
 
   renderSummary();
-  if (submitted) validate(); else { checkPolicyDates(); checkAuto(false); checkFees(); checkGuestNames(); }
+  if (submitted) validate(); else { checkPolicyDates(); checkAuto(false); checkFees(); checkComm(); checkGuestNames(); }
   updateRoomHeads();
 }
 
@@ -1038,6 +1038,18 @@ function checkFees() {
     else if (!submitted) f.classList.remove('is-invalid');
   })));
   return errs;
+}
+
+/* the commission amount can't be more than the booking's total markup (client total − converted price); unknown markup → not checked */
+function checkComm() {
+  const f = document.getElementById('f-commAmount'), msg = document.getElementById('commAmountMsg'), ps = state.ps, a = state.commission_amount;
+  const known = ps.finalPrice !== '' && ps.finalPrice != null && ps.convertedPrice !== '' && ps.convertedPrice != null;
+  const max = known ? Math.max(0, round2(Number(ps.finalPrice) - Number(ps.convertedPrice))) : null;
+  const over = mode !== 'edit' && max != null && a !== '' && a != null && round2(Number(a)) > max;
+  msg.textContent = over ? `Can't be more than the total markup: ${money2(ps.portalCurrency, max)}.` : '';
+  if (over) { f.classList.add('is-invalid'); f.classList.remove('is-empty'); return ['commission_amount']; }
+  if (!submitted) f.classList.remove('is-invalid');
+  return [];
 }
 
 /* policy dates: a To can't be before its From (the To picker starts at the From; a From moved past the To is flagged at once) */
@@ -1176,7 +1188,7 @@ function validate() {
   if (allGuests().filter(g => g.is_lead).length !== 1) errors.push('lead_guest');
   if (mark(document.getElementById('f-tz'), !!tzError(), state.tz.hours === '')) errors.push('time_format');
   need('f-clientHours', state.clientAuto && state.clientHours === '', 'client_policy_hours');
-  errors.push(...checkPolicyDates(), ...checkFees(), ...checkGuestNames());
+  errors.push(...checkPolicyDates(), ...checkFees(), ...checkComm(), ...checkGuestNames());
   /* at least one cancellation policy: one for all rooms, or one per room when set per room
      (supplier always; client too while its policies are typed — auto calculate makes one per supplier policy) */
   (state.onePolicy ? ['cancellation_all'] : state.rooms.map((r, i) => `rooms.${i}.cancellation`)).forEach(sp => ['supplier', 'agent'].forEach(k => {

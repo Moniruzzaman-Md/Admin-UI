@@ -241,6 +241,7 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
   - Payload: `remarks` on create only; an edit doesn't send it.
 - **Commission Remarks (Back office only):**
   - One optional field: **Amount** (numbers only, in the client currency; 0 or more, 2 decimals). No remark text.
+  - **Can't be more than the total markup** (Client total price − total converted price, as in the Price summary's Markup total). Checked as you type and on save: red field with "Can't be more than the total markup: MYR 167.04." and the booking can't be saved. While the total markup isn't known yet (prices missing), it isn't checked; equal to the markup is allowed.
   - Locked until the client currency is known, like Cancellation policies: the header shows what's missing, in order: "Select platform type first" → "Select client first" → "Select client currency first". Clicking it goes to that field.
   - Like Remarks: **written only when the booking is created**, not shown on an edit, never sent to the client or supplier.
   - Payload: `commission_amount` on create only; an edit doesn't send it.
@@ -539,3 +540,4 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-10 — Added Commission Remarks (Back office only) below Remarks: optional Remark + Amount (client currency). Create only, like Remarks: not shown on an edit, payload `commission_remarks` / `commission_amount` on create only.
 - 2026-12-10 — Commission Remarks (Back office only) has Amount only; the Remark field is removed (payload: `commission_amount` only).
 - 2026-12-10 — Commission Remarks: Amount takes the full width. The section is locked until the client currency is set, with the same header pill as Cancellation policies (Select platform type / client / client currency first).
+- 2026-12-10 — Commission amount can't be more than the total markup (client total − converted price); checked live and on save, blocks save.

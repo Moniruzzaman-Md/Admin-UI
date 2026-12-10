@@ -377,6 +377,7 @@ Fields, 4 a row on wide screens:
 
 **Commission Remarks (Back office only):** [card `#commCard`, below Remarks]
 - One optional field: Amount (money input, numbers only, client-currency prefix, min 0, full width). No remark text.
+- Max [`checkComm`, run live and in `validate`]: amount ≤ max(0, round2(ps.finalPrice − ps.convertedPrice)); unknown → not checked. Over → `#f-commAmount` .is-invalid, `#commAmountMsg` "Can't be more than the total markup: {CUR} {max}.", error key `commission_amount` (blocks save).
 - Lock [`commNeed`, `#commLock` + header `#commNeed` pill, same as policies]: !platform → 'Select platform type first'; no customer_id → 'Select client first'; no ps.portalCurrency → 'Select client currency first'. Pill click focuses that field.
 - Same rules as Remarks: create only; on edit, don't show the section; **don't send `commission_amount` in the edit payload.**
 
