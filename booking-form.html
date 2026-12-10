@@ -184,6 +184,14 @@
     <div class="card-body"><div class="field"><textarea rows="3" placeholder="Enter remarks" aria-label="Remarks (Back office only)" data-bind="remarks"></textarea></div></div>
   </div>
 
+  <!-- ============ Commission remarks ============ -->
+  <div class="card" id="commCard">
+    <div class="card-header" data-toggle><span>Commission Remarks (Back office only)</span><span class="room-sum card-sum sum-fit"></span><button type="button" class="room-errs" data-card-errs hidden></button><button type="button" class="sec-need" id="commNeed" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span></span></button><button type="button" class="arrow" aria-label="Collapse or expand this section"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M207.029 381.476L12.686 187.132c-9.373-9.373-9.373-24.569 0-33.941l22.667-22.667c9.357-9.357 24.522-9.375 33.901-.04L224 284.505l154.745-154.021c9.379-9.335 24.544-9.317 33.901.04l22.667 22.667c9.373 9.373 9.373 24.569 0 33.941L240.971 381.476c-9.373 9.372-24.569 9.372-33.942 0z"/></svg></button></div>
+    <div class="card-body"><div class="pol-lock" id="commLock"><div class="row">
+      <div class="field"><label class="lbl">Amount</label><div class="ig"><span class="pre" data-adorn="ps.portalCurrency"></span><input type="text" inputmode="decimal" placeholder="0.00" data-money data-bind="commission_amount" data-min="0"></div></div>
+    </div></div></div>
+  </div>
+
   <div class="footer">
     <button type="button" class="err-jump" id="errJump" data-action="next-error" hidden data-tooltip="Go to the next one"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></svg><span></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="bar-total" id="barTotal"><span class="l"></span><span class="v"></span></div>
@@ -213,6 +221,6 @@
 <script src="js/api-drawer.js?v=26"></script>
 <script src="js/modal.js?v=5"></script>
 <script src="js/typeahead.js?v=2"></script>
-<script src="js/booking-form.js?v=150"></script>
+<script src="js/booking-form.js?v=154"></script>
 </body>
 </html>

@@ -78,7 +78,7 @@ const blankState = () => ({
   ps: { supplier: '', supplierCurrency: '', supplierPrice: '', portalCurrency: '', conversionRate: '', reverseRate: '', convertedPrice: '', markupType: '', markupRule: '', markupAmount: '', noOfRooms: 1, finalPrice: '', issue: '',
     /* Auto calculate markup: the quoted client total, the supplier total and the room count it is worked out from */
     auto: true, autoClient: '', autoSupplier: '', autoRooms: '', markupManual: '' },   /* on by default for a new booking; No. of rooms left blank (the user must fill it) */
-  contracting_comment: '', special_request: '', remarks: '',
+  contracting_comment: '', special_request: '', remarks: '', commission_amount: '',
   onePolicy: true, cancellation_all: emptyScope(),
   tz: { mode: 'Local', sign: '+', hours: '', mins: '00' },
   /* client policies calculated from the supplier ones: same steps, times moved earlier by clientHours, fee converted + marked up */
@@ -339,6 +339,12 @@ const CARD_SUMS = {
   remarksCard: {
     req: () => [],
     parts: () => [['', String(state.remarks || '').trim().split(/\r?\n/)[0], '', 'No remarks']],
+  },
+  /* the commission amount; optional, so never "fields required" */
+  commCard: {
+    req: () => [],
+    parts: () => { const a = state.commission_amount;
+      return [['Amount', a === '' || a == null ? '' : money2(state.ps.portalCurrency, a), '', 'No commission']]; },
   },
   autoMk: {
     /* nothing to fill while the section is locked (its header already says what it waits for) */
@@ -998,6 +1004,9 @@ function refresh() {
   lock.classList.toggle('locked', !!pn); lock.inert = !!pn;
   needBtn.hidden = !pn;
   if (pn) { needBtn.dataset.needPath = pn[0]; needBtn.querySelector('span').textContent = pn[1]; }
+  const cmNeed = commNeed(), cmLock = document.getElementById('commLock'), cmBtn = document.getElementById('commNeed');
+  cmLock.classList.toggle('locked', !!cmNeed); cmLock.inert = !!cmNeed; cmBtn.hidden = !cmNeed;
+  if (cmNeed) { cmBtn.dataset.needPath = cmNeed[0]; cmBtn.querySelector('span').textContent = cmNeed[1]; }
 
   /* client policies calculated from supplier */
   document.getElementById('clientHoursWrap').hidden = !state.clientAuto;
@@ -1070,6 +1079,13 @@ function checkPolicyDates() {
 }
 
 /* the first thing the client policy still needs: [field to go to, what to say] — supplier, client currency, rate, markup amount, room prices (Percent markup) */
+/* the commission amount is in the client currency: the section waits for it */
+function commNeed() {
+  if (!state.platform) return ['platform', 'Select platform type first'];
+  if (state.customer_id == null) return ['customer_id', 'Select client first'];
+  if (!state.ps.portalCurrency) return ['customer_currency', 'Select client currency first'];
+  return null;
+}
 function policyNeed() {
   const ps = state.ps;
   if (state.supplier_id == null) return ['supplier_id', 'Select supplier first'];
@@ -1281,6 +1297,8 @@ function buildPayload() {
     special_request: s.special_request,
     /* remarks are written once, when the booking is created; an edit doesn't send them */
     ...(!edit && { remarks: s.remarks || null }),
+    /* the commission amount too: create only, optional */
+    ...(!edit && { commission_amount: num(s.commission_amount) }),
     cancellation_time_format: tzString() || null,
     client_policy_from_supplier: !!s.clientAuto, client_policy_hours_before: s.clientAuto ? num(s.clientHours) : null,
     cancellationPolicyResponse: policies,
@@ -1499,6 +1517,7 @@ function load(m) {
   if (m !== 'edit') roomUi.set(state.rooms[0], { open: true, user: false });
   /* remarks are written only when the booking is created: an edit doesn't show the section */
   document.getElementById('remarksCard').style.display = m === 'edit' ? 'none' : '';
+  document.getElementById('commCard').style.display = m === 'edit' ? 'none' : '';
   renderRooms(); renderPolicies(); refresh();
   /* load the saved comment without placing the cursor (that would focus the editor and scroll the page) */
   if (typeof ccEditor !== 'undefined') ccEditor.setContents(state.contracting_comment ? ccEditor.clipboard.convert(state.contracting_comment) : [], 'silent');

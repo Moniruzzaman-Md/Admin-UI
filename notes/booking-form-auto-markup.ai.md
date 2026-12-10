@@ -31,6 +31,7 @@
   7. Cancellation policies
   8. Price summary (read-only)
   9. Remarks (Back office only)
+  10. Commission Remarks (Back office only)
 - **Sticky save bar:**
   - Shows "{Client} total price" (the client total, or "—").
   - Buttons: Cancel and **Create booking** / **Save changes**.
@@ -79,7 +80,7 @@ check_in: '', check_out: '',      // 'YYYY-MM-DD'
 cancellation_deadline_date: '',   // derived
 status: '', star_rating: '' | 1..5,
 guest_email: '', contact_dial: '', contact_mobile: '' /* read-only: from the selected client's profile (RefData.partners email + phone) */, lead_pax_name: '' /* derived */,
-contracting_comment: '' /* HTML */, special_request: '', remarks: '',
+contracting_comment: '' /* HTML */, special_request: '', remarks: '', commission_amount: '' /* money, client currency */,
 meal: '',
 rooms: [{ room_type: '', typeAuto?: bool, price: '', priceAuto: true, autoAdded?: bool,
           cancellation: Scope, guests: [Guest /* is_lead: true */] }],
@@ -374,6 +375,11 @@ Fields, 4 a row on wide screens:
 - On edit, don't show the section at all.
 - **Don't send `remarks` in the edit payload.**
 
+**Commission Remarks (Back office only):** [card `#commCard`, below Remarks]
+- One optional field: Amount (money input, numbers only, client-currency prefix, min 0, full width). No remark text.
+- Lock [`commNeed`, `#commLock` + header `#commNeed` pill, same as policies]: !platform → 'Select platform type first'; no customer_id → 'Select client first'; no ps.portalCurrency → 'Select client currency first'. Pill click focuses that field.
+- Same rules as Remarks: create only; on edit, don't show the section; **don't send `commission_amount` in the edit payload.**
+
 **Price breakdown modal** [`explainRoom`] (shared modal, info tone, single "Got it" button):
 - **Title and table:** title "Room: N", with the line "Client Price Calculation Breakdown" under it.
   - Supplier price · Rate "USD 1 = MYR r" · Converted · Markup "+ MYR x (10.12%)" (or "(no markup)") · **Client price**.
@@ -437,6 +443,7 @@ Fields, 4 a row on wide screens:
 | Cancellation policies | All rooms · Supplier n · Client n (auto) · Free cancellation until {deadline (format)}; or Per room · Rooms set x/n · Free cancellation until … | UTC hours, offset hours, each missing policy, empty non-full fees |
 | Price summary | n rooms · Supplier · Converted · Markup (rule) · Client total | — |
 | Remarks | first line, or "No remarks" | — |
+| Commission Remarks | Amount {client currency}, or "No commission" | — |
 
 **Summary layout:**
 - An empty value shows "—" or its placeholder ("No hotel name", "No city", "No dates", "No email", "No mobile number").
@@ -475,6 +482,7 @@ Fields, 4 a row on wide screens:
   // add only
   "supplier_type": "API" | "OFFLINE", "supplier_id": 12, "platform_type": "B2B", "customer_id": 1034,
   "supplier_currency": "USD", "customer_currency": "MYR", "market_id": 5, "remarks": "…" | null,
+  "commission_amount": 125.5 | null,
   // edit only
   "unique_trans_id": "NZH100000000012345",
   // both
@@ -579,7 +587,7 @@ Fields, 4 a row on wide screens:
 - [ ] + Add room opens the new room and closes auto-opened ones; user-opened rooms stay open.
 
 **Payload and save**
-- [ ] Edit payload: no `remarks`, no source ids, `unique_trans_id` present. New payload: ids present, `remarks` present, the default essential information.
+- [ ] Edit payload: no `remarks` / `commission_amount`, no source ids, `unique_trans_id` present. New payload: ids present, `remarks` present, the default essential information.
 - [ ] Create → All Booking shows the row with "created", also when the booking date is before today. Edit → "updated".
 - [ ] Reverse rate 0.3 fills the rate as 3.333333, and `price_secret.conversionRate` / `reverseConversionRate` are those 6-dp values.
 - [ ] Collapsed Price summary and closed rooms keep Client total / Client price in view at every 10 px of form width from 300 to 1700, also with a "fields required" pill showing.

@@ -23,6 +23,7 @@ Every section is a full-width row, in fill-in order:
 7. Cancellation policies
 8. Price summary (read-only)
 9. Remarks (Back office only)
+10. Commission Remarks (Back office only)
 
 A sticky save bar at the bottom shows Client total price, Cancel and **Create booking** / **Save changes**. After a save attempt with problems it also shows "n fields need attention" ("n to fix" on phones), which jumps to each problem in turn.
 
@@ -58,6 +59,7 @@ A sticky save bar at the bottom shows Client total price, Cancel and **Create bo
 | Cancellation policies | All rooms: Supplier n · Client n (auto) · Free cancellation until … · Per room: Rooms set x/n · Free cancellation until … | each missing policy, empty fees on rows without Full price, UTC hours (UTC chosen), offset hours (client auto) |
 | Price summary | n rooms · Supplier · Converted · Markup (rule) · Client total | none (read-only) |
 | Remarks | the remark's first line, or "No remarks" | none (optional) |
+| Commission Remarks | Amount (client currency), or "No commission" | none (optional) |
 
 "Rooms set" counts rooms with at least one supplier policy (and a client one while client policies are typed). "Free cancellation until" is the booking's cancellation deadline in the chosen time format ("—" until it can be worked out).
 
@@ -237,6 +239,11 @@ Optional. An "Auto calculate" tick on the Markup amount label, **on by default f
   - An optional admin-only note, **written only when the booking is created**.
   - Not shown on an edit. It's never sent to the client or supplier.
   - Payload: `remarks` on create only; an edit doesn't send it.
+- **Commission Remarks (Back office only):**
+  - One optional field: **Amount** (numbers only, in the client currency; 0 or more, 2 decimals). No remark text.
+  - Locked until the client currency is known, like Cancellation policies: the header shows what's missing, in order: "Select platform type first" → "Select client first" → "Select client currency first". Clicking it goes to that field.
+  - Like Remarks: **written only when the booking is created**, not shown on an edit, never sent to the client or supplier.
+  - Payload: `commission_amount` on create only; an edit doesn't send it.
 
 ## 9. Validation model
 
@@ -262,6 +269,7 @@ Field by field. Fields marked *add only* are not sent on Edit. `unique_trans_id`
 | `supplier_type` *(add only)* | `API` / `OFFLINE` |
 | `supplier_id`, `platform_type`, `customer_id`, `supplier_currency`, `customer_currency`, `market_id` *(add only)* | the Booking source choices |
 | `remarks` *(add only)* | text, or null |
+| `commission_amount` *(add only)* | number (client currency), or null |
 | `unique_trans_id` *(edit only)* | the booking ID |
 | `total_price` | client total |
 | `hotel_name`, `address`, `country_name`, `city`, `hotel_phone_number`, `hcn`, `reference_no` | text |
@@ -371,7 +379,7 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - [ ] + Add room opens the new room and closes auto-opened ones; rooms the user opened stay open.
 
 **Payload and save**
-- [ ] Edit payload: no `remarks`, no source ids, `unique_trans_id` present. New payload: ids, `remarks` and the default essential information present.
+- [ ] Edit payload: no `remarks` / `commission_amount`, no source ids, `unique_trans_id` present. New payload: ids, `remarks` and the default essential information present.
 - [ ] Create → All Booking shows the row with "created", also when the booking date is before today. Edit → "updated".
 - [ ] Typing a reverse rate fills the rate rounded to 6 dp (0.3 → 3.333333), and the payload sends that value.
 - [ ] Collapsed Price summary and closed rooms keep Client total / Client price in view at every width (check every 10 px of form width from 300 to 1700, also with a "fields required" pill showing).
@@ -528,3 +536,6 @@ Run these on a new booking and on the edit sample (NZH100000000012345).
 - 2026-12-07 — City and Hotel name are searches, not dropdowns: clicking in shows nothing; suggestions start at 2 typed letters (the real lists are too long to show).
 - 2026-12-07 — Remarks (Back office only) is no longer shown on an edit (was read-only); the prototype's With remark / No remark switch is gone.
 - 2026-12-08 — Only Confirmed and Reconfirmed manual bookings can be edited. A manual booking is created as one of those two, and can only move on to cancellation (Cancellation in progress / Requested for cancel / Force cancel → Cancelled), which locks it. Online (API) bookings are never editable. Other bookings show no Edit button, and opening the form for one sends you back to All Booking with a "can't be edited" message.
+- 2026-12-10 — Added Commission Remarks (Back office only) below Remarks: optional Remark + Amount (client currency). Create only, like Remarks: not shown on an edit, payload `commission_remarks` / `commission_amount` on create only.
+- 2026-12-10 — Commission Remarks (Back office only) has Amount only; the Remark field is removed (payload: `commission_amount` only).
+- 2026-12-10 — Commission Remarks: Amount takes the full width. The section is locked until the client currency is set, with the same header pill as Cancellation policies (Select platform type / client / client currency first).
