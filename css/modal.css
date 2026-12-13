@@ -47,6 +47,22 @@
 .modal-foot .btn { min-width: 96px; justify-content: center; }
 .modal-foot [hidden] { display: none; }
 
+/* copy button after a value (2026-12-12): the value, then a small grey icon; a tick in green for a moment once copied.
+   A value with several lines (e.g. phone numbers) gets one line, and one button, per value */
+.modal-cline { display: flex; align-items: flex-start; gap: 6px; }
+.modal-cline + .modal-cline { margin-top: 2px; }
+.modal-cval { min-width: 0; overflow-wrap: anywhere; }
+.modal-copy { flex: none; display: grid; place-items: center; width: 22px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--text-3); cursor: pointer; }
+.modal-copy:hover { background: #e9ebf3; color: var(--brand-accent); }
+.modal-copy:focus-visible { outline: 2px solid var(--brand-accent); outline-offset: 1px; }
+.modal-copy.done { color: var(--green); }
+.modal-na { font-weight: 400; color: var(--text-3); }   /* empty value */
+/* the copied value blinks once, 1s (user, 2026-12-12) — the same blink as the tables' copy (css/table.css .tbl-copied) */
+.modal-cval.is-copied { border-radius: 3px; animation: modal-blink 1s ease-in-out; }
+@keyframes modal-blink { 0%, 100% { background: transparent; } 50% { background: #fde68a; color: #000; } }
+@keyframes modal-hold { 0% { background: #fde68a; color: #000; } }
+@media (prefers-reduced-motion: reduce) { .modal-cval.is-copied { animation: modal-hold 1s steps(1, end); } }   /* steady highlight */
+
 .modal-details .hf-code { padding: 1px 7px; border-radius: 5px; background: #ececfa; color: #10108a; font-size: 12px; font-weight: 700; letter-spacing: .4px; }
 
 /* phones: label above value, so long labels ("All room client price sum") don't squeeze the amounts */

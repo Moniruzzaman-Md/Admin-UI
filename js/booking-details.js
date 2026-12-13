@@ -1,4 +1,4 @@
-/* Hotel Booking Details (booking-details.html) — prototype of live's app-hotel-details, in the LIVE page's own format,
+﻿/* Hotel Booking Details (booking-details.html) — prototype of live's app-hotel-details, in the LIVE page's own format,
    colours and font (user, 2026-12-10): the markup below repeats live's elements and classes; css/booking-details.css
    holds live's styles. Opened from All Booking: Booking ID = new tab, eye = same tab; ?id=<booking ID>&returnUrl=<list>.
    Header buttons follow the RAW status (CANCELLATION IN PROGRESS gets Show Quotation although its Booking Status shows
@@ -13,13 +13,14 @@
 
   /* ---------- live's formats ---------- */
   const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const parts = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); return m && { y: m[1], mo: MONTHS[+m[2] - 1], d: m[3], h: m[4] ?? '00', mi: m[5] ?? '00' }; };
+  // a Date (saved demo data comes back with Date objects, e.g. a remark's time) is read in local time
+  const parts = v => { if (v instanceof Date) v = isNaN(v) ? '' : new Date(v - v.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/); return m && { y: m[1], mo: MONTHS[+m[2] - 1], d: m[3], h: m[4] ?? '00', mi: m[5] ?? '00' }; };
   const t12 = p => `${String(+p.h % 12 || 12).padStart(2, '0')}:${p.mi} ${+p.h < 12 ? 'AM' : 'PM'}`;
   const dMY = v => { const p = parts(v); return p ? `${p.d} ${p.mo}, ${p.y}` : ''; };                 // 07 Dec, 2026
   const time = v => { const p = parts(v); return p ? t12(p) : ''; };                                  // 12:00 AM
-  const polDate = v => { const p = parts(v); return p ? `${p.mo} ${p.d}, ${p.y}, ${p.h}:${p.mi}` : ''; };   // Dec 29, 2026, 23:59
-  const remDate = v => { const p = parts(v); return p ? `${p.d}-${p.mo}-${p.y} ${t12(p)}` : ''; };          // 07-Dec-2026 07:40 PM
-  const osDate = v => { const p = parts(v); return p ? `${p.d} ${p.mo}, ${p.y} · ${t12(p)}` : ''; };      // 08 Dec, 2026 · 01:59 PM
+  const time24 = v => { const p = parts(v); return p ? `${p.h}:${p.mi}` : ''; };                     // 23:59 (Cancellation Policies, Deadline; user 2026-12-12)
+  const osDate = v => { const p = parts(v); return p ? `${p.d} ${p.mo}, ${p.y} ${p.h}:${p.mi}` : ''; };   // 08 Dec, 2026 13:59 (no dot, 24-hour; user, 2026-12-12)
   const num2 = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const raw = v => String(Number(v));                                   // live prints these numbers as they come (300, 0.3, 120)
   const osMoney = (cur, v) => `<span class="os-cur">${esc(cur)}</span>${num2(v)}`;
@@ -46,12 +47,13 @@
     Bookings.list.forEach(x => {
       const flatN = x.state.ps?.markupType === 'Fixed' && (Number(x.state.ps.noOfRooms) || 1) > 1;   // flat markup on several rooms gets its own entry
       // a visa booking gets its own entry in every status (e.g. a failed visa booking: its part-payment is refunded)
-      const key = [x.state.status, Bookings.isManual(x), Bookings.isVisa(x), flatN].join('|');
+      // every sample is its own kind since the 2026-12-12 trim (status × payment × manual/online): all are listed
+      const key = [x.state.status, x.payment, Bookings.isManual(x), Bookings.isVisa(x), flatN, !!x.state.ps?.auto].join('|');   // auto markup gets its own entry too
       if (!seen.has(key) || (b && x.txn === b.txn)) seen.set(key, x);
     });
     const opts = [...seen.values()].sort((p, q) => order.indexOf(p.state.status) - order.indexOf(q.state.status) || Bookings.isManual(q) - Bookings.isManual(p)).map(x => {
       const s = x.state, shown = s.status === 'CANCELLATION IN PROGRESS' ? ` (shown as ${Bookings.statusOf(s)[0]})` : '';
-      const tags = [Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : '', s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : ''].filter(Boolean).join(', ');
+      const tags = [Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : String(x.payment || '').toLowerCase(), s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : '', s.ps?.auto ? 'auto markup' : '', x.policyNote ? `policy: ${x.policyNote}` : ''].filter(Boolean).join(', ');
       return `<option value="${esc(x.txn)}"${b && x.txn === b.txn ? ' selected' : ''}>${esc(RAW[s.status] || s.status)}${shown} · ${tags}</option>`;
     });
     const sel = $('#protoSample');
@@ -108,61 +110,101 @@
   /* shared by the redesigned cards: fading value, contact value(s) with copy / copy menu, icon contact row */
   const fit = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow cursor-pointer" data-tooltip="${esc(v)}">${esc(v)}</span>` : NA;
   const list = v => String(v || '').split(/\s*[,;]\s*/).filter(Boolean);
-  const copyMenu = (one, many, vals) => `<span class="hd2-cwrap"><span class="icon-copy hd2-cbtn" role="button" tabindex="0" data-cmenu aria-haspopup="menu" aria-expanded="false" data-tooltip="Copy ${many}" aria-label="Copy ${many} (${vals.length})"><img src="assets/icon/copy.svg" alt=""${GREY}><span class="hd2-ccount" aria-hidden="true">${vals.length}</span></span><span class="hd2-cmenu" role="menu" hidden>${
-    vals.map((v, k) => `<button type="button" role="menuitem" class="hd2-citem" data-copy="${esc(v)}" data-part="${k}"><span class="hd2-cval">${esc(v)}</span><img src="assets/icon/copy.svg" alt="" aria-hidden="true"${GREY}></button>`).join('')
-    }<button type="button" role="menuitem" class="hd2-citem hd2-call" data-part="all" data-copy="${esc(vals.join(', '))}" data-copied="All ${vals.length} ${many} copied">Copy all ${vals.length}</button></span></span>`;
-  const contact = (one, many, raw) => { const vals = list(raw); return !vals.length ? NA
-    : `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${vals.map(esc).join('&#10;')}">${vals.map(v => `<span class="hd2-part">${esc(v)}</span>`).join(', ')}</span>${vals.length === 1 ? COPY(one, vals[0], true) : copyMenu(one, many, vals)}`; };
+  // (user, 2026-12-12) no hover on the values: one value = its copy icon; several = an info button opening the card's popup
+  // (infoAttr: data-hotel-info / data-guest-contact), which lists every value with its own copy (replaced the copy menu)
+  const contact = (one, many, raw, infoAttr) => { const vals = list(raw); return !vals.length ? NA
+    : `<span class="hd2-fill blur-overflow">${vals.map(v => `<span class="hd2-part">${esc(v)}</span>`).join(', ')}</span>${vals.length === 1 ? COPY(one, vals[0], true)
+      : `<button type="button" class="hd-info hd2-cinfo" ${infoAttr} aria-label="Show all ${vals.length} ${many}" data-tooltip="All ${many}">${fa('info-circle')}</button>`}`; };
   const crow = (ico, label, value) => `<div class="hd2-crow hd2-contact"><i class="fas fa-${ico} hd2-cico" aria-hidden="true" data-tooltip="${label}"></i><span class="visually-hidden">${label}: </span><div class="sp-v">${value}</div></div>`;
   const hd2Card = (() => {
     const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
     const stars = Number(s.star_rating) > 0 ? `<span class="hd2-stars" role="img" aria-label="${Number(s.star_rating)}-star">${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Number(s.star_rating))}</span>` : '';
-    const hcn = s.hcn ? `${fit(s.hcn, 'hd2-fill')}${COPY('HCN', s.hcn, true)}` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
+    // no hover tooltips in this card (user, 2026-12-12): the full values are in the info popup after the hotel name
+    const plain = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow">${esc(v)}</span>` : NA;
+    const hcn = s.hcn ? `${plain(s.hcn, 'hd2-fill')}${COPY('HCN', s.hcn, true)}` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
     /* Telephone + Email (user, 2026-12-11): none to a couple of values in one field each, shown on one line separated by
-       ", " (fades when too long; hover lists them all). Copy: one value = the copy icon copies it; several = the icon
-       carries the count and opens a small menu: copy any one value (shown in full) or all of them; it stays open after a copy. */
-    const deadline = parts(dl) ? `${esc(dMY(dl))} <span class="hd2-dot">·</span> ${esc(time(dl))}` : '-';
+       ", " (fades when too long). Copy: one value = the copy icon copies it; several = an info button opening the Hotel
+       Details popup, where each value has its copy (user, 2026-12-12; was a copy menu). */
+    const deadline = parts(dl) ? `${esc(dMY(dl))} ${esc(time24(dl))}` : '-';
     // "Compact identity" (user, 2026-12-11): city + country fold into the address line ("address · city, country"; hover
     // names each part); Telephone and Email are icon rows, each one line with its copy
     const place = [s.city, s.country_name].map(v => String(v ?? '').trim()).filter(Boolean).join(', ');
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
-    const whereTip = [['Address', s.address], ['City', s.city], ['Country', s.country_name]].map(([k, v]) => `${k}: ${esc(String(v ?? '').trim() || NA_TEXT)}`).join('&#10;');
-    const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${fit(s.hotel_name, 'hd2-fill')}</div>${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${whereTip}">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
-      <div class="sp-flow hd2-band">${kv('HCN', hcn, ' sp-cell hd2-hcn')}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div>
-      <div class="hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email))}</div>`;
+    const info = `<button type="button" class="hd-info" data-hotel-info aria-label="Show the hotel's full details" data-tooltip="Hotel details">${fa('info-circle')}</button>`;
+    const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${plain(s.hotel_name, 'hd2-fill')}</div>${info}${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
+      <div class="sp-flow hd2-band">${kv('HCN', hcn, ' sp-cell hd2-hcn')}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div>`;
     return `<section class="sp-card hd2-card" id="hotelCardNew"><div class="sp-h" data-toggle><h2>Hotel Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b hd2-b">${body}</div></section>`;
   })();
 
   /* ---------- Summary (redesign, filled bit by bit as the user moves items here) ----------
      Booking ID (was in the Hotel Details title) · Booking Status (was the last Hotel Details row; same label + colour) */
   const sumItem = (label, value, k) => `<div class="hd-sum-item hd-sum-${k}"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${value}</span></div>`;
-  // order (user, 2026-12-11): Booking ID · Client price · Client · Stay · Booking Status
+  // order: Booking ID · Client · Stay · Booking Status. Client price removed from the summary (user, 2026-12-12: redundant;
+  // it stays in Supplier and Price, whose info button opens the breakdown popup with the payment rows)
   const summary = sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
-    + priceItem()
     + clientItem()
     + stayItem()
     + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status');
-  // Client price (user, 2026-12-10), as the All Booking list's amounts: small grey currency + amount, then the payment icon
-  // only (the list's: paid green ✓, partial amber ◐, unpaid red ✕; a Refunded booking counts as Fully Paid). Hover = the
-  // list's Sell Price + Payment tooltips: Cost / Markup / Sell price / Payment / Paid ‹x› of ‹total› / Refunded.
   function amt(cur, v) { return v === '' || v == null ? '—' : `${cur} ${num2(v)}`; }
-  // refund icon (user, 2026-12-11): only beside the summary's client price, when the booking has a refund;
-  // same icon and colour as the All Booking list's refund line
-  function priceItem() {
+  // payment + refund icons after Supplier and Price's Client Price (user, 2026-12-12; were beside the Summary's client
+  // price): the All Booking list's icons: paid green ✓, partial amber ◐, unpaid red ✕ (Refunded counts as Fully Paid),
+  // then the refund icon when the booking has a refund
+  function payIcons() {
     const PAY = { 'Fully Paid': ['check-circle', 'paid'], 'Partially Paid': ['adjust', 'partial'], Unpaid: ['times-circle', 'unpaid'] };
     const paidAs = b.payment === 'Refunded' ? 'Fully Paid' : PAY[b.payment] ? b.payment : 'Unpaid';
-    const [ico, cls] = PAY[paidAs], cur = ps.portalCurrency, refund = Bookings.refundOf(b);
-    // conversion first (user, 2026-12-10), as the list's Cost tooltip: supplier cost, rate and converted cost when the
-    // supplier currency differs; same currency = just the cost
-    const conv = ps.supplierCurrency && ps.supplierCurrency !== cur
-      ? [`Supplier cost: ${amt(ps.supplierCurrency, ps.supplierPrice)}`, `Rate: 1 ${ps.supplierCurrency} = ${ps.conversionRate === '' ? '—' : +ps.conversionRate} ${cur}`, `Converted: ${amt(cur, ps.convertedPrice)}`]
-      : [`Cost: ${amt(cur, ps.convertedPrice)}`];
-    const tip = [...conv,
-      `Markup: ${ps.markupType === 'Percent' && ps.markupRule !== '' ? `${+ps.markupRule}% = ` : ''}${amt(cur, ps.markupAmount)}`,
-      `Sell price: ${amt(cur, ps.finalPrice)}`, `Payment: ${paidAs}`, `Paid: ${amt(cur, Bookings.paidOf(b))} of ${amt(cur, ps.finalPrice)}`,
-      refund != null ? `Refunded: ${amt(cur, refund)}` : ''].filter(Boolean).map(esc).join('&#10;');
-    const v = ps.finalPrice === '' || ps.finalPrice == null ? '—' : `<span class="hd-sum-cur">${esc(cur)}</span>${num2(ps.finalPrice)}`;
-    return `<div class="hd-sum-item hd-sum-price" data-tooltip="${tip}"><span class="hd-sum-label">Client price</span><span class="hd-sum-value">${v}<i class="fas fa-${ico} hd-pay-ico ${cls}" role="img" aria-label="${paidAs}"></i>${refund != null ? '<i class="fas fa-undo hd-pay-ico refunded" role="img" aria-label="Refunded"></i>' : ''}</span></div>`;
+    const [ico, cls] = PAY[paidAs];
+    return `<i class="fas fa-${ico} hd-pay-ico ${cls}" role="img" aria-label="${paidAs}" data-tooltip="${paidAs}"></i>`
+      + (Bookings.refundOf(b) != null ? '<i class="fas fa-undo hd-pay-ico refunded" role="img" aria-label="Refunded" data-tooltip="Refunded"></i>' : '');
+  }
+  // Hotel Details info popup (user, 2026-12-12): what the card's hover tooltips showed, in full — hotel name, address,
+  // city, country, HCN, every telephone number and email
+  function hotelInfo() {
+    // ", true" = copy button (user, 2026-12-12): hotel name, address, HCN, each telephone number and email.
+    // The modal shows "Not Available" for an empty value, without a copy button.
+    const t = v => esc(String(v ?? '').trim());
+    const details = [['Hotel name', t(s.hotel_name), true],
+      ['Star rating', Number(s.star_rating) > 0 ? `${Number(s.star_rating)} star` : ''],
+      ['Address', t(s.address), true], ['City', t(s.city)], ['Country', t(s.country_name)],
+      null,
+      ['HCN', s.hcn ? t(s.hcn) : '<span class="muted">Not Added Yet</span>', !!s.hcn],   // staff add it later
+      ['Telephone', list(s.hotel_phone_number), true], ['Email', list(s.hotel_email), true]];
+    Modal.open({ tone: 'info', title: 'Hotel Details', details, width: 560, confirm: 'Got it', cancel: null });
+  }
+  // Client price breakdown (user, 2026-12-12): the booking form's "Client Total Price Calculation Breakdown" popup (shared
+  // modal), same rows: supplier price, rate, converted, markup, client total price; then the payment rows the hover
+  // tooltip had (payment, paid of total, refunded)
+  function priceBreakdown() {
+    const PAYS = ['Fully Paid', 'Partially Paid', 'Unpaid'];
+    const paidAs = b.payment === 'Refunded' ? 'Fully Paid' : PAYS.includes(b.payment) ? b.payment : 'Unpaid';
+    const sc = ps.supplierCurrency, cc = ps.portalCurrency, refund = Bookings.refundOf(b);
+    const n = Number(ps.noOfRooms) || rooms.length || 1, mt = ps.markupType;
+    const same = !sc || sc === cc;
+    const how = mt === 'Percent' && ps.markupRule !== '' ? `${+ps.markupRule}%` : mt === 'Fixed' ? `${raw(ps.markupRule)} × ${n}` : '';
+    const details = [[n === 1 ? 'Supplier price' : `Supplier price (${n} rooms)`, esc(amt(sc || cc, ps.supplierPrice))],
+      ['Rate', same ? 'Same currency' : `${esc(sc)} 1 = ${esc(cc)} ${ps.conversionRate === '' ? '—' : +ps.conversionRate}`],
+      ...(same ? [] : [['Reverse rate', `${esc(cc)} 1 = ${esc(sc)} ${ps.reverseRate === '' || ps.reverseRate == null ? '—' : +ps.reverseRate}`]]),
+      ['Converted', esc(amt(cc, ps.convertedPrice))],
+      ['Markup', Number(ps.markupAmount) ? `+ ${esc(amt(cc, ps.markupAmount))}${how ? ` <span class="muted">(${esc(how)})</span>` : ''}` : `${esc(amt(cc, 0))} <span class="muted">(no markup)</span>`],
+      ['Client total price', `<b>${esc(amt(cc, ps.finalPrice))}</b>`],
+      null,
+      ['Payment', esc(paidAs)],
+      // Paid only for a Partially Paid booking (user, 2026-12-12: not for Fully Paid or Unpaid, where it says nothing new)
+      ...(paidAs === 'Partially Paid' ? [['Paid', `${esc(amt(cc, Bookings.paidOf(b)))} of ${esc(amt(cc, ps.finalPrice))}`]] : [])];
+    // Due (user, 2026-12-12): what is still to pay, for a Partially Paid or Unpaid booking
+    // not for a Cancelled booking (user, 2026-12-12): nothing is due on it
+    if (paidAs !== 'Fully Paid' && st !== 'CANCELLED' && ps.finalPrice !== '' && ps.finalPrice != null) details.push(['Due', `<b>${esc(amt(cc, Math.round((Number(ps.finalPrice) - Number(Bookings.paidOf(b) || 0)) * 100) / 100))}</b>`]);
+    if (refund != null) details.push(['Refunded', esc(amt(cc, refund))]);
+    // auto calculated markup (user, 2026-12-12): how the rule came from the quoted prices, worded as the booking form's popup
+    // (cost = quoted supplier total × rate; difference = quoted client price − cost; Percent: ÷ cost, Fixed: ÷ rooms)
+    const S = Number(ps.autoSupplier), C = Number(ps.autoClient), N = Number(ps.autoRooms);
+    let auto = '';
+    if (ps.auto && S > 0 && ps.autoClient !== '' && ps.autoClient != null) {
+      const cost = Math.round(S * (same ? 1 : Number(ps.conversionRate)) * 100) / 100, diff = Math.round((C - cost) * 100) / 100;
+      auto = mt === 'Percent' ? `Auto calculated: ${num2(diff)} ÷ ${num2(cost)} = ${+Number(ps.markupRule).toFixed(2)}%.`
+        : N >= 1 ? `Auto calculated: ${num2(diff)} ÷ ${N} rooms = ${num2(ps.markupRule)} per room.` : '';
+    }
+    const note = [auto, mt === 'Fixed' ? 'Flat markup is applied per room.' : ''].filter(Boolean).join(' ');   // flat note was Supplier and Price's fine print
+    Modal.open({ tone: 'info', title: 'Client Price', message: 'Client Total Price Calculation Breakdown', details, note, noteIcon: 'info', confirm: 'Got it', cancel: null });
   }
   // Stay (user, 2026-12-10): check-in → check-out (were the Check-in / Check-out Date rows of Hotel Details) with the night
   // count on the arrow; the grey label line carries rooms + guests, so the item stays two lines like the others.
@@ -178,16 +220,37 @@
     // the night pill sits at the end of this upper line (user, 2026-12-10); the dates line keeps a plain →
     // no "Stay ›" prefix (user, 2026-12-10: keep it compact); nothing to count = "Stay" so the line is never empty
     const label = `${counts || 'Stay'}${nights > 0 ? `<span class="hd-sum-nights">${pl(nights, 'night')}</span>` : ''}`;
-    const tip = rooms.map((r, i) => `Room ${i + 1}: ${count(r.guests || [])}${(r.guests || []).filter(g => g.type === 'Child' && g.child_age !== '').map(g => ` (child ${esc(g.child_age)})`).join('')}`).join('&#10;');
     const arrow = '<span class="hd-sum-arrow" aria-label="to">→</span>';
-    return `<div class="hd-sum-item hd-sum-stay"${tip ? ` data-tooltip="${tip}"` : ''}><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${esc(dMY(s.check_in)) || NA} ${arrow} ${esc(dMY(s.check_out)) || NA}</span></div>`;
+    // the guests-per-room hover moved to a popup behind an info button after the dates (user, 2026-12-12)
+    const info = !rooms.length ? '' : `<button type="button" class="hd-info" data-stay-info aria-label="Show the stay details" data-tooltip="Stay details">${fa('info-circle')}</button>`;
+    return `<div class="hd-sum-item hd-sum-stay"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${esc(dMY(s.check_in)) || NA} ${arrow} ${esc(dMY(s.check_out)) || NA}${info}</span></div>`;
+  }
+  // Stay popup (user, 2026-12-12; was the Stay hover): each room's guests (child ages)
+  function stayInfo() {
+    const pl = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+    const count = gs => { const ch = gs.filter(g => g.type === 'Child'); return [pl(gs.length - ch.length, 'adult'), ch.length ? pl(ch.length, 'child').replace('childs', 'children') : ''].filter(Boolean).join(', ')
+      + (ages => ages.length ? ` <span class="muted">(child age${ages.length > 1 ? 's' : ''} ${ages.map(g => esc(g.child_age)).join(', ')})</span>` : '')(ch.filter(g => g.child_age !== '' && g.child_age != null)); };
+    // the hover's content only: the dates and nights are already on the Stay box
+    const details = rooms.map((r, i) => [`Room ${i + 1}`, (r.guests || []).length ? count(r.guests) : '']);
+    Modal.open({ tone: 'info', title: 'Stay', details, confirm: 'Got it', cancel: null });
   }
   // Client, as the All Booking list's Client column (user, 2026-12-10): grey "‹platform› › ‹client code›" (copy) over the
-  // client name; hover = Platform / Client Code / Client Name
+  // client name; the Platform / Client Code / Client Name hover moved to a popup behind an info button after the name (user, 2026-12-12)
   function clientItem() {
     const cl = RefData.partners.find(p => p.id === s.customer_id);
-    const tip = `Platform: ${esc(s.platform) || '—'}&#10;Client Code: ${esc(cl?.code) || '—'}&#10;Client Name: ${esc(cl?.name) || '—'}`;
-    return `<div class="hd-sum-item hd-sum-client" data-tooltip="${tip}"><span class="hd-sum-label">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</span><span class="hd-sum-value"><span class="hd-sum-name blur-overflow">${cl ? esc(cl.name) : '—'}</span></span></div>`;
+    const info = `<button type="button" class="hd-info" data-client-info aria-label="Show the client details" data-tooltip="Client details">${fa('info-circle')}</button>`;
+    return `<div class="hd-sum-item hd-sum-client"><span class="hd-sum-label">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</span><span class="hd-sum-value"><span class="hd-sum-name blur-overflow">${cl ? esc(cl.name) : '—'}</span>${info}</span></div>`;
+  }
+  // Guest and Room Details contact popup (user, 2026-12-12; was the copy menu): every email and contact number, each with its copy
+  const guestPhone = s.contact_mobile ? `${s.contact_dial || ''} ${s.contact_mobile}`.trim() : '';
+  function guestContact() {
+    Modal.open({ tone: 'info', title: 'Contact', details: [['Email', list(s.guest_email), true], ['Contact no', list(guestPhone), true]], confirm: 'Got it', cancel: null });
+  }
+  function clientInfo() {
+    const cl = RefData.partners.find(p => p.id === s.customer_id);
+    const t = v => esc(String(v ?? '').trim());
+    const details = [['Platform', t(s.platform)], ['Client code', t(cl?.code), !!cl?.code], ['Client name', t(cl?.name), !!cl?.name]];
+    Modal.open({ tone: 'info', title: 'Client', details, confirm: 'Got it', cancel: null });
   }
 
   /* ---------- Guest and Room Details (replaced the old Guest Details and Room Details cards; user 2026-12-11) ----------
@@ -203,9 +266,8 @@
     };
     const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><div class="gr-rinfo"><div class="gr-rtype">${fit(r.room_type, 'hd2-fill')}</div><span class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span>${fit(r.meal || s.meal, 'gr-mealv')}</span></div><span class="gr-price" data-tooltip="Room price">${PC} ${num2(r._cust)}</span></div>`
       + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul></div>`;
-    const phone = s.contact_mobile ? `${s.contact_dial || ''} ${s.contact_mobile}`.trim() : '';
     const body = `<div class="gr-rooms">${rooms.length ? rooms.map(room).join('') : NA}</div>
-      <div class="hd2-contacts">${crow('envelope', 'Email', contact('email', 'emails', s.guest_email))}${crow('phone-alt', 'Contact No', contact('contact number', 'contact numbers', phone))}</div>`;
+      <div class="gr-room gr-contact"><div class="gr-rh"><span class="gr-rno">Contact</span></div><div class="gr-cbody">${crow('phone-alt', 'Contact No', contact('contact number', 'contact numbers', guestPhone, 'data-guest-contact'))}${crow('envelope', 'Email', contact('email', 'emails', s.guest_email, 'data-guest-contact'))}</div></div>`;
     return `<section class="sp-card gr-card" id="grCard"><div class="sp-h" data-toggle><h2>Guest and Room Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
   })();
 
@@ -218,57 +280,101 @@
     const rate = same ? 1 : Number(ps.conversionRate), rev = same ? 1 : Number(ps.reverseRate), SC = esc(ps.supplierCurrency), PC = esc(ps.portalCurrency);
     const cell = (k, v, extra = '') => `<div class="sp-cell${extra}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
     const mk = ps.markupRule === '' || ps.markupRule == null ? '-' : flat ? `${raw(ps.markupRule)} (F)${n > 1 ? ` × ${n}` : ''}` : `${raw(ps.markupRule)} %`;
-    const note = same ? 'Same currency' : `1 ${PC} = ${raw(rev)} ${SC}<br>1 ${SC} ÷ ${raw(rev)} = ${raw(rate)} ${PC}`;
-    // top row (user, 2026-12-11): supplier reference top left, rate fine print top right
     const ref = s.reference_no ? `<span class="blur-overflow cursor-pointer" data-tooltip="${esc(s.reference_no)}">${esc(s.reference_no)}</span>${COPY('supplier reference', s.reference_no, true)}` : NA;
-    return `<div class="sp-top"><div class="sp-ref"><div class="sp-k">Supplier Reference</div><div class="sp-v">${ref}</div></div><div class="sp-rate">${note}</div></div>
-      <div class="sp-flow sp-flow-5">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Price', `${SC} ${raw(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell('Agent Price', `${PC} ${raw(ps.finalPrice)}`, ' sp-final')}</div>
-      <div class="sp-calc"><span>(${SC} ${raw(ps.supplierPrice)} ÷ ${raw(rev)}) = ${PC} ${raw(ps.convertedPrice)} + ${PC} ${raw(ps.markupAmount)}${flat && n > 1 ? ` (${raw(ps.markupRule)} × ${n} rooms)` : ''} = <b>${PC} ${raw(ps.finalPrice)}</b></span>${flat ? '<span class="sp-flat-note">* Flat Markup Is Applied Per Room</span>' : ''}</div>`;
+    // fine print (rate lines, calculation line, flat-markup note) moved into the Client Price breakdown popup, opened from
+    // the info button after "Client Price" (user, 2026-12-12)
+    const info = ps.finalPrice === '' || ps.finalPrice == null ? '' : `<button type="button" class="hd-info" data-price-calc aria-label="Show how the client price is calculated" data-tooltip="Calculation breakdown">${fa('info-circle')}</button>`;
+    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}<i class="sp-break" aria-hidden="true"></i>${cell('Supplier Price', `${SC} ${raw(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${PC} ${raw(ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
   })();
   const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
 
   /* Agent Rate & Financial Details: removed (user, 2026-12-11); its data now lives in Supplier and Price */
 
-  /* ---------- Contracting Comment & Special Requests (comment cut at 300 characters, Show More / Show Less) ---------- */
+  /* ---------- Contracting Comment & Special Requests, redesigned (user, 2026-12-12) ----------
+     Same two values as the live card. The comment is the booking form's rich text (bold, italic, underline, lists) and
+     keeps its formatting; a long one is cut by height (not by characters, which lost the formatting) with Show More /
+     Show Less. Special Requests is plain text, its line breaks kept. Both always show, an empty one as Not Available */
   const tmp = document.createElement('div'); tmp.innerHTML = s.contracting_comment || '';
-  tmp.querySelectorAll('script, style, iframe, object').forEach(x => x.remove());
-  const cText = tmp.textContent.trim(), cLong = cText.length > 300;
-  const commentBody = `<div class="row"><div class="col-12"><div class="info-row"><span class="agent-label">Contracting Comment:</span><div><span class="agent-value" id="hdComment">${!cText ? NA : cLong ? esc(cText.slice(0, 300)) + '…' : tmp.innerHTML}</span>${cLong ? '<span class="toggle-btn" role="button" tabindex="0" data-more>Show More</span>' : ''}</div></div>
-    ${String(s.special_request || '').trim() ? `<p class="info-row"><span class="agent-label">Special Requests:</span><span class="agent-value"> ${esc(s.special_request)} </span></p>` : ''}</div></div>`;
+  tmp.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach(x => x.remove());
+  tmp.querySelectorAll('*').forEach(x => [...x.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) x.removeAttribute(a.name); }));
+  const cText = tmp.textContent.trim(), sText = String(s.special_request || '').trim();
+  const ccCard = `<section class="sp-card cc-card" id="ccCard"><div class="sp-h" data-toggle><h2>Contracting Comment &amp; Special Requests</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">
+    <div class="cc-item"><div class="sp-k">Contracting Comment</div>${cText
+      ? `<div class="cc-text cc-rich" id="hdComment">${tmp.innerHTML}</div><button type="button" class="cc-more" data-more aria-controls="hdComment" aria-expanded="false" hidden>Show More</button>`
+      : `<div class="cc-text">${NA}</div>`}</div>
+    <div class="cc-item"><div class="sp-k">Special Requests</div><div class="cc-text cc-plain">${sText ? esc(sText) : NA}</div></div>
+  </div></section>`;
 
-  /* ---------- Cancellation Policies: Agent (client currency), Supplier (supplier currency); all rooms or per room ---------- */
-  const policyBody = (() => {
-    const rowsOf = (list, cur) => {
-      const L = list || [];
-      return L.map((p, i) => {
-        const when = !p.fromDate && !p.toDate ? '-' : !p.fromDate ? `Until ${polDate(p.toDate)}` : !p.toDate ? `${polDate(p.fromDate)} Onwards`
-          : i === 0 ? `Until ${polDate(p.toDate)}` : i === L.length - 1 ? `${polDate(p.fromDate)} Onwards` : `${polDate(p.fromDate)} - ${polDate(p.toDate)}`;
-        return `<tr><td> ${esc(when)} </td><td>${esc(cur)} ${raw(p.cancellationPrice)}</td></tr>`;
-      }).join('');
-    };
-    const block = (who, cur, key) => {
-      const sets = s.onePolicy !== false ? [['For All Room', s.cancellation_all || {}]] : rooms.map((r, i) => [`Room ${i + 1}`, r.cancellation || {}]);
-      return `<div><span class="table-title">Cancellation policies for (${who})</span><div class="bg-white rounded-2 p-2">${sets.map(([label, pol], i) => `<div class="card-body-custom${i < sets.length - 1 ? ' mb-4' : ''}"><h6 class="table-info">${label}</h6>${pol.essentialInformation ? `<div class="table-info mb-1"> ${esc(pol.essentialInformation)} </div>` : ''}
-        <div class="table-responsive"><table class="custom-table custom-table-bordered"><thead><tr class="custom-table-head"><th> Date and Time (Local) </th><th>Cancellation Fee</th></tr></thead><tbody class="custom-table-body">${rowsOf(pol[key], cur) || '<tr><td colspan="2">N/A</td></tr>'}</tbody></table></div></div>`).join('')}</div></div>`;
-    };
-    return `<div class="row"><div class="col-12">${block('Agent', ps.portalCurrency, 'agent')}<hr style="color: gray;">${block('Supplier', ps.supplierCurrency, 'supplier')}</div></div>`;
+  /* old Cancellation Policies card (live look): removed (user, 2026-12-12); the redesigned card above replaces it */
+
+  /* ---------- Cancellation Policies, redesigned (new card above Contracting Comment; user 2026-12-12) ----------
+     Same data as the live card, kept as it comes: per scope (all rooms, or each room) the client policies and the
+     supplier policies in two separate tables, one row per policy (user, 2026-12-12: never merge them into one timeline
+     — client and supplier policies are separate lists and stay so). Fee 0 = Free. Essential information under the scope's title. */
+  const cpCard = (() => {
+    const when = v => `<span class="cp-when">${esc(dMY(v))} ${esc(time24(v))}</span>`;   // a range wraps between its dates, never inside one
+    const fee = (p, cur) => Number(p.cancellationPrice) > 0 ? `<span class="hd-sum-cur">${esc(cur)}</span>${num2(p.cancellationPrice)}` : '<span class="cp-free">Free</span>';
+    const tz = s.tz?.mode === 'UTC' && s.tz.hours !== '' ? `UTC ${s.tz.sign}${s.tz.hours}:${s.tz.mins || '00'}` : 'Local';
+    // the period, worded as the live card words it: first = Until ‹to›, last = From ‹from›, others ‹from› – ‹to›
+    const period = (p, i, n) => !p.fromDate && !p.toDate ? '-' : !p.fromDate ? `Until ${when(p.toDate)}` : !p.toDate ? `From ${when(p.fromDate)}`
+      : i === 0 ? `Until ${when(p.toDate)}` : i === n - 1 ? `From ${when(p.fromDate)}` : `${when(p.fromDate)} <span class="hd2-dot">–</span> ${when(p.toDate)}`;
+    const table = (who, L, cur) => `<div class="cp-side"><div class="cp-who">${who}</div><div class="cp-tbl"><table><thead><tr><th>Date and time <span class="cp-tz">(${tz})</span></th><th class="cp-r">Fee</th></tr></thead><tbody>${
+      (L || []).length ? L.map((p, i) => `<tr><td>${period(p, i, L.length)}</td><td class="cp-r">${fee(p, cur)}</td></tr>`).join('') : `<tr><td colspan="2">${NA}</td></tr>`}</tbody></table></div></div>`;
+    const sets = s.onePolicy !== false ? [['All rooms', '', s.cancellation_all || {}]] : rooms.map((r, i) => [`Room ${i + 1}`, r.room_type, r.cancellation || {}]);
+    const body = sets.map(([label, type, pol]) => `<div class="cp-set"><div class="cp-sh"><span class="gr-rno">${label}</span>${type ? `<div class="cp-rtype">${fit(type, 'hd2-fill')}</div>` : ''}</div>`
+      + `${String(pol.essentialInformation || '').trim() ? `<div class="cp-info">${esc(pol.essentialInformation)}</div>` : ''}`
+      + `<div class="cp-sides">${table('Client', pol.agent, ps.portalCurrency)}${table('Supplier', pol.supplier, ps.supplierCurrency)}</div></div>`).join('');
+    return `<section class="sp-card cp-card" id="cpCard"><div class="sp-h" data-toggle><h2>Cancellation Policies</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
   })();
-
-  /* ---------- Remarks (Back office only): none → Description + Add (live: disabled until something is typed);
-     some → the latest 2, Show More (n) when there are more, Add Remarks. The booking form's remark = one remark by the
-     booking's creator at its creation time ---------- */
+  /* ---------- Remarks (Back office only), redesigned (user, 2026-12-12) ----------
+     Same data as the live card: the remark log plus the booking form's remark (one remark by the booking's creator at
+     its creation time), newest first. The box to add one is always there (Add enabled once something is typed); the
+     list shows the latest 2, Show all (n) for the rest. Each remark: staff name, their email under it, the full text
+     (line breaks kept, never cut) and the date "07-Dec-2026 19:40". Prototype: Add puts the remark on top of the list
+     by Super Admin, now, and keeps it */
   const userEmail = name => RefData.users?.find(u => u.name === name)?.email || '';
-  const remarks = [...(b.remarksLog || []), ...(String(s.remarks || '').trim() ? [{ staff: b.createdBy, at: b.createdAt, text: s.remarks }] : [])]
-    .sort((p, q) => String(q.at).localeCompare(String(p.at)));
-  const remarksBody = `<div class="remark-container"><div class="remark-input-group">${!remarks.length
-    ? `<div><label class="remarks-label mb-2" for="hdRemark">Description</label><textarea id="hdRemark" rows="2" placeholder="Add remark here..." class="form-control edit-input edit-textarea"></textarea></div>
-       <div class="d-flex gap-2 mt-4"><button type="button" class="btn btn-primary nz-button" id="hdRemarkAdd" data-act="Add remark" disabled> Add </button></div>`
-    : `<div class="table-responsive"><table class="custom-table"><thead><tr class="custom-table-head"><th>Staff Name</th><th>Date &amp; Time</th><th>Remarks</th></tr></thead><tbody class="custom-table-body border-table">${
-      remarks.slice(0, 2).map(r => `<tr><td> ${orNA(r.staff)} ${userEmail(r.staff) ? `<span class="text-muted small d-block cursor-pointer overflow-text" data-tooltip="${esc(userEmail(r.staff))}"> ${esc(userEmail(r.staff))} </span>` : ''}</td><td>${esc(remDate(r.at))}</td><td><span class="cursor-pointer overflow-text" data-tooltip="${esc(r.text)}"> ${esc(r.text)} </span></td></tr>`).join('')}</tbody></table></div>
-      <div class="d-flex gap-2 mt-2">${remarks.length > 2 ? `<button type="button" class="btn btn-outline-secondary nz-button" data-act="Show More"> Show More (${remarks.length}) </button>` : ''}<button type="button" class="btn btn-primary nz-button" data-act="Add Remarks"> Add Remarks </button></div>`}</div></div>`;
-
-  /* ---------- Other Section: Booking Cancellation Details (Cancelled only) · Transactions · Booking Failure Reason (when
-     set). Each part starts closed; closed, it shows a short summary on its title bar ---------- */
+  // the remarks list as the API returns it (prototype: read from the saved booking), newest first
+  const fetchRemarks = () => [...(b.remarksLog || []), ...(String(s.remarks || '').trim() ? [{ staff: b.createdBy, at: b.createdAt, text: s.remarks }] : [])]
+    .sort((p, q) => atKey(q.at).localeCompare(atKey(p.at)));
+  // sortable "YYYY-MM-DDTHH:MM" from a string or a Date (saved data returns Dates)
+  function atKey(v) { const p = parts(v); return p ? `${p.y}-${String(MONTHS.indexOf(p.mo) + 1).padStart(2, '0')}-${p.d}T${p.h}:${p.mi}` : ''; }
+  const remarks = fetchRemarks();
+  const RM_SHOWN = 2;
+  // one remark (user, 2026-12-12): "name · email · date time" on one line, the remark below it at full width
+  const rmItem = (r, i) => {
+    // the "·" before each part is CSS (.rm-parts > ::before), hidden at a line's start when the line wraps
+    const at = osDate(r.at);
+    const meta = [`<span class="rm-name">${orNA(r.staff)}</span>`, userEmail(r.staff) ? `<span class="rm-mail">${esc(userEmail(r.staff))}</span>` : '', at ? `<span class="rm-at">${esc(at)}</span>` : ''].join('');
+    // feed look (user, 2026-12-12: "make it look good"): the writer's initials in a circle, then the line and the remark
+    const ini = String(r.staff || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+    return `<li class="rm-item"${i >= RM_SHOWN ? ' data-rm-extra hidden' : ''}><span class="rm-ava" aria-hidden="true">${esc(ini)}</span><div class="rm-body"><div class="rm-meta"><div class="rm-parts">${meta}</div></div><div class="rm-text">${esc(String(r.text).trim())}</div></div></li>`;
+  };
+  const rmCard = `<section class="sp-card rm-card" id="rmCard"><div class="sp-h" data-toggle><h2>Remarks (Back office only)</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">
+    <div class="rm-new"><textarea id="hdRemark" rows="2" placeholder="Add remark here..." aria-label="New remark" class="form-control edit-input edit-textarea"></textarea><button type="button" class="btn btn-primary nz-button" id="hdRemarkAdd" disabled> Add </button></div>
+    <ol class="rm-list" id="hdRemarks"${remarks.length ? '' : ' hidden'}>${remarks.map(rmItem).join('')}</ol>
+    <button type="button" class="cc-more" id="hdRemarksMore" aria-controls="hdRemarks" aria-expanded="false"${remarks.length > RM_SHOWN ? '' : ' hidden'}>Show all (${remarks.length})</button>
+  </div></section>`;
+  /* ---------- Commission Remarks (Back office only) (user, 2026-12-12) ----------
+     One per booking, never more: the commission amount (client currency), as the booking form saves it. None yet: an
+     Amount box with Add. Set: shown like a remark (who · email · when, then the amount) with Edit, which turns it back
+     into the box with Save / Cancel. Can't be more than the total markup (client total − converted price). Add / Save:
+     saved to the backend first, then fetched again from the API and shown as returned (as Remarks). */
+  const PCUR = ps.portalCurrency;
+  const markupMax = ps.finalPrice !== '' && ps.finalPrice != null && ps.convertedPrice !== '' && ps.convertedPrice != null
+    ? Math.max(0, Math.round((Number(ps.finalPrice) - Number(ps.convertedPrice)) * 100) / 100) : null;
+  // as the API returns it (prototype: an edit made here, else the amount the booking form saved, by its creator)
+  const fetchCommission = () => b.commission ? { ...b.commission }
+    : String(s.commission_amount ?? '').trim() !== '' ? { amount: s.commission_amount, staff: b.createdBy, at: b.createdAt } : null;
+  const cmView = c => `<div class="rm-list cm-box"><div class="rm-item"><span class="rm-ava" aria-hidden="true">${esc(String(c.staff || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?')}</span><div class="rm-body"><div class="rm-meta"><div class="rm-parts"><span class="rm-name">${orNA(c.staff)}</span>${userEmail(c.staff) ? `<span class="rm-mail">${esc(userEmail(c.staff))}</span>` : ''}${osDate(c.at) ? `<span class="rm-at">${esc(osDate(c.at))}</span>` : ''}</div></div>`
+    + `<div class="cm-line"><span class="cm-amt"><span class="hd-sum-cur">${esc(PCUR)}</span> ${num2(c.amount)}</span><button type="button" class="cc-more cm-edit" data-cm-edit>${fa('pen')} Edit</button></div></div></div></div>`;
+  // the amount box (user, 2026-12-12: "design properly"): a framed row like the Remarks box: "Commission amount" with the
+  // limit under it on the left (the limit line turns into the error when too much), the amount and Add / Save (+ Cancel) on the right
+  const cmLimit = markupMax != null ? `Up to ${esc(PCUR)} ${num2(markupMax)} (total markup)` : '';
+  const cmForm = c => `<div class="cm-frame"><label class="cm-label" for="cmAmount"><span class="cm-title">Commission amount</span><span class="cm-msg" id="cmMsg" aria-live="polite">${cmLimit}</span></label>`
+    + `<div class="cm-form"><div class="cm-ig"><span class="cm-pre">${esc(PCUR)}</span><input type="text" inputmode="decimal" id="cmAmount" placeholder="0.00" autocomplete="off" value="${c ? esc(num2(c.amount).replace(/,/g, '')) : ''}"></div>`
+    + `${c ? '<button type="button" class="cm-cancel" id="cmCancel">Cancel</button>' : ''}<button type="button" class="btn btn-primary nz-button" id="cmSave" disabled>${c ? 'Save' : 'Add'}</button></div></div>`;
+  const cmCard = `<section class="sp-card rm-card cm-card" id="cmCard"><div class="sp-h" data-toggle><h2>Commission Remarks (Back office only)</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b" id="cmBody">${(c => c ? cmView(c) : cmForm(null))(fetchCommission())}</div></section>`;
+  /* ---------- Other Section: Booking Failure Reason (when set) · Booking Cancellation Details (Cancelled only) · Transactions ---------- */
   const paid = Bookings.paidOf(b), refund = Bookings.refundOf(b) ?? 0, final = Number(ps.finalPrice), cur = ps.portalCurrency;
   // when the booking was cancelled / failed: its last save, else a day after it was booked (never in the future)
   const endedAt = (() => {
@@ -276,29 +382,24 @@
     const d = new Date(String(s.booking_date).slice(0, 16)); d.setDate(d.getDate() + 1); d.setHours(13, 59);
     return iso(d > new Date() ? new Date() : d);
   })();
-  const ICONS = { cancel: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"></path><path d="M9 7h6M9 11h6M9 15h4"></path>',
-    txn: '<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"></path>', fail: '<circle cx="12" cy="12" r="9"></circle><path d="M12 8v5M12 16h.01"></path>' };
-  const block = (key, cls, title, hint, body) => `<div class="os-block${cls}" data-os="${key}"><div role="button" tabindex="0" class="os-block-title" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="os-sub-ico">${ICONS[key]}</svg><span>${title}</span>${hint}${fa('chevron-down', 'os-chev')}</div><div class="os-content" hidden>${body}</div></div>`;
+  /* Other Section, redesigned (user, 2026-12-12): one card, its parts one below the other and open (no card inside the
+     card, no second level of collapsing); the card itself collapses. Same values as before */
+  const m = (cur, v) => `<span class="hd-sum-cur">${esc(cur)}</span>${num2(v)}`;
+  const part = (key, title, body) => `<div class="os2-part" data-os="${key}"><h3 class="os2-h">${title}</h3>${body}</div>`;
+  const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
 
   // Booking Cancellation Details. Manual bookings are cancelled only through a cancellation request → force cancel
   // (user, 2026-12-10); online ones here through a quotation
   const cancelBlock = () => {
     const share = paid > 0 ? (paid - refund) / paid : 0, supCharge = Math.round(ps.supplierPrice * share * 100) / 100, supRefund = ps.supplierPrice - supCharge;
     const by = manual ? 'Cancellation Request (Admin)' : b.id % 2 ? 'Agent (Quotation)' : 'Admin (Quotation)';
-    const sum = rows => `<div class="os-sum os-num">${rows.map(([k, v]) => `<p><span>${k}</span>${v}</p>`).join('')}</div>`;
-    const body = `<div class="os-body"><div class="row g-3">
-      <div class="col-12 col-lg-6 order-1"><p class="os-subhead">Cancellation Info</p><p class="os-row"><span class="l">Cancellation Date</span><span class="v">${osDate(endedAt)}</span></p><p class="os-row"><span class="l">Cancellation Initiated By</span><span class="v">${by}</span></p></div>
-      <div class="col-12 col-lg-6 order-2"><div class="os-panel"><p class="os-subhead">Supplier Refund Summary</p>${sum([['Supplier Total Price', `<b>${osMoney(ps.supplierCurrency, ps.supplierPrice)}</b>`], ['Supplier Charge', `<b class="os-c-red">− ${osMoney(ps.supplierCurrency, supCharge)}</b>`]])}<div class="os-hero os-num"><span>Supplier Refund</span><b>${osMoney(ps.supplierCurrency, supRefund)}</b></div></div>
-        <div class="os-panel mt-3">${sum([['Markup Amount', `<b>${osMoney(cur, ps.markupAmount)}</b>`], ['Offset Time', '<b>-24 H</b>']])}</div></div>
-      <div class="col-12 col-lg-6 order-4 order-lg-3"><p class="os-subhead">Refund Info</p>
-        <p class="os-row"><span class="l">Remarks</span><span class="v">${manual ? 'Cancelled on the supplier portal (force cancel).' : 'Refund processed as per supplier cancellation quotation.'}</span></p>
-        <p class="os-row"><span class="l">Refund Processed By</span><span class="v">${manual ? esc(`Admin (${userEmail(b.createdBy) || 'ops@mynztrip.com'}, ${b.createdBy || 'Ops Team'})`) : 'System'}</span></p>
-        <p class="os-row"><span class="l">Refund Time</span><span class="v">${osDate(endedAt)}</span></p>
-        ${manual ? `<p class="os-row"><span class="l">Manual Request Time</span><span class="v">${osDate(endedAt)}</span></p>` : ''}</div>
-      <div class="col-12 col-lg-6 order-3 order-lg-4"><div class="os-panel"><p class="os-subhead">Agent Refund Summary</p>${sum([['Total Price', `<b>${osMoney(cur, final)}</b>`], ['Total Paid', `<b>${osMoney(cur, paid)}</b>`],
-        ['Total Unpaid', `<b class="os-c-amber">${osMoney(cur, Math.max(0, final - paid))}</b>`], ['Non Refundable / Cancellation Charge', `<b class="os-c-red">− ${osMoney(cur, paid - refund)}</b>`]])}<div class="os-hero os-num"><span>Net Refund</span><b>${osMoney(cur, refund)}</b></div></div></div>
-    </div></div>`;
-    return block('cancel', ' mb-3', 'Booking Cancellation Details', `<span class="os-collapsed-hint os-num"> Supplier Refund ${osMoney(ps.supplierCurrency, supRefund)} · Net Refund ${osMoney(cur, refund)} </span>`, body);
+    // a summary: its lines, then the result on a tinted last row
+    const sum = (title, lines, total) => `<div class="cp-tbl os2-sum"><table><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${
+      lines.map(([k, v, cls]) => `<tr><td>${k}</td><td class="cp-r${cls ? ' ' + cls : ''}">${v}</td></tr>`).join('')}<tr class="os2-total"><td>${total[0]}</td><td class="cp-r">${total[1]}</td></tr></tbody></table></div>`;
+    return part('cancel', 'Booking Cancellation Details', `
+      <div class="os2-kv">${kv('Cancellation Date', osDate(endedAt))}${kv('Cancellation Initiated By', by)}${kv('Refund Processed By', manual ? esc(`Admin (${userEmail(b.createdBy) || 'ops@mynztrip.com'}, ${b.createdBy || 'Ops Team'})`) : 'System')}${kv('Refund Time', osDate(endedAt))}${manual ? kv('Manual Request Time', osDate(endedAt)) : ''}${kv('Markup Amount', m(cur, ps.markupAmount))}${kv('Offset Time', '-24 H')}${kv('Remarks', manual ? 'Cancelled on the supplier portal (force cancel).' : 'Refund processed as per supplier cancellation quotation.', ' os2-wide')}</div>
+      <div class="os2-sums">${sum('Supplier Refund Summary', [['Supplier Total Price', m(ps.supplierCurrency, ps.supplierPrice)], ['Supplier Charge', `− ${m(ps.supplierCurrency, supCharge)}`, 'os-c-red']], ['Supplier Refund', m(ps.supplierCurrency, supRefund)])}
+        ${sum('Client Refund Summary', [['Total Price', m(cur, final)], ['Total Paid', m(cur, paid)], ['Total Unpaid', m(cur, Math.max(0, final - paid)), 'os-c-amber'], ['NRF / Cancellation Charge', `− ${m(cur, paid - refund)}`, 'os-c-red']], ['Net Refund', m(cur, refund)])}</div>`);
   };
 
   // Transactions: the client's wallet postings for this booking. Live posts a refund as a full credit and a charge as its
@@ -311,21 +412,19 @@
       post('OR', 'Refund', endedAt, 0, paid);
       if (paid - refund > 0) post('INV', visa && st === 'CANCELLED' ? 'Non Refundable' : 'Cancellation Charge', endedAt, Math.round((paid - refund) * 100) / 100, 0);
     }
-    const copy = '<button type="button" class="os-copy-btn" data-tooltip="Copy Transaction ID" aria-label="Copy Transaction ID" data-copy="__ID__"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="12" height="12" rx="2"></rect><path d="M5 15V5a2 2 0 0 1 2-2h10"></path></svg></button>';
     const d = rows.reduce((t, r) => t + r.debit, 0), c = rows.reduce((t, r) => t + r.credit, 0), net = Math.round((c - d) * 100) / 100;
-    const body = !rows.length ? '<div class="os-body"><p class="os-empty">No transactions found</p></div>'
-      : `<div class="os-tablewrap"><table class="os-table os-num"><thead><tr><th>Transaction ID</th><th>Transaction Date</th><th>Type</th><th class="text-end">Debit</th><th class="text-end">Credit</th><th class="text-end">Balance Before</th><th class="text-end">Balance After</th></tr></thead><tbody>${
-        rows.map(r => `<tr><td> ${r.id} ${copy.replace('__ID__', r.id)}</td><td>${dMY(r.at)}<span class="os-sub">${time(r.at)}</span></td><td class="os-wrap"><span class="os-type-pill">${r.type}</span></td><td class="text-end">${osMoney(cur, r.debit)} </td><td class="text-end os-c-green">${osMoney(cur, r.credit)} </td><td class="text-end">${osMoney(cur, r.before)}</td><td class="text-end">${osMoney(cur, r.after)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><td colspan="3">Total</td><td class="text-end">${osMoney(cur, d)}</td><td class="text-end">${osMoney(cur, c)}</td><td colspan="2" rowspan="2"></td></tr><tr><td colspan="3">Net Amount</td><td colspan="2" class="text-end os-net">${net < 0 ? ' − ' : ''}${osMoney(cur, Math.abs(net))} </td></tr></tfoot></table></div>`;
-    return block('txn', st === 'CANCELLED' ? '' : '', 'Transactions', rows.length ? `<span class="os-collapsed-hint">${rows.length} transaction${rows.length > 1 ? 's' : ''}</span>` : '', body);
+    const body = !rows.length ? '<p class="os2-empty">No transactions found</p>'
+      : `<div class="cp-tbl os2-txn"><table><thead><tr><th>Transaction ID</th><th>Transaction Date</th><th>Type</th><th class="cp-r">Debit</th><th class="cp-r">Credit</th><th class="cp-r">Balance Before</th><th class="cp-r">Balance After</th></tr></thead><tbody>${
+        rows.map(r => `<tr><td class="os2-id"><span>${r.id}</span>${COPY('transaction ID', r.id, true)}</td><td class="os2-nw">${dMY(r.at)} ${time24(r.at)}</td><td><span class="os-type-pill">${r.type}</span></td><td class="cp-r">${r.debit ? m(cur, r.debit) : '—'}</td><td class="cp-r${r.credit ? ' os-c-green' : ''}">${r.credit ? m(cur, r.credit) : '—'}</td><td class="cp-r os2-bal">${m(cur, r.before)}</td><td class="cp-r os2-bal">${m(cur, r.after)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="cp-r">${m(cur, d)}</td><td class="cp-r">${m(cur, c)}</td><td colspan="2"></td></tr><tr class="os2-total"><td colspan="3">Net Amount</td><td colspan="2" class="cp-r">${net < 0 ? '− ' : ''}${m(cur, Math.abs(net))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+    return part('txn', 'Transactions', body);
   };
 
   // Booking Failure Reason: live shows it only when failed_reason is set — every failed sample has one (sample texts)
   const REASONS = ['Supplier returned: room no longer available at this rate.', 'Supplier timeout: no booking confirmation within 120 seconds.', 'Supplier returned: price changed (rate mismatch).'];
   const failReason = st === 'FAILED' ? (s.failed_reason || REASONS[b.id % REASONS.length]) : '';
-  const failBlock = () => block('fail', ' mt-3', 'Booking Failure Reason', `<span class="os-collapsed-hint os-hint-ellipsis">${esc(failReason)}</span>`,
-    `<div class="os-body"><p class="os-fail m-0"><span class="dot"></span>${esc(failReason)}</p></div>`);
-
+  const failBlock = () => part('fail', 'Booking Failure Reason', `<p class="os2-fail">${fa('exclamation-circle')}<span>${esc(failReason)}</span></p>`);
+  const osCard = `<section class="sp-card os2-card" id="osCard"><div class="sp-h" data-toggle><h2>Other Section</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${failReason ? failBlock() : ''}${st === 'CANCELLED' ? cancelBlock() : ''}${txnBlock()}</div></section>`;
   /* ---------- the page (live structure) ---------- */
   $('#hdPage').innerHTML = `<section class="bg-custom-color"><div class="m-3 p-3 bg-white rounded-3">
     <div class="row g-1 title-row">
@@ -333,38 +432,37 @@
       <div class="col-12 col-md-9 btn-scroll-wrapper"><div class="btn-row" id="hdActions">${BUTTONS.filter(([show]) => show).map(([, html]) => html).join('')}</div></div>
     </div>
     <div class="hd-sum-box"><div class="hd-summary" id="hdSummary">${summary}</div></div>
-    <div class="content row">
-      <div class="col-12 col-lg-6">
-        ${hd2Card}
-        ${grCard}
-      </div>
-      <div class="col-12 col-lg-6">
-        ${spCard}
-        ${card('commentCard', 'Contracting Comment &amp; Special Requests', commentBody)}
-        ${card('policyCard', 'Cancellation Policies', policyBody)}
-        ${card('remarksCard', 'Remarks (Back office only)', remarksBody)}
-      </div>
-    </div>
-    <div class="row"><div class="col-12"><div class="custom-card mt-4"><div class="card-header m-2" data-toggle><span>Other Section</span><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div>
-      <div class="card-body other-section">${st === 'CANCELLED' ? cancelBlock() : ''}${txnBlock()}${failReason ? failBlock() : ''}</div></div></div></div>
+    <!-- layout (user, 2026-12-12): every card full width, one below the other -->
+    <div class="content row"><div class="col-12 hd-stack">
+      ${spCard}
+      ${hd2Card}
+      ${grCard}
+      ${cpCard}
+      ${ccCard}
+      ${rmCard}
+      ${cmCard}
+    </div></div>
+    <div class="row"><div class="col-12">${osCard}</div></div>
   </div></section>`;
 
   /* ---------- behaviour (display only) ---------- */
   const page = $('#hdPage');
+  // Show More only when the comment is taller than its cut (rechecked as the card's width changes)
+  const ccText = $('#hdComment');
+  if (ccText && window.ResizeObserver) new ResizeObserver(() => {
+    if (ccText.classList.contains('open') || !ccText.offsetParent) return;
+    ccText.nextElementSibling.hidden = ccText.scrollHeight <= ccText.clientHeight + 1;
+    ccText.classList.toggle('cut', !ccText.nextElementSibling.hidden);
+  }).observe(ccText);
   const closeMenus = () => page.querySelectorAll('.dropdown-menu.show').forEach(m => { m.classList.remove('show'); m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
   const activate = e => {
     if (e.target.closest('#hdBack')) { location.href = back; return; }
-    const cm = e.target.closest('[data-cmenu]');
-    if (cm) { toggleCopyMenu(cm); return; }
     const cp = e.target.closest('[data-copy]');
     if (cp) {
       navigator.clipboard?.writeText(cp.dataset.copy)?.catch(() => {}); toast(cp.dataset.copied || `${cp.dataset.copy} copied`);
       // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
-      // sections only (Summary, Supplier and Price, Hotel Details redesign). In a phone / email menu (user, 2026-12-11):
-      // the menu stays open and the copied row blinks there (Copy all: every value row), so another can be copied next.
-      const menu = cp.closest('.hd2-cmenu');
-      if (menu) { (cp.dataset.part === 'all' ? menu.querySelectorAll('.hd2-citem:not(.hd2-call)') : [cp]).forEach(blink); return; }
-      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew, #grCard')) {
+      // sections only (Summary, Supplier and Price, Hotel Details redesign).
+      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
         const prev = cp.previousElementSibling; blink(prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;
@@ -378,8 +476,13 @@
     }
     const a = e.target.closest('[data-act]');
     if (a) { closeMenus(); toast(`${a.dataset.act} — not part of this prototype yet`); return; }
+    if (e.target.closest('[data-price-calc]')) { priceBreakdown(); return; }
+    if (e.target.closest('[data-client-info]')) { clientInfo(); return; }
+    if (e.target.closest('[data-stay-info]')) { stayInfo(); return; }
+    if (e.target.closest('[data-hotel-info]')) { hotelInfo(); return; }
+    if (e.target.closest('[data-guest-contact]')) { guestContact(); return; }
     const more = e.target.closest('[data-more]');
-    if (more) { const open = more.textContent === 'Show More'; $('#hdComment').innerHTML = open ? tmp.innerHTML : esc(cText.slice(0, 300)) + '…'; more.textContent = open ? 'Show Less' : 'Show More'; return; }
+    if (more) { const open = more.getAttribute('aria-expanded') !== 'true'; $('#hdComment').classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); more.textContent = open ? 'Show Less' : 'Show More'; return; }
     const os = e.target.closest('.os-block-title');
     if (os) {
       const open = os.getAttribute('aria-expanded') !== 'true';
@@ -394,40 +497,89 @@
       body.hidden = !open; h.querySelector('.arrow').classList.toggle('rotate', open); h.querySelector('.arrow-btn').setAttribute('aria-expanded', String(open));
     }
   };
-  // copy menu (several phones / emails): opens under its icon, kept inside the screen; stays open after a copy; closes on
-  // the icon again, a click elsewhere, Escape, scroll or resize
   function blink(el) {
     if (!el) return;
     el.classList.remove('hd-copied'); void el.offsetWidth; el.classList.add('hd-copied');
     el.addEventListener('animationend', () => el.classList.remove('hd-copied'), { once: true });
   }
-  // (the menu is moved to the page while open: inside the card, the card's size container would hold it)
-  function closeCopyMenus(focusBtn) {
-    page.querySelectorAll('.hd2-cmenu:not([hidden])').forEach(m => { m.hidden = true; m._btn.setAttribute('aria-expanded', 'false'); if (focusBtn) m._btn.focus(); });
-  }
-  function toggleCopyMenu(btn) {
-    if (!btn._menu) { btn._menu = btn.nextElementSibling; btn._menu._btn = btn; page.appendChild(btn._menu); }
-    const m = btn._menu, open = m.hidden;
-    closeCopyMenus(); closeMenus();
-    if (!open) return;
-    m.hidden = false; btn.setAttribute('aria-expanded', 'true');
-    const r = btn.getBoundingClientRect(), w = m.offsetWidth, h = m.offsetHeight;
-    m.style.left = `${Math.max(8, Math.min(r.left - 10, innerWidth - w - 8))}px`;
-    m.style.top = `${r.bottom + 6 + h > innerHeight - 8 ? Math.max(8, r.top - 6 - h) : r.bottom + 6}px`;
-    m.querySelector('button').focus();
-  }
-  page.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); if (!e.target.closest('.hd2-cwrap, .hd2-cmenu')) closeCopyMenus(); activate(e); });
+  page.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); activate(e); });
   page.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && page.querySelector('.hd2-cmenu:not([hidden])')) { closeCopyMenus(true); return; }
     if (e.key === 'Escape') { const open = page.querySelector('.dropdown-menu.show'); if (open) { closeMenus(); open.previousElementSibling.focus(); } return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); activate(e); }
   });
-  document.addEventListener('click', e => { if (!e.target.closest('#hdPage')) { closeMenus(); closeCopyMenus(); } });
+  document.addEventListener('click', e => { if (!e.target.closest('#hdPage')) closeMenus(); });
   page.querySelector('#hdActions').addEventListener('scroll', closeMenus, { passive: true });
-  window.addEventListener('resize', () => { closeMenus(); closeCopyMenus(); });
-  document.querySelector('.shell-main')?.addEventListener('scroll', () => { closeMenus(); closeCopyMenus(); }, { passive: true });
-  window.addEventListener('scroll', () => closeCopyMenus(), { passive: true });
-  const ta = $('#hdRemark'); if (ta) ta.addEventListener('input', () => { $('#hdRemarkAdd').disabled = !ta.value.trim(); });
+  window.addEventListener('resize', closeMenus);
+  document.querySelector('.shell-main')?.addEventListener('scroll', closeMenus, { passive: true });
+  /* Remarks: Add · Show all (n) / Show less. Add (user, 2026-12-12: as the backend works): the remark is first saved to
+     the backend; once saved, the list is fetched again from the API and shown as it comes back (the new remark is on top
+     because the list is newest first; its name and time are the server's). While saving: the box and Add are locked and
+     Add shows "Adding…". While the list loads: the list is dimmed. Save fails: the text stays in the box, error toast.
+     Fetch fails: the old list stays, error toast. Prototype: both calls are simulated with a short delay. */
+  const ta = $('#hdRemark'), rmAdd = $('#hdRemarkAdd'), rmList = $('#hdRemarks'), rmMore = $('#hdRemarksMore');
+  const rmBusy = on => { ta.disabled = on; rmAdd.disabled = on || !ta.value.trim(); rmAdd.innerHTML = on ? `${fa('circle-notch', 'fa-spin')} Adding…` : ' Add '; };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  ta.addEventListener('input', () => { rmAdd.disabled = !ta.value.trim(); });
+  const rmMoreSync = () => {
+    const extra = rmList.querySelectorAll('[data-rm-extra]'), open = rmMore.getAttribute('aria-expanded') === 'true';
+    extra.forEach(li => { li.hidden = !open; });
+    rmMore.hidden = !extra.length; rmMore.textContent = open ? 'Show less' : `Show all (${rmList.children.length})`;
+  };
+  rmMore.addEventListener('click', () => { rmMore.setAttribute('aria-expanded', String(rmMore.getAttribute('aria-expanded') !== 'true')); rmMoreSync(); });
+  rmAdd.addEventListener('click', async () => {
+    const text = ta.value.trim(); if (!text) return;
+    // 1. save to the backend (prototype: the server stamps the writer and the time)
+    rmBusy(true);
+    await wait(700);
+    const d = new Date(), r = { staff: 'Super Admin', at: new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16), text, added: true };
+    b.remarksLog = [...(b.remarksLog || []), r]; Bookings.upsert(b);
+    ta.value = ''; rmBusy(false); toast('Remark added');
+    // 2. fetch the list again and show it as returned
+    rmList.setAttribute('aria-busy', 'true'); rmList.classList.add('rm-loading');
+    await wait(500);
+    const list = fetchRemarks();
+    rmList.innerHTML = list.map(rmItem).join(''); rmList.hidden = !list.length;
+    rmList.removeAttribute('aria-busy'); rmList.classList.remove('rm-loading');
+    rmMoreSync(); blink(rmList.children[list.indexOf(list.find(x => x.added && x.text === r.text && atKey(x.at) === atKey(r.at)))] || null);   // the new remark blinks
+  });
+  // Commission Remarks: one amount; Add when none, Edit → Save / Cancel when set; save to the backend, then fetch again
+  const cmBody = $('#cmBody');
+  const cmWire = () => {
+    const inp = $('#cmAmount'); if (!inp) return;
+    const save = $('#cmSave'), msg = $('#cmMsg'), wrap = inp.closest('.cm-ig'), cur = fetchCommission();
+    const check = () => {
+      inp.value = inp.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^(\d*\.\d{0,2}).*$/, '$1');   // numbers, one dot, 2 decimals
+      const v = inp.value, over = v !== '' && markupMax != null && Math.round(Number(v) * 100) / 100 > markupMax;
+      msg.innerHTML = over ? `Can't be more than the total markup: ${esc(PCUR)} ${num2(markupMax)}.` : cmLimit;
+      wrap.classList.toggle('is-invalid', over); msg.classList.toggle('is-error', over);
+      save.disabled = v === '' || v === '.' || over || (cur && Number(v) === Number(cur.amount));   // nothing typed, too much, or unchanged
+    };
+    inp.addEventListener('input', check);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !save.disabled) save.click(); if (e.key === 'Escape') $('#cmCancel')?.click(); });
+    save.addEventListener('click', async () => {
+      const amount = (Math.round(Number(inp.value) * 100) / 100).toFixed(2), label = save.textContent;
+      // 1. save to the backend (prototype: the server stamps who and when)
+      inp.disabled = true; save.disabled = true; save.innerHTML = `${fa('circle-notch', 'fa-spin')} Saving…`; $('#cmCancel')?.setAttribute('disabled', '');
+      await wait(700);
+      const d = new Date();
+      b.commission = { amount, staff: 'Super Admin', at: new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }; Bookings.upsert(b);
+      toast(label.trim() === 'Add' ? 'Commission added' : 'Commission updated');
+      // 2. fetch it again and show it as returned
+      cmBody.classList.add('rm-loading'); cmBody.setAttribute('aria-busy', 'true');
+      await wait(500);
+      const c = fetchCommission();
+      cmBody.innerHTML = c ? cmView(c) : cmForm(null); cmBody.classList.remove('rm-loading'); cmBody.removeAttribute('aria-busy');
+      cmWire(); blink(cmBody.querySelector('.rm-item'));
+    });
+    $('#cmCancel')?.addEventListener('click', () => { cmBody.innerHTML = cmView(cur); cmBody.querySelector('[data-cm-edit]').focus(); });
+    check();
+  };
+  cmBody.addEventListener('click', e => {
+    if (!e.target.closest('[data-cm-edit]')) return;
+    cmBody.innerHTML = cmForm(fetchCommission()); cmWire();
+    const inp = $('#cmAmount'); inp.focus(); inp.select();
+  });
+  cmWire();
   // a long value (hotel name, address, summary client name) fades out on the right (live's blur-overflow), never "…"
   // (user, 2026-12-11); re-checked when its width changes, since the summary changes layout with the screen
   // the fade blends into whatever is behind the value (white cards, grey guest tables)

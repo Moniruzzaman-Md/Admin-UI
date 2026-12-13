@@ -1,4 +1,4 @@
-/* Shared prototype data for every redesigned page, kept in the browser (localStorage) so changes made on one
+﻿/* Shared prototype data for every redesigned page, kept in the browser (localStorage) so changes made on one
    page show on the others and survive a reload — same model as the Map-UI project (js/data.js + js/app.js there).
    Dummy data only. Needs js/history-legacy.js (the seed's old-system history) loaded before this file.
 
@@ -282,19 +282,6 @@
         remarks: 'Paid by bank transfer (ref BT-2291).\nConfirm late check-out with the hotel 2 days before arrival.',
         cancellation_all: pol('2027-02-16T11:59:58', 1837.44, '2027-02-18T00:00:00', 414),
       } },
-      { id: 2, txn: 'NZH100000000012388', createdAt: '2026-11-18T15:05:00', createdBy: 'Rahim Uddin', payment: 'Unpaid', state: { ...base,
-        supplier_id: 2, supplier_currency: 'MYR', platform: 'B2B', customer_id: 1021, customer_currency: 'BDT', market_id: 21,
-        hotel_name: 'Lagoon Bay Resort', address: 'Pantai Cenang', country_name: 'Malaysia', city: 'Langkawi',
-        booking_date: '2026-11-18T15:00', cancellation_deadline_date: '2026-12-20T23:59', check_in: '2026-12-24', check_out: '2026-12-28',
-        star_rating: 5, status: 'CONFIRMED', lead_pax_name: 'Karim Ahmed',
-        guest_email: 'booking@skylinetravels.example.com', contact_dial: '+880', contact_mobile: '1711000222', meal: 'Breakfast',
-        rooms: [room('Deluxe Double Room', 420, 11130, 500, [
-          guest('Mr', 'Karim', 'Ahmed', 'Bangladesh', { is_lead: true }), guest('Mrs', 'Nusrat', 'Ahmed', 'Bangladesh'),
-        ])],
-        reference_no: 'DIDA-77810',
-        ps: { supplier: 'Dida', supplierCurrency: 'MYR', supplierPrice: 420, portalCurrency: 'BDT', conversionRate: 26.5, reverseRate: 0.037736, convertedPrice: 11130, markupType: 'Fixed', markupRule: 500, markupAmount: 500, noOfRooms: 1, finalPrice: 11630, issue: '' },
-        cancellation_all: pol('2026-12-20T23:59:58', 11630, '2026-12-21T00:00:00', 420),
-      } },
       { id: 3, txn: 'NZH100000000012402', createdAt: '2026-11-20T10:42:00', createdBy: 'Super Admin', updatedAt: '2026-11-21T09:15:00', updatedBy: 'Ops Team', payment: 'Fully Paid', refund: 31492.8, state: { ...base,
         supplier_id: 9, supplier_currency: 'EUR', platform: 'B2B', customer_id: 1052, customer_currency: 'INR', market_id: 41,
         hotel_name: 'Old Town Boutique Hotel', address: '5 Royal Mile', country_name: 'United Kingdom', city: 'Edinburgh',
@@ -306,24 +293,9 @@
           room('Superior Twin Room', 150, 14580, 1166.4, [guest('Ms', 'Priya', 'Mehta', 'India'), guest('Ms', 'Anika', 'Mehta', 'India', { type: 'Child', child_age: 10 })]),
         ],
         reference_no: 'JNP-30071',
-        ps: { supplier: 'Juniper', supplierCurrency: 'EUR', supplierPrice: 300, portalCurrency: 'INR', conversionRate: 97.2, reverseRate: 0.010288, convertedPrice: 29160, markupType: 'Percent', markupRule: 8, markupAmount: 2332.8, noOfRooms: 2, finalPrice: 31492.8, issue: '' },
+        ps: { supplier: 'Juniper', supplierCurrency: 'EUR', supplierPrice: 300, portalCurrency: 'INR', conversionRate: 97.2, reverseRate: 0.010288, convertedPrice: 29160, markupType: 'Fixed', markupRule: 1166.4, markupAmount: 2332.8, noOfRooms: 2, finalPrice: 31492.8, issue: '' },
+        // 2026-12-12: flat markup on 2 rooms ("1166.4 (F) × 2"), the one sample of it (same totals as its old 8 %)
         cancellation_all: pol('2027-01-05T23:59:58', 31492.8, '2027-01-06T00:00:00', 300),
-      } },
-      // 2026-12-11: flat (fixed) markup on more than one room, so the "500 (F) × 2" / "(rule × N rooms)" price display has a real sample
-      { id: 200, txn: 'NZH100000000012395', createdAt: '2026-11-25T12:10:00', createdBy: 'Ops Team', payment: 'Fully Paid', state: { ...base,
-        supplier_id: 3, supplier_currency: 'MYR', platform: 'B2B', customer_id: 1047, customer_currency: 'BDT', market_id: 21,
-        hotel_name: 'Highland Pines Hotel', address: 'Jalan Besar, Tanah Rata', country_name: 'Malaysia', city: 'Cameron Highlands',
-        booking_date: '2026-11-25T12:05', cancellation_deadline_date: '2027-01-15T23:59', check_in: '2027-01-20', check_out: '2027-01-23',
-        star_rating: 4, status: 'RE CONFIRMED', lead_pax_name: 'Tanvir Hossain',
-        guest_email: 'ops@northstartours.example.com', contact_dial: '+880', contact_mobile: '1819555333', meal: 'Breakfast', hcn: 'HCN-70315',
-        rooms: [
-          room('Deluxe Twin Room', 380, 10070, 300, [guest('Mr', 'Tanvir', 'Hossain', 'Bangladesh', { is_lead: true }), guest('Mrs', 'Sadia', 'Hossain', 'Bangladesh')]),
-          room('Deluxe Twin Room', 380, 10070, 300, [guest('Mr', 'Imran', 'Hossain', 'Bangladesh'), guest('Ms', 'Ayesha', 'Hossain', 'Bangladesh')]),
-        ],
-        reference_no: 'RH-88231',
-        ps: { supplier: 'RateHawk', supplierCurrency: 'MYR', supplierPrice: 760, portalCurrency: 'BDT', conversionRate: 26.5, reverseRate: 0.037736, convertedPrice: 20140, markupType: 'Fixed', markupRule: 300, markupAmount: 600, noOfRooms: 2, finalPrice: 20740, issue: '' },
-        remarks: '',
-        cancellation_all: pol('2027-01-15T23:59:58', 20740, '2027-01-16T00:00:00', 760),
       } },
       // made today (dates relative to the day the demo data is first loaded), so All Booking's default "today" list has a row
       (() => {
@@ -338,12 +310,14 @@
             guest('Ms', 'Wei Ling', 'Tan', 'Singapore', { is_lead: true }), guest('Mr', 'Jun', 'Tan', 'Singapore'),
           ])],
           reference_no: 'HB-118204',
-          ps: { supplier: 'Hotelbeds', supplierCurrency: 'EUR', supplierPrice: 260, portalCurrency: 'SGD', conversionRate: 1.45, reverseRate: 0.689655, convertedPrice: 377, markupType: 'Percent', markupRule: 10, markupAmount: 37.7, noOfRooms: 1, finalPrice: 414.7, issue: '' },
+          // 2026-12-12: the one auto calculated markup sample (quoted EUR 260 → client SGD 414.70 on 1 room: 37.70 ÷ 377.00 = 10%)
+          ps: { supplier: 'Hotelbeds', supplierCurrency: 'EUR', supplierPrice: 260, portalCurrency: 'SGD', conversionRate: 1.45, reverseRate: 0.689655, convertedPrice: 377, markupType: 'Percent', markupRule: 10, markupAmount: 37.7, noOfRooms: 1, finalPrice: 414.7, issue: '',
+            auto: true, autoSupplier: 260, autoClient: 414.7, autoRooms: 1 },
           cancellation_all: pol(`${d(25)}T23:59:58`, 414.7, `${d(26)}T00:00:00`, 260),
         } };
       })(),
       ...statusSamples(),
-    ].map(withPhones);
+    ].map(withVariant).map(withPhones);
   }
   /* 2026-12-11 (user): hotel contact samples, none to a couple of each: one field per kind, several values separated by
      ", " — hotel_phone_number (as the booking form's) and hotel_email. A sample that already has a value keeps it; the
@@ -378,7 +352,7 @@
     /* payment follows the booking's path (user, 2026-12-07): Confirmed = Unpaid (pay later), Reconfirmed = Fully Paid,
        visa booking (a Confirmed kind) = Partially Paid and always cancelled before the deadline; Booking in progress is
        already paid as what it becomes; cancellations keep the original payment, Cancelled / Failed add the refund */
-    const REFUND = { 14: 1, 18: 1, 19: 0.6, 20: 1 };
+    const REFUND = { 14: 1, 18: 0.6, 20: 1 };   // 18: part refund (cancellation charge); a full refund is NZH100000000012402's
     const PREV = { 22: 'RE CONFIRMED' };
     // online (API) samples: every Booking in progress / Failed one (a manual booking never has those) plus a few others;
     // the rest are manual (offline). A booking with an offline supplier is always manual (user, 2026-12-08), so the
@@ -391,7 +365,7 @@
       ['BOOKING IN PROGRESS', 'Fully Paid', 0, 40, 4, 3, 1021, 'Sunset Sands Resort', 'Jalan Pantai Tengah', 'Malaysia', 'Langkawi', 5, 'Tanvir', 'Hasan', 'Mr', 'Bangladesh', 'Sea View Villa', 980, '', 'Honeymoon couple — flowers if possible.', 'Super Admin'],
       ['BOOKING IN PROGRESS', 'Partially Paid', 0, 15, 2, 6, 1068, 'Riverside Grand', '22 Charoen Krung Road', 'Thailand', 'Bangkok', 4, 'Mei', 'Lim', 'Ms', 'Singapore', 'Superior Twin Room', 190, '', '', 'Ops Team'],
       ['PENDING', 'Fully Paid', 0, 9, 3, 2, 1047, 'Twin Towers Suites', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 4, 'Farhan', 'Kabir', 'Mr', 'Bangladesh', 'Executive Suite', 650, '', '', 'Rahim Uddin'],
-      ['PENDING', 'Fully Paid', -2, 28, 5, 11, 1034, 'Heritage Mansion Melaka', '8 Jalan Hang Jebat', 'Malaysia', 'Melaka', 3, 'Nurul', 'Izzah', 'Ms', 'Malaysia', 'Heritage Double Room', 360, '', 'Late arrival around 11 pm.', 'Ops Team'],
+      ['PENDING', 'Fully Paid', 0, 28, 5, 11, 1034, 'Heritage Mansion Melaka', '8 Jalan Hang Jebat', 'Malaysia', 'Melaka', 3, 'Nurul', 'Izzah', 'Ms', 'Malaysia', 'Heritage Double Room', 360, '', 'Late arrival around 11 pm.', 'Ops Team'],
       ['REQUESTED FOR CANCEL', 'Fully Paid', 0, 18, 3, 1, 1052, 'Desert Pearl Hotel', 'Sheikh Zayed Road', 'United Arab Emirates', 'Dubai', 5, 'Sanjay', 'Kapoor', 'Mr', 'India', 'Premier King Room', 540, 'HCN-61002', '', 'Super Admin'],
       ['FORCE CANCEL', 'Fully Paid', -4, 7, 2, 5, 1021, 'Old Town Boutique Hotel', '5 Royal Mile', 'United Kingdom', 'Edinburgh', 3, 'Nabila', 'Chowdhury', 'Ms', 'Bangladesh', 'Superior Twin Room', 150, 'HCN-58720', '', 'Ops Team'],
       ['REQUESTED FOR CANCEL', 'Unpaid', 0, 25, 2, 6, 1068, 'Seabreeze Residence', '88 Sentosa Gateway', 'Singapore', 'Singapore', 4, 'Kenneth', 'Goh', 'Mr', 'Singapore', 'Family Suite', 260, 'HCN-61117', '', 'Rahim Uddin'],
@@ -414,8 +388,9 @@
       ['CANCELLATION IN PROGRESS', 'Fully Paid', 0, 22, 3, 5, 1052, 'Thames Bridge Hotel', '17 Southwark Street', 'United Kingdom', 'London', 4, 'Neha', 'Sharma', 'Ms', 'India', 'Standard Double Room', 330, 'HCN-61244', '', 'Super Admin'],
       ['FORCE CANCEL', 'Partially Paid', 0, 17, 2, 6, 1068, 'Seabreeze Residence', '88 Sentosa Gateway', 'Singapore', 'Singapore', 4, 'Jia Hui', 'Tan', 'Ms', 'Singapore', 'Family Suite', 260, '', '', 'Rahim Uddin'],
       // long-value sample (keep it last): every value that can outgrow its column at once — client name, HCN, hotel name,
-      // guest name, room type, meal and supplier ref (meal + ref set below). A manual Confirmed booking with a special request, so it is editable and shows both bars
-      ['CONFIRMED', 'Unpaid', 0, 30, 3, 3, 1089, 'The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 5, 'Venkata Subramanian', 'Ramakrishnan Iyengar', 'Mr', 'India', 'Premier Deluxe King Room with Panoramic Ocean View and Private Balcony', 720, 'HCN-MKT-2026-1208-0099887766-ABCDEFG', 'Late check-in around midnight.', 'Ops Team'],
+      // guest name, room type, meal and supplier ref (meal + ref set below). A manual Reconfirmed booking with a special request, so it is editable and shows both bars
+      // (2026-12-12: Reconfirmed, so it is also the one manual Reconfirmed · Fully Paid sample)
+      ['RE CONFIRMED', 'Fully Paid', 0, 30, 3, 3, 1089, 'The Grand Imperial Palace Hotel & Convention Centre Kuala Lumpur City Centre', '50 Jalan Ampang', 'Malaysia', 'Kuala Lumpur', 5, 'Venkata Subramanian', 'Ramakrishnan Iyengar', 'Mr', 'India', 'Premier Deluxe King Room with Panoramic Ocean View and Private Balcony', 720, 'HCN-MKT-2026-1208-0099887766-ABCDEFG', 'Late check-in around midnight.', 'Ops Team'],
     ];
     /* the last row is the long-value sample (user, 2026-12-08): booked today at 17:30, after every other sample (those are
        booked 09:00–16:59), so it is the newest booking and heads the list (newest first) */
@@ -455,7 +430,17 @@
         // refund = a share of what was paid
         ...(payment === 'Partially Paid' ? { paid } : {}),
         ...(REFUND[i] ? { refund: Math.round(paid * REFUND[i] * 100) / 100 } : {}),
-        state: { onePolicy: true, tz: { mode: 'Local', sign: '+', hours: '', mins: '00' }, contracting_comment: '', hotel_phone_number: '',
+        // the long-values sample has a remark log (Remarks: Show all, a long multi-line remark; user 2026-12-12)
+        ...(i === LONG ? { remarksLog: ((t0, at) => [
+          { staff: staff, at: at(t0, 12), text: 'Guest asked for connecting rooms 1 and 2; requested with the hotel.' },
+          { staff: 'Rahim Uddin', at: at(t0, 47), text: 'Hotel confirmed connecting rooms by email.\nRoom 3 moved to the 21st floor at no extra cost.\nHCN updated after the hotel re-issued it.' },
+          { staff: 'Super Admin', at: at(t0, 95), text: 'Client called to confirm airport pickup; not included in this booking, sent the transfer quote separately.' },
+          { staff: 'Ops Team', at: at(t0, 130), text: 'Reconfirmed with the hotel front desk.' },
+        // timed in the past (the last one 10 minutes ago): a remark added now is the newest, on top (user, 2026-12-12)
+        ])(new Date(Math.floor(Date.now() / 60000) * 60000 - 140 * 60000), (s0, m) => { const x = new Date(new Date(s0).getTime() + m * 60000); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }) } : {}),
+        state: { onePolicy: true, tz: { mode: 'Local', sign: '+', hours: '', mins: '00' }, hotel_phone_number: '',
+          // a long, formatted contracting comment on the long-values sample (Show More; user 2026-12-12)
+          contracting_comment: i === LONG ? '<p><strong>Rates are non-commissionable.</strong> Contracted under the 2026–27 winter allotment; release 7 days before arrival.</p><ol><li>Breakfast for 2 adults per room; children under 6 eat free, 6–11 at 50%.</li><li>Extra bed MYR 180 per night, payable at the hotel.</li><li>Early check-in from 10:00 and late check-out until 16:00 <em>subject to availability</em>.</li></ol><p><u>Not included:</u> city tax (MYR 10 per room per night), minibar, laundry.</p><ul><li>Name changes free until 72 hours before arrival.</li><li>Group of 3 rooms or more: one free airport transfer each way.</li></ul><p>Contact the contracting desk before any amendment.</p>' : '',
           supplier_id: supId, supplier_currency: sc, platform: 'B2B', customer_id: clId, customer_currency: cc, market_id: market,
           hotel_name: hotel, address, country_name: country, city, hcn, special_request: special,
           booking_date: `${d(booked)}T${hhmm(i)}`, cancellation_deadline_date: `${dl}T23:59`, check_in: d(cin), check_out: d(cin + nights),
@@ -469,9 +454,77 @@
             agent: [{ fromDate: `${d(booked)}T00:00:00`, toDate: `${dl}T23:59:58`, cancellationPrice: 0 }, { fromDate: `${dl}T23:59:59`, toDate: '', cancellationPrice: final }],
             supplier: [{ fromDate: `${d(booked)}T00:00:00`, toDate: `${d(cin - 3)}T00:00:00`, cancellationPrice: 0 }, { fromDate: `${d(cin - 3)}T00:00:00`, toDate: '', cancellationPrice: sp }],
           } } };
-    });
+    }).filter(b => !RETIRED_SAMPLES.has(b.txn));
   }
+  /* 2026-12-12 (user): the fewest samples that still show everything once. Every status × payment × manual/online kind
+     has exactly one booking (duplicates retired, see RETIRED_SAMPLES), and the other cases ride on those:
+     a cancellation policy variation on EVERY sample (PICK) and a flat markup on one room. */
+  function withVariant(b) {
+    const s = b.state, P = (from, to, fee) => ({ fromDate: from, toDate: to, cancellationPrice: fee });
+    const day = v => String(v).slice(0, 10), booked = day(s.booking_date), cin = s.check_in, F = s.ps.finalPrice, S = s.ps.supplierPrice;
+    const shift = (dt, n) => { const x = new Date(`${dt}T00:00:00`); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+    const r2 = v => Math.round(v * 100) / 100;
+    const nights = Math.round((new Date(`${s.check_out}T00:00:00`) - new Date(`${cin}T00:00:00`)) / 864e5) || 1;
+    const EI = 'In Case Of Early Exit Or No Show 100% Of The Fee Shall Be Applicable';
+    // shapes (client fee, supplier fee): refundable · stepped (free → 1 night → full) · non-refundable (fee from booking, both dates set)
+    const refundable = (cf, sf) => ({ essentialInformation: EI, agent: [P(`${booked}T00:00:00`, `${shift(cin, -5)}T23:59:58`, 0), P(`${shift(cin, -5)}T23:59:59`, '', cf)], supplier: [P(`${booked}T00:00:00`, `${shift(cin, -4)}T00:00:00`, 0), P(`${shift(cin, -4)}T00:00:00`, '', sf)] });
+    const stepped = (cf, sf) => ({ essentialInformation: EI,
+      agent: [P(`${booked}T00:00:00`, `${shift(cin, -11)}T23:59:58`, 0), P(`${shift(cin, -11)}T23:59:59`, `${shift(cin, -4)}T23:59:58`, r2(cf / nights)), P(`${shift(cin, -4)}T23:59:59`, '', cf)],
+      supplier: [P(`${booked}T00:00:00`, `${shift(cin, -10)}T00:00:00`, 0), P(`${shift(cin, -10)}T00:00:00`, `${shift(cin, -3)}T00:00:00`, r2(sf / nights)), P(`${shift(cin, -3)}T00:00:00`, '', sf)] });
+    const nonRefundable = (cf, sf) => ({ essentialInformation: EI, agent: [P(`${booked}T00:00:00`, `${cin}T00:00:00`, cf)], supplier: [P(`${booked}T00:00:00`, `${cin}T00:00:00`, sf)] });
+    // every variation; each sample shows one of them (user, 2026-12-12: every sample in the picker shows a variation)
+    const VARIATION = {
+      refundable: () => {},   // every sample is seeded with it (all rooms, free until a date then a fee, both sides, Local)
+      // policies per room: one shape per room in turn (refundable, stepped, non-refundable); the deadline is the earliest paid From
+      'per room': () => {
+        s.onePolicy = false;
+        const shapes = s.rooms.length === 2 ? [nonRefundable, refundable] : [refundable, stepped, nonRefundable];
+        s.rooms.forEach((r, k) => { r.cancellation = shapes[k % shapes.length](r._cust, r.price); });
+        s.cancellation_deadline_date = s.booking_date;   // a non-refundable room pays from booking
+      },
+      'non-refundable': () => { s.cancellation_all = nonRefundable(F, S); s.cancellation_deadline_date = s.booking_date; },
+      stepped: () => { s.cancellation_all = stepped(F, S); s.cancellation_deadline_date = `${shift(cin, -11)}T23:59`; },
+      'fully free': () => {
+        s.cancellation_all = { essentialInformation: EI, agent: [P(`${booked}T00:00:00`, `${cin}T00:00:00`, 0)], supplier: [P(`${booked}T00:00:00`, `${cin}T00:00:00`, 0)] };
+        s.cancellation_deadline_date = `${cin}T00:00`;
+      },
+      // client: no From on the first row, no To on the last; supplier: one row with neither date
+      'missing dates': () => { s.cancellation_all = { essentialInformation: EI, agent: [P('', `${shift(cin, -5)}T23:59:58`, 0), P(`${shift(cin, -5)}T23:59:59`, '', F)], supplier: [P('', '', S)] }; },
+      // UTC time format (a manual booking's setting)
+      'UTC time': () => { s.tz = { mode: 'UTC', sign: '+', hours: '6', mins: '00' }; },
+      'no essential information': () => { s.cancellation_all.essentialInformation = ''; },
+      'no supplier policy': () => { s.cancellation_all.supplier = []; },
+      'no client policy': () => { s.cancellation_all.agent = []; },
+    };
+    // which sample shows which: every variation 2–3 times; per room only on multi-room bookings; UTC only on manual ones
+    const PICK = {
+      NZH100000000012345: 'refundable', NZH100000000012552: 'refundable', NZH100000000012564: 'refundable',
+      NZH100000000012402: 'per room', NZH100000000012582: 'per room',
+      NZH100000000012513: 'non-refundable', NZH100000000012546: 'non-refundable',
+      NZH100000000012419: 'stepped', NZH100000000012531: 'stepped', NZH100000000012576: 'stepped',
+      NZH100000000012516: 'fully free', NZH100000000012558: 'fully free', NZH100000000012579: 'fully free',
+      NZH100000000012525: 'missing dates', NZH100000000012549: 'missing dates',
+      NZH100000000012534: 'UTC time', NZH100000000012540: 'UTC time',
+      NZH100000000012528: 'no essential information', NZH100000000012543: 'no essential information',
+      NZH100000000012519: 'no supplier policy', NZH100000000012561: 'no supplier policy',
+      NZH100000000012537: 'no client policy', NZH100000000012570: 'no client policy',
+    };
+    const pick = PICK[b.txn];
+    if (pick) { VARIATION[pick](); b.policyNote = pick; }
+    // a flat markup on one room ("‹rule› (F)"), the one sample of it
+    if (b.txn === 'NZH100000000012534') { s.ps.markupType = 'Fixed'; s.ps.markupRule = s.rooms[0]._mk; }
+    return b;
+  }
+  /* duplicates retired 2026-12-12 (same status × payment × manual/online as another sample), and the 8 policy-only samples
+     that were added for one day; a saved, never-edited copy is dropped from the stored list too */
+  const RETIRED_SAMPLES = new Set(['NZH100000000012388', 'NZH100000000012395', 'NZH100000000012510', 'NZH100000000012522', 'NZH100000000012555',
+    'NZH100000000012567', 'NZH100000000012573', ...['600', '603', '606', '609', '612', '615', '618', '621'].map(x => `NZH100000000012${x}`)]);
   const bookings = load('hotelBookings') || seedBookings();
+  /* 2026-12-12: drop retired samples from a saved list (only copies never saved from the form) */
+  (() => {
+    const keep = bookings.filter(b => !(RETIRED_SAMPLES.has(b.txn) && !b.updatedAt));
+    if (keep.length !== bookings.length) { bookings.splice(0, bookings.length, ...keep); save('hotelBookings', bookings); }
+  })();
   /* 2026-11-25: the edit sample (NZH100000000012345) now has 3 rooms — update a saved copy that still has the old 1-room
      seed and was never edited (an edited one is the user's, left alone) */
   (() => {
@@ -507,8 +560,14 @@
     let changed = false;
     bookings.forEach((b, i) => {
       const f = fresh[b.txn]; if (!f) return;
-      if (b.updatedAt === f.updatedAt) { if (JSON.stringify({ ...b, id: 0 }) !== JSON.stringify({ ...f, id: 0 })) { bookings[i] = { ...f, id: b.id }; changed = true; } return; }
+      // remarks added on Booking Details (prototype, `added`) stay on top of the fresh seed (2026-12-12)
+      // and so does a commission set there (one per booking; 2026-12-12)
+      const mine = (b.remarksLog || []).filter(r => r.added), g0 = mine.length ? { ...f, remarksLog: [...(f.remarksLog || []), ...mine] } : f;
+      const g = b.commission ? { ...g0, commission: b.commission } : g0;
+      if (b.updatedAt === f.updatedAt) { if (JSON.stringify({ ...b, id: 0 }) !== JSON.stringify({ ...g, id: 0 })) { bookings[i] = { ...g, id: b.id }; changed = true; } return; }
       if (f.booking_type && b.booking_type !== f.booking_type) { b.booking_type = f.booking_type; changed = true; }
+      // an edited one (adding a remark saves it) still takes the seed's sample remarks, keeping its added ones (2026-12-12)
+      if (JSON.stringify(b.remarksLog || []) !== JSON.stringify(g.remarksLog || [])) { if (g.remarksLog) b.remarksLog = g.remarksLog; else delete b.remarksLog; changed = true; }
       if (b.payment !== f.payment || b.refund !== f.refund || b.paid !== f.paid) {
         b.payment = f.payment; changed = true;
         ['refund', 'paid'].forEach(k => { if (f[k] != null) b[k] = f[k]; else delete b[k]; });
