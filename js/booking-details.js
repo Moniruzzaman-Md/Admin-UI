@@ -394,12 +394,20 @@
     const share = paid > 0 ? (paid - refund) / paid : 0, supCharge = Math.round(ps.supplierPrice * share * 100) / 100, supRefund = ps.supplierPrice - supCharge;
     const by = manual ? 'Cancellation Request (Admin)' : b.id % 2 ? 'Agent (Quotation)' : 'Admin (Quotation)';
     // a summary: its lines, then the result on a tinted last row
+    // a null line is a blank row, shown only side by side: the Supplier table has nothing across from the Client's Total
+    // Paid / Total Unpaid, so its charge and refund rows line up with the Client's and both tables end level (user, 2026-12-13)
     const sum = (title, lines, total) => `<div class="cp-tbl os2-sum"><table><thead><tr><th colspan="2">${title}</th></tr></thead><tbody>${
-      lines.map(([k, v, cls]) => `<tr><td>${k}</td><td class="cp-r${cls ? ' ' + cls : ''}">${v}</td></tr>`).join('')}<tr class="os2-total"><td>${total[0]}</td><td class="cp-r">${total[1]}</td></tr></tbody></table></div>`;
+      lines.map(l => !l ? '<tr class="os2-gap" aria-hidden="true"><td colspan="2">&nbsp;</td></tr>' : `<tr><td>${l[0]}</td><td class="cp-r${l[2] ? ' ' + l[2] : ''}">${l[1]}</td></tr>`).join('')}<tr class="os2-total"><td>${total[0]}</td><td class="cp-r">${total[1]}</td></tr></tbody></table></div>`;
+    // the facts in one framed box like Supplier and Price / Hotel Details (user, 2026-12-13: "redesign, they don't look
+    // good"). Cancel and refund happen at the same time, so one time box for both. Each box is laid out by the length its
+    // value is known to have (user, 2026-12-13): times, Markup Amount and Offset Time are short and fixed; Refund Processed
+    // By is "System" online but an admin's name + email manual (own full row); Remarks is always the last full row
+    const cell = (area, k, v) => `<div class="sp-cell os2-cell os2-${area}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
+    const procBy = manual ? `Admin (${userEmail(b.createdBy) || 'ops@mynztrip.com'}, ${b.createdBy || 'Ops Team'})` : 'System';
     return part('cancel', 'Booking Cancellation Details', `
-      <div class="os2-kv">${kv('Cancellation Date', osDate(endedAt))}${kv('Cancellation Initiated By', by)}${kv('Refund Processed By', manual ? esc(`Admin (${userEmail(b.createdBy) || 'ops@mynztrip.com'}, ${b.createdBy || 'Ops Team'})`) : 'System')}${kv('Refund Time', osDate(endedAt))}${manual ? kv('Manual Request Time', osDate(endedAt)) : ''}${kv('Markup Amount', m(cur, ps.markupAmount))}${kv('Offset Time', '-24 H')}${kv('Remarks', manual ? 'Cancelled on the supplier portal (force cancel).' : 'Refund processed as per supplier cancellation quotation.', ' os2-wide')}</div>
-      <div class="os2-sums">${sum('Supplier Refund Summary', [['Supplier Total Price', m(ps.supplierCurrency, ps.supplierPrice)], ['Supplier Charge', `− ${m(ps.supplierCurrency, supCharge)}`, 'os-c-red']], ['Supplier Refund', m(ps.supplierCurrency, supRefund)])}
-        ${sum('Client Refund Summary', [['Total Price', m(cur, final)], ['Total Paid', m(cur, paid)], ['Total Unpaid', m(cur, Math.max(0, final - paid)), 'os-c-amber'], ['NRF / Cancellation Charge', `− ${m(cur, paid - refund)}`, 'os-c-red']], ['Net Refund', m(cur, refund)])}</div>`);
+      <div class="os2-facts${manual ? ' is-manual' : ''}">${cell('t', 'Cancellation &amp; Refund Time', osDate(endedAt))}${manual ? cell('mr', 'Manual Request Time', osDate(endedAt)) : ''}${cell('mk', 'Markup Amount', m(cur, ps.markupAmount))}${cell('of', 'Offset Time', '-24 H')}${cell('ib', 'Cancellation Initiated By', by)}${cell('pb', 'Refund Processed By', `<span class="hd2-fill blur-overflow cursor-pointer" data-tooltip="${esc(procBy)}">${esc(procBy)}</span>`)}${cell('rm', 'Remarks', manual ? 'Cancelled on the supplier portal (force cancel).' : 'Refund processed as per supplier cancellation quotation.')}</div>
+      <div class="os2-sums">${sum('Supplier', [['Total Price', m(ps.supplierCurrency, ps.supplierPrice)], null, null, ['NRF / Cancellation Charge', `− ${m(ps.supplierCurrency, supCharge)}`, 'os-c-red']], ['Net Refund', m(ps.supplierCurrency, supRefund)])}
+        ${sum('Client', [['Total Price', m(cur, final)], ['Total Paid', m(cur, paid)], ['Total Unpaid', m(cur, Math.max(0, final - paid)), 'os-c-amber'], ['NRF / Cancellation Charge', `− ${m(cur, paid - refund)}`, 'os-c-red']], ['Net Refund', m(cur, refund)])}</div>`);
   };
 
   // Transactions: the client's wallet postings for this booking. Live posts a refund as a full credit and a charge as its

@@ -593,6 +593,41 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
 .hd .os2-kv .sp-v { font-weight: 500; overflow-wrap: anywhere; }
 .hd .os2-kv .os2-wide { grid-column: 1 / -1; }
+/* cancellation facts: one framed box with 1px dividers (Supplier and Price's look). Laid out by the values' known lengths:
+   Cancellation & Refund Time / Manual Request Time ("21 Nov, 2026 09:15"), Markup Amount ("BDT 24,975.50") and Offset
+   Time ("-24 H") are short and fixed; Cancellation Initiated By is "Cancellation Request (Admin)" manual, "… (Quotation)"
+   online; Refund Processed By is "System" online, an admin's name + email manual (own full row). Remarks is always the last
+   full row. One reading order at every width (user, 2026-12-13): Time, Manual Request Time, Markup Amount, Offset Time,
+   Initiated By, Processed By, Remarks. Phone first (Markup / Offset paired; one column under 240px); 2 columns from 420px,
+   3 from 500px, one row of facts from 820px (the widest row's minimums + dividers = 806px) */
+.hd .os2-facts { display: grid; gap: 1px; margin-bottom: 14px; background: #e4e7ef; border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "t t" "mk of" "ib ib" "pb pb" "rm rm"; }
+.hd .os2-facts.is-manual { grid-template-areas: "t t" "mr mr" "mk of" "ib ib" "pb pb" "rm rm"; }
+.hd .os2-cell { min-width: 0; padding: 10px 12px; background: #fff; }
+.hd .os2-t { grid-area: t; } .hd .os2-mr { grid-area: mr; } .hd .os2-ib { grid-area: ib; } .hd .os2-mk { grid-area: mk; }
+.hd .os2-of { grid-area: of; } .hd .os2-pb { grid-area: pb; } .hd .os2-rm { grid-area: rm; }
+.hd .os2-cell .sp-v { flex-wrap: wrap; font-weight: 600; }   /* a currency goes above its amount only on the narrowest phones */
+.hd .os2-cell .sp-v .hd2-fill { font-weight: 600; }
+.hd .os2-pb .hd2-fill.blur-overflow { width: auto; min-width: 0; }   /* the admin's name + email fades only when the full row is still too short */
+.hd .os2-rm .sp-v { display: block; font-weight: 500; overflow-wrap: anywhere; }   /* prose: wraps */
+@container spb (max-width: 239px) {   /* Markup Amount needs ~125px beside Offset Time */
+  .hd .os2-facts { grid-template-columns: minmax(0, 1fr); grid-template-areas: "t" "mk" "of" "ib" "pb" "rm"; }
+  .hd .os2-facts.is-manual { grid-template-areas: "t" "mr" "mk" "of" "ib" "pb" "rm"; }
+}
+@container spb (min-width: 420px) {
+  .hd .os2-facts { grid-template-areas: "t mk" "of ib" "pb pb" "rm rm"; }
+  .hd .os2-facts.is-manual { grid-template-areas: "t mr" "mk of" "ib ib" "pb pb" "rm rm"; }
+}
+@container spb (min-width: 500px) {   /* 3 columns: minimums 180 + 160 + 140 + dividers = 484px */
+  .hd .os2-facts { grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) minmax(140px, 1fr); grid-template-areas: "t mk of" "ib ib pb" "rm rm rm"; }
+  .hd .os2-facts.is-manual { grid-template-areas: "t mr mk" "of ib ib" "pb pb pb" "rm rm rm"; }
+}
+@container spb (min-width: 820px) {
+  .hd .os2-facts { grid-template-columns: minmax(180px, auto) minmax(140px, auto) minmax(100px, auto) minmax(180px, 1fr) minmax(140px, auto);
+    grid-template-areas: "t mk of ib pb" "rm rm rm rm rm"; }
+  .hd .os2-facts.is-manual { grid-template-columns: minmax(180px, auto) minmax(160px, auto) minmax(140px, auto) minmax(100px, auto) minmax(220px, 1fr);
+    grid-template-areas: "t mr mk of ib" "pb pb pb pb pb" "rm rm rm rm rm"; }
+}
 /* the two refund summaries: side by side when the card is wide */
 .hd .os2-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .hd .os2-sum td:first-child { color: #4b5563; }
@@ -609,8 +644,11 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-empty { margin: 0; color: #7c849a; }
 .hd .os2-fail { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-weight: 500; line-height: 20px; }
 .hd .os2-fail i { margin-top: 3px; color: #dc2626; }
+.hd .os2-gap { display: none; }   /* Supplier's blank rows across from the Client's Total Paid / Total Unpaid */
 @container spb (min-width: 700px) {
   .hd .os2-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .os2-gap { display: table-row; }
+  .hd .os2-gap + .os2-gap td { border-top-color: transparent; }   /* a line under Total Price, none inside the blank space; row heights stay equal to the Client's */
 }
 /* transactions when the table may not fit (needs ~730–870px with long amounts; wider still scrolls sideways): one block per transaction — ID and type on top, the date under
    them, then Debit / Credit and Balance Before / After as label-over-value pairs; Total keeps Debit / Credit in the same
