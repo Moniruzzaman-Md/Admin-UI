@@ -663,7 +663,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn td:empty { display: none; }
   .hd .os2-txn td { order: 3; }
   .hd .os2-txn td.os2-id { display: flex; order: 0; }
-  .hd .os2-txn .os2-type { order: 1; margin-left: auto; }
+  .hd .os2-txn .os2-type { order: 1; }   /* right after the ID (user, 2026-12-13); a long type on a phone drops under it whole */
   .hd .os2-txn .os-type-pill { white-space: nowrap; }
   .hd .os2-txn td.os2-at { order: 2; flex: 1 1 100%; margin-top: -6px; font-size: 13px; font-weight: 400; color: #4b5563; }
   .hd .os2-txn td[data-l] { display: flex; flex-wrap: wrap; align-items: baseline; flex: 1 1 calc(50% - 8px); align-self: flex-start; }   /* two label-over-value pairs a line; on a very narrow card the currency goes above its amount */
@@ -673,4 +673,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn .os2-total .os2-ft { flex: 1 1 auto; }
   .hd .os2-txn .os2-total td { background: none; }
   .hd .os2-txn .os2-net { margin-left: auto; text-align: right; }
+}
+/* medium cards (560–899px, e.g. a laptop with the sidebar open): the 2 × 2 pairs left wide empty boxes (user, 2026-12-13),
+   so ID · type ... date on one line and the four amounts on one line in four equal columns; Total's Debit / Credit sit
+   under the transactions' Debit / Credit. Four pairs need ~4 × 125px ("BDT 27,953.04") + gaps + padding < 560px */
+@container spb (min-width: 560px) and (max-width: 899px) {
+  .hd .os2-txn td.os2-at { order: 2; flex: 0 1 auto; margin-top: 0; margin-left: auto; }   /* ID · type ... date at the right */
+  .hd .os2-txn td[data-l] { order: 4; flex: 0 0 calc((100% - 48px) / 4); }
+  .hd .os2-txn tr { row-gap: 8px; }
+  .hd .os2-txn tbody tr::after { content: ''; order: 3; flex: 0 0 100%; height: 0; margin-top: -8px; }   /* ends the ID · date · type line */
 }
