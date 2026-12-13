@@ -382,10 +382,10 @@
     const d = new Date(String(s.booking_date).slice(0, 16)); d.setDate(d.getDate() + 1); d.setHours(13, 59);
     return iso(d > new Date() ? new Date() : d);
   })();
-  /* Other Section, redesigned (user, 2026-12-12): one card, its parts one below the other and open (no card inside the
-     card, no second level of collapsing); the card itself collapses. Same values as before */
+  /* Other Section, redesigned (user, 2026-12-12): one card, its parts one below the other (no card inside the card); the
+     card itself collapses. Each part collapses too and starts closed (user, 2026-12-13). Same values as before */
   const m = (cur, v) => `<span class="hd-sum-cur">${esc(cur)}</span>${num2(v)}`;
-  const part = (key, title, body) => `<div class="os2-part" data-os="${key}"><h3 class="os2-h">${title}</h3>${body}</div>`;
+  const part = (key, title, body) => `<div class="os2-part" data-os="${key}"><div class="os2-h" data-toggle><h3>${title}</h3><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="false">${fa('chevron-down', 'arrow')}</span></div><div class="os2-b" hidden>${body}</div></div>`;
   const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
 
   // Booking Cancellation Details. Manual bookings are cancelled only through a cancellation request → force cancel
@@ -403,20 +403,22 @@
   };
 
   // Transactions: the client's wallet postings for this booking. Live posts a refund as a full credit and a charge as its
-  // own debit. Types: Hold (payment for a booking), Visa (part-payment), Reconfirm, Refund, Cancellation Charge, Non Refundable
+  // own debit. Types: Hold (payment for a booking), Visa (part-payment), Reconfirm, Refund, Cancellation Charge.
+  // Nothing refunded (non-refundable, e.g. a cancelled visa booking) → nothing posted: non-refundable is not a ledger
+  // entry (user, 2026-12-13); the payment simply stays taken
   const txnBlock = () => {
     const rows = []; let bal = 20000 + (b.id * 3571) % 30000;
     const post = (pre, type, at, debit, credit) => { const before = bal; bal = Math.round((bal - debit + credit) * 100) / 100; rows.push({ id: `${pre}${String(6000 + b.id * 7 + rows.length).padStart(8, '0')}`, type, at, debit, credit, before, after: bal }); };
     if (paid > 0) post('INV', visa ? 'Visa' : st === 'RE CONFIRMED' ? 'Reconfirm' : 'Hold', s.booking_date, paid, 0);
-    if (['CANCELLED', 'FAILED'].includes(st) && paid > 0) {
+    if (['CANCELLED', 'FAILED'].includes(st) && paid > 0 && refund > 0) {
       post('OR', 'Refund', endedAt, 0, paid);
-      if (paid - refund > 0) post('INV', visa && st === 'CANCELLED' ? 'Non Refundable' : 'Cancellation Charge', endedAt, Math.round((paid - refund) * 100) / 100, 0);
+      if (paid - refund > 0) post('INV', 'Cancellation Charge', endedAt, Math.round((paid - refund) * 100) / 100, 0);
     }
     const d = rows.reduce((t, r) => t + r.debit, 0), c = rows.reduce((t, r) => t + r.credit, 0), net = Math.round((c - d) * 100) / 100;
     const body = !rows.length ? '<p class="os2-empty">No transactions found</p>'
       : `<div class="cp-tbl os2-txn"><table><thead><tr><th>Transaction ID</th><th>Transaction Date</th><th>Type</th><th class="cp-r">Debit</th><th class="cp-r">Credit</th><th class="cp-r">Balance Before</th><th class="cp-r">Balance After</th></tr></thead><tbody>${
-        rows.map(r => `<tr><td class="os2-id"><span>${r.id}</span>${COPY('transaction ID', r.id, true)}</td><td class="os2-nw">${dMY(r.at)} ${time24(r.at)}</td><td><span class="os-type-pill">${r.type}</span></td><td class="cp-r">${r.debit ? m(cur, r.debit) : '—'}</td><td class="cp-r${r.credit ? ' os-c-green' : ''}">${r.credit ? m(cur, r.credit) : '—'}</td><td class="cp-r os2-bal">${m(cur, r.before)}</td><td class="cp-r os2-bal">${m(cur, r.after)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><td colspan="3">Total</td><td class="cp-r">${m(cur, d)}</td><td class="cp-r">${m(cur, c)}</td><td colspan="2"></td></tr><tr class="os2-total"><td colspan="3">Net Amount</td><td colspan="2" class="cp-r">${net < 0 ? '− ' : ''}${m(cur, Math.abs(net))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+        rows.map(r => `<tr><td class="os2-id"><span>${r.id}</span>${COPY('transaction ID', r.id, true)}</td><td class="os2-nw os2-at">${dMY(r.at)} ${time24(r.at)}</td><td class="os2-type"><span class="os-type-pill">${r.type}</span></td><td class="cp-r" data-l="Debit">${r.debit ? m(cur, r.debit) : '—'}</td><td class="cp-r${r.credit ? ' os-c-green' : ''}" data-l="Credit">${r.credit ? m(cur, r.credit) : '—'}</td><td class="cp-r os2-bal" data-l="Balance Before">${m(cur, r.before)}</td><td class="cp-r os2-bal" data-l="Balance After">${m(cur, r.after)}</td></tr>`).join('')}</tbody>
+        <tfoot><tr><td colspan="3" class="os2-ft">Total</td><td class="cp-r" data-l="Debit">${m(cur, d)}</td><td class="cp-r" data-l="Credit">${m(cur, c)}</td><td colspan="2"></td></tr><tr class="os2-total"><td colspan="3" class="os2-ft">Net Amount</td><td colspan="2" class="cp-r os2-net">${net < 0 ? '− ' : ''}${m(cur, Math.abs(net))}</td><td colspan="2"></td></tr></tfoot></table></div>`;
     return part('txn', 'Transactions', body);
   };
 
