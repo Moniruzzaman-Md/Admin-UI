@@ -128,7 +128,7 @@
     const stars = Number(s.star_rating) > 0 ? `<span class="hd2-stars" role="img" aria-label="${Number(s.star_rating)}-star">${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Number(s.star_rating))}</span>` : '';
     // no hover tooltips in this card (user, 2026-12-12): the full values are in the info popup after the hotel name
     const plain = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow">${esc(v)}</span>` : NA;
-    // HCN highlighted (user, 2026-12-16: reservation staff copy it all the time): the whole box copies it. A span, so the text can still be selected
+    // HCN highlighted (user, 2026-12-16: reservation staff copy it all the time): a click on it copies it. A span, so the text can still be selected
     const hcn = s.hcn ? `<span class="hd-hcn" role="button" tabindex="0" data-copy="${esc(s.hcn)}" data-tooltip="Copy HCN" aria-label="Copy HCN ${esc(s.hcn)}">${plain(s.hcn, 'hd2-fill')}<i class="hd-hcn-ico" aria-hidden="true"></i></span>` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
     /* Telephone + Email (user, 2026-12-11): none to a couple of values in one field each, shown on one line separated by
        ", " (fades when too long). Copy: one value = the copy icon copies it; several = an info button opening the Hotel
@@ -140,7 +140,7 @@
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
     const info = `<button type="button" class="hd-info" data-hotel-info aria-label="Show the hotel's full details" data-tooltip="Hotel details">${fa('info-circle')}</button>`;
     const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${plain(s.hotel_name, 'hd2-fill')}</div>${info}${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
-      <div class="sp-flow hd2-band">${kv('HCN', hcn, ' sp-cell hd2-hcn')}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div>`;
+      <div class="sp-flow hd2-band">${kv('HCN', hcn, ` sp-cell hd2-hcn${s.hcn ? ' has-hcn' : ''}`)}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div>`;
     return `<section class="sp-card hd2-card" id="hotelCardNew"><div class="sp-h" data-toggle><h2>Hotel Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b hd2-b">${body}</div></section>`;
   })();
 

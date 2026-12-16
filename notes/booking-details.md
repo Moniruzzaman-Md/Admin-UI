@@ -180,4 +180,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: On phones Actions opens in the portal's side drawer instead of a sheet from the bottom (user).
 - 2026-12-16: Add/Update HCN only on Confirmed and Reconfirmed (user); the HCN itself still shows in Hotel Details on every status.
 - 2026-12-16: Modify rule written exactly (user): manual and Confirmed or Reconfirmed. Same result as before, since a manual booking never has another editable status.
-- 2026-12-16: Hotel Details: the HCN is highlighted (user: reservation staff copy it all the time). One click anywhere on it copies the full number. Only when there is an HCN; a missing one stays plain "Not Added Yet".
+- 2026-12-16: Hotel Details: the HCN is highlighted (user: reservation staff copy it all the time). One click on the number copies the full number. Only when there is an HCN; a missing one stays plain "Not Added Yet".
