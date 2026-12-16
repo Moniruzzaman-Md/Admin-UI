@@ -189,3 +189,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Guest and Room Details: room and guests take half the card each, in line with Client | Supplier in Cancellation Policies; room number, type and price start on the first guest's line. Contact No and Email are two rows, as in Hotel Details.
 - 2026-12-16: Guest and Room Details is now a full table: a row of column names, every value in its own column, one row per guest. Guest names and nationalities no longer fade, they wrap.
 - 2026-12-16: Guest and Room Details: Price is the last column (was after Meal).
+- 2026-12-16: Every price on the page (Supplier Price, Client Price, room prices, policy fees, commission, Other Section, the Client Price popup) prints the same way: currency code, a space, the amount with thousands separators and 2 decimals; the currency is its own element before the amount. Exchange rates are not prices and stay as they are.

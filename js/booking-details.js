@@ -23,7 +23,8 @@
   const osDate = v => { const p = parts(v); return p ? `${p.d} ${p.mo}, ${p.y} ${p.h}:${p.mi}` : ''; };   // 08 Dec, 2026 13:59 (no dot, 24-hour; user, 2026-12-12)
   const num2 = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const raw = v => String(Number(v));                                   // live prints these numbers as they come (300, 0.3, 120)
-  const osMoney = (cur, v) => `<span class="os-cur">${esc(cur)}</span>${num2(v)}`;
+  // every price on the page (HTML): soft grey currency, then the amount (user, 2026-12-16)
+  const price = (cur, v) => `<span class="hd-sum-cur">${esc(cur)}</span> ${num2(v)}`;
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   const NA_TEXT = 'Not Available';
   const NA = `<span class="hd-na">${NA_TEXT}</span>`;   // empty value
@@ -153,7 +154,7 @@
     + clientItem()
     + stayItem()
     + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status');
-  function amt(cur, v) { return v === '' || v == null ? '—' : `${cur} ${num2(v)}`; }
+  function amt(cur, v) { return v === '' || v == null ? '—' : price(cur, v); }
   // payment + refund icons after Supplier and Price's Client Price (user, 2026-12-12; were beside the Summary's client
   // price): the All Booking list's icons: paid green ✓, partial amber ◐, unpaid red ✕ (Refunded counts as Fully Paid),
   // then the refund icon when the booking has a refund
@@ -188,20 +189,20 @@
     const n = Number(ps.noOfRooms) || rooms.length || 1, mt = ps.markupType;
     const same = !sc || sc === cc;
     const how = mt === 'Percent' && ps.markupRule !== '' ? `${+ps.markupRule}%` : mt === 'Fixed' ? `${raw(ps.markupRule)} × ${n}` : '';
-    const details = [[n === 1 ? 'Supplier price' : `Supplier price (${n} rooms)`, esc(amt(sc || cc, ps.supplierPrice))],
+    const details = [[n === 1 ? 'Supplier price' : `Supplier price (${n} rooms)`, amt(sc || cc, ps.supplierPrice)],
       ['Rate', same ? 'Same currency' : `${esc(sc)} 1 = ${esc(cc)} ${ps.conversionRate === '' ? '—' : +ps.conversionRate}`],
       ...(same ? [] : [['Reverse rate', `${esc(cc)} 1 = ${esc(sc)} ${ps.reverseRate === '' || ps.reverseRate == null ? '—' : +ps.reverseRate}`]]),
-      ['Converted', esc(amt(cc, ps.convertedPrice))],
-      ['Markup', Number(ps.markupAmount) ? `+ ${esc(amt(cc, ps.markupAmount))}${how ? ` <span class="muted">(${esc(how)})</span>` : ''}` : `${esc(amt(cc, 0))} <span class="muted">(no markup)</span>`],
-      ['Client total price', `<b>${esc(amt(cc, ps.finalPrice))}</b>`],
+      ['Converted', amt(cc, ps.convertedPrice)],
+      ['Markup', Number(ps.markupAmount) ? `+ ${amt(cc, ps.markupAmount)}${how ? ` <span class="muted">(${esc(how)})</span>` : ''}` : `${amt(cc, 0)} <span class="muted">(no markup)</span>`],
+      ['Client total price', `<b>${amt(cc, ps.finalPrice)}</b>`],
       null,
       ['Payment', esc(paidAs)],
       // Paid only for a Partially Paid booking (user, 2026-12-12: not for Fully Paid or Unpaid, where it says nothing new)
-      ...(paidAs === 'Partially Paid' ? [['Paid', `${esc(amt(cc, Bookings.paidOf(b)))} of ${esc(amt(cc, ps.finalPrice))}`]] : [])];
+      ...(paidAs === 'Partially Paid' ? [['Paid', `${amt(cc, Bookings.paidOf(b))} of ${amt(cc, ps.finalPrice)}`]] : [])];
     // Due (user, 2026-12-12): what is still to pay, for a Partially Paid or Unpaid booking
     // not for a Cancelled booking (user, 2026-12-12): nothing is due on it
-    if (paidAs !== 'Fully Paid' && st !== 'CANCELLED' && ps.finalPrice !== '' && ps.finalPrice != null) details.push(['Due', `<b>${esc(amt(cc, Math.round((Number(ps.finalPrice) - Number(Bookings.paidOf(b) || 0)) * 100) / 100))}</b>`]);
-    if (refund != null) details.push(['Refunded', esc(amt(cc, refund))]);
+    if (paidAs !== 'Fully Paid' && st !== 'CANCELLED' && ps.finalPrice !== '' && ps.finalPrice != null) details.push(['Due', `<b>${amt(cc, Math.round((Number(ps.finalPrice) - Number(Bookings.paidOf(b) || 0)) * 100) / 100)}</b>`]);
+    if (refund != null) details.push(['Refunded', amt(cc, refund)]);
     // auto calculated markup (user, 2026-12-12): how the rule came from the quoted prices, worded as the booking form's popup
     // (cost = quoted supplier total × rate; difference = quoted client price − cost; Percent: ÷ cost, Fixed: ÷ rooms)
     const S = Number(ps.autoSupplier), C = Number(ps.autoClient), N = Number(ps.autoRooms);
@@ -265,7 +266,6 @@
      (No at-a-glance counts: the Summary covers that; user 2026-12-11): each room
      with its type, meal, price and guests (lead marked, nationality, adult or child with age); the booking's email and contact no last. */
   const grCard = (() => {
-    const PC = esc(ps.portalCurrency);
     const age = g => g.child_age !== '' && g.child_age != null ? ` <span class="hd2-dot">·</span> ${esc(g.child_age)} yrs` : ` <span class="hd2-dot">·</span> ${NA}`;
     // every value in the table is shown in full (it wraps)
     const full = v => String(v ?? '').trim() ? esc(v) : NA;
@@ -275,7 +275,7 @@
         + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}<span class="hd2-dot gr-sep"> ·</span></span><span class="gr-type">${kid ? `Child${age(g)}` : orNA(g.type)}</span></div></li>`;
     };
     const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><div class="gr-rtype">${full(r.room_type)}</div><div class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span><span>${full(r.meal || s.meal)}</span></div></div>`
-      + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul><span class="gr-price" data-tooltip="Room price">${PC} ${num2(r._cust)}</span></div>`;
+      + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul><span class="gr-price" data-tooltip="Room price">${price(ps.portalCurrency, r._cust)}</span></div>`;
     // column names; with less width the meal shares the room type's column and the guest's type the nationality's, then both go under the guest's name
     const head = '<div class="gr-room gr-th"><div class="gr-rh"><span class="gr-rno">Room</span><span class="gr-rtype">Room Type<span class="gr-mid">, Meal</span></span><span class="gr-meal gr-wide">Meal</span></div><div class="gr-gl"><div class="gr-g"><span class="gr-gname">Guest</span><div class="gr-gmeta"><span class="gr-nat">Nationality<span class="gr-mid">, Type</span></span><span class="gr-type gr-wide">Type</span></div></div></div><span class="gr-price">Price</span></div>';
     const body = `<div class="gr-rooms">${rooms.length ? head + rooms.map(room).join('') : NA}</div>
@@ -290,14 +290,14 @@
      amount on the page (1,837.44; user, 2026-12-16; live prints them raw); conversion rate and markup rule stay as they come. */
   const spBody = (() => {
     const same = ps.supplierCurrency === ps.portalCurrency, n = Number(ps.noOfRooms) || rooms.length || 1, flat = ps.markupType === 'Fixed';
-    const rate = same ? 1 : Number(ps.conversionRate), rev = same ? 1 : Number(ps.reverseRate), SC = esc(ps.supplierCurrency), PC = esc(ps.portalCurrency);
+    const rate = same ? 1 : Number(ps.conversionRate), rev = same ? 1 : Number(ps.reverseRate);
     const cell = (k, v, extra = '') => `<div class="sp-cell${extra}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
     const mk = ps.markupRule === '' || ps.markupRule == null ? '-' : flat ? `${raw(ps.markupRule)} (F)${n > 1 ? ` × ${n}` : ''}` : `${raw(ps.markupRule)} %`;
     const ref = s.reference_no ? `<span class="blur-overflow cursor-pointer" data-tooltip="${esc(s.reference_no)}">${esc(s.reference_no)}</span>${COPY('supplier reference', s.reference_no, true)}` : NA;
     // fine print (rate lines, calculation line, flat-markup note) moved into the Client Price breakdown popup, opened from
     // the info button after "Client Price" (user, 2026-12-12)
     const info = ps.finalPrice === '' || ps.finalPrice == null ? '' : `<button type="button" class="hd-info" data-price-calc aria-label="Show how the client price is calculated" data-tooltip="Calculation breakdown">${fa('info-circle')}</button>`;
-    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}${cell('Supplier Price', `${SC} ${num2(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${PC} ${num2(ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
+    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}${cell('Supplier Price', price(ps.supplierCurrency, ps.supplierPrice))}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${price(ps.portalCurrency, ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
   })();
   const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
 
@@ -326,7 +326,7 @@
      — client and supplier policies are separate lists and stay so). Fee 0 = Free. Essential information under the scope's title. */
   const cpCard = (() => {
     const when = v => `<span class="cp-when">${esc(dMY(v))} ${esc(time24(v))}</span>`;   // a range wraps between its dates, never inside one
-    const fee = (p, cur) => Number(p.cancellationPrice) > 0 ? `<span class="hd-sum-cur">${esc(cur)}</span>${num2(p.cancellationPrice)}` : '<span class="cp-free">Free</span>';
+    const fee = (p, cur) => Number(p.cancellationPrice) > 0 ? price(cur, p.cancellationPrice) : '<span class="cp-free">Free</span>';
     const tz = s.tz?.mode === 'UTC' && s.tz.hours !== '' ? `UTC ${s.tz.sign}${s.tz.hours}:${s.tz.mins || '00'}` : 'Local';
     // the period, worded as the live card words it: first = Until ‹to›, last = From ‹from›, others ‹from› – ‹to›
     const period = (p, i, n) => !p.fromDate && !p.toDate ? '-' : !p.fromDate ? `Until ${when(p.toDate)}` : !p.toDate ? `From ${when(p.fromDate)}`
@@ -379,7 +379,7 @@
   const fetchCommission = () => b.commission ? { ...b.commission }
     : String(s.commission_amount ?? '').trim() !== '' ? { amount: s.commission_amount, staff: b.createdBy, at: b.createdAt } : null;
   const cmView = c => `<div class="rm-list cm-box"><div class="rm-item"><span class="rm-ava" aria-hidden="true">${esc(String(c.staff || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?')}</span><div class="rm-body"><div class="rm-meta"><div class="rm-parts"><span class="rm-name">${orNA(c.staff)}</span>${userEmail(c.staff) ? `<span class="rm-mail">${esc(userEmail(c.staff))}</span>` : ''}${osDate(c.at) ? `<span class="rm-at">${esc(osDate(c.at))}</span>` : ''}</div></div>`
-    + `<div class="cm-line"><span class="cm-amt"><span class="hd-sum-cur">${esc(PCUR)}</span> ${num2(c.amount)}</span><button type="button" class="cc-more cm-edit" data-cm-edit>${fa('pen')} Edit</button></div></div></div></div>`;
+    + `<div class="cm-line"><span class="cm-amt">${price(PCUR, c.amount)}</span><button type="button" class="cc-more cm-edit" data-cm-edit>${fa('pen')} Edit</button></div></div></div></div>`;
   // the amount box (user, 2026-12-12: "design properly"): a framed row like the Remarks box: "Commission amount" with the
   // limit under it on the left (the limit line turns into the error when too much), the amount and Add / Save (+ Cancel) on the right
   const cmLimit = markupMax != null ? `Up to ${esc(PCUR)} ${num2(markupMax)} (total markup)` : '';
@@ -397,7 +397,7 @@
   })();
   /* Other Section, redesigned (user, 2026-12-12): one card, its parts one below the other (no card inside the card); the
      card itself collapses. Each part collapses too and starts closed (user, 2026-12-13). Same values as before */
-  const m = (cur, v) => `<span class="hd-sum-cur">${esc(cur)}</span>${num2(v)}`;
+  const m = price;
   const part = (key, title, body) => `<div class="os2-part" data-os="${key}"><div class="os2-h" data-toggle><h3>${title}</h3><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="false">${fa('chevron-down', 'arrow')}</span></div><div class="os2-b" hidden>${body}</div></div>`;
   const kv = (k, v, cls = '') => `<div class="hd2-kv-item${cls}"><div class="sp-k">${k}</div><div class="sp-v">${v}</div></div>`;
 

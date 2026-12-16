@@ -133,7 +133,9 @@
 .modal-details .muted { font-weight: 400; color: var(--text-3); }
 .hd .hd-sum-sep { margin: 0 2px; font-size: 20px; line-height: 12px; position: relative; top: -1px; }
 .hd .hd-sum-arrow { color: #7a7877; font-weight: 400; }
-.hd .hd-sum-cur { font-size: 12px; font-weight: 400; color: #9e9e9e; margin-right: -2px; }
+/* the currency of every price, popups too: soft grey before the amount (user, 2026-12-16) */
+.hd-sum-cur { font-size: 12px; font-weight: 400; color: #9e9e9e; }
+.hd .sp-v > .hd-sum-cur { margin-right: -2px; }   /* a flex row: its gap is wider than a space */
 .hd .hd-sum-value { font-variant-numeric: tabular-nums; }
 /* payment: the All Booking list's icon colours */
 .hd .hd-pay-ico { font-size: 14px; }
@@ -527,7 +529,6 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .cp-tbl:not(.os2-txn) :is(th, td):first-child { padding-left: 16px; }   /* in line with the section title */
 .hd .cp-tbl:not(.os2-txn) :is(th, td):last-child { padding-right: 16px; }
 .hd .cp-r { text-align: right; white-space: nowrap; font-weight: 600; }
-.hd .cp-tbl .hd-sum-cur { margin-right: 4px; }
 .hd .cp-when, .hd .cp-tz { white-space: nowrap; }
 .hd .cp-free { color: #10B981; font-weight: 600; }
 /* wide card: Client | Supplier side by side */
@@ -643,7 +644,6 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-h .arrow-btn i { font-size: 12px; }
 .hd .os2-h .arrow { transform: rotate(-90deg); transition: transform .15s; }   /* closed: points right, like the card chevrons */
 .hd .os2-h .arrow.rotate { transform: none; }
-.hd .os2-card .hd-sum-cur { margin-right: 4px; }
 /* cancellation facts: as many columns as fit, Remarks across the whole row */
 .hd .os2-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
 .hd .os2-kv .sp-v { font-weight: 500; overflow-wrap: anywhere; }
@@ -662,7 +662,6 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-t { grid-area: t; } .hd .os2-mr { grid-area: mr; } .hd .os2-ib { grid-area: ib; } .hd .os2-mk { grid-area: mk; }
 .hd .os2-of { grid-area: of; } .hd .os2-pb { grid-area: pb; } .hd .os2-rm { grid-area: rm; }
 .hd .os2-cell .sp-v { flex-wrap: wrap; font-weight: 600; }   /* a currency goes above its amount only on the narrowest phones */
-.hd .os2-cell .sp-v .hd-sum-cur { margin-right: 0; }   /* the row's own gap is enough */
 .hd .os2-cell .sp-v .hd2-fill { font-weight: 600; }
 .hd .os2-pb .hd2-fill.blur-overflow { width: auto; min-width: 0; }   /* the admin's name + email fades only when the full row is still too short */
 .hd .os2-rm .sp-v { display: block; font-weight: 500; overflow-wrap: anywhere; }   /* prose: wraps */
