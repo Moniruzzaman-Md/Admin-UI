@@ -81,30 +81,28 @@
   const NO_MODIFY = ['FAILED', 'CANCELLED', 'REQUESTED FOR CANCEL', 'FORCE CANCEL', 'CANCELLATION IN PROGRESS'];
   const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
-  /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Every other action is in Actions, in groups: the booking's
-     own actions (the status's next step first) · Download choices · history · the cancelling action, red, last.
-     The popup is a list under the button, or (phones) a sheet sliding up from the bottom */
-  const act = (label, icon, text = label, cls = '') => `<button type="button" class="hd-pi${cls}" data-act="${esc(label)}"><span class="hd-pi-ico" aria-hidden="true">${icon}</span><span>${esc(text)}</span></button>`;
-  const hcnAct = s.hcn ? 'Update HCN' : 'Add HCN';
+  /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Actions holds the portal's own buttons for the status, with
+     their names, icons and colours, in the portal's order but the cancelling one last. Download and History open their
+     choices under themselves, one at a time. The popup is under the button, or (phones) a sheet from the bottom */
+  const btn = (label, icon, look) => `<button type="button" class="hd-mb is-${look}" data-act="${label}"><span class="hd-mb-ico" aria-hidden="true">${icon}</span><span>${label}</span></button>`;
+  const more = (label, icon, look, choices) => `<div class="hd-mg"><button type="button" class="hd-mb is-${look}" aria-expanded="false" aria-controls="hdSub-${label}" data-sub><span class="hd-mb-ico" aria-hidden="true">${icon}</span><span>${label}</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
+      <div class="hd-sub" id="hdSub-${label}" role="group" aria-label="${label}" inert><div><div class="hd-sub-in">${choices.map(t => `<button type="button" class="hd-sb" data-act="${label}: ${esc(t)}">${esc(t)}</button>`).join('')}</div></div></div></div>`;
   const when = (...list) => list.includes(st);
-  const GROUPS = [
-    [
-      [when('CONFIRMED') && !visa, 'Reconfirm', fa('check')],
-      [when('CANCELLATION IN PROGRESS'), 'Show Quotation', fa('file-alt')],
-      [when('RE CONFIRMED') || (when('CONFIRMED') && visa), 'Invoice', fa('file-invoice')],
-      [manual && !NO_MODIFY.includes(st), 'Modify', fa('pen')],
-      [!when('CANCELLED'), hcnAct, fa('plus')],
-    ].filter(([show]) => show).map(([, label, icon]) => act(label, icon)),
-    when('RE CONFIRMED') ? ['<div class="hd-pop-lb">Download</div>', ...(b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'])
-      .map(t => act(`Download: ${t}`, fa('download'), t))] : [],
-    ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'].map(t => act(`History: ${t}`, fa('history'), t)),
-    when('CONFIRMED', 'RE CONFIRMED') ? [act('Cancel Booking', cancelIcon, 'Cancel Booking', ' is-danger')]
-      : when('REQUESTED FOR CANCEL', 'FORCE CANCEL') ? [act('Force Cancel', cancelIcon, 'Force Cancel', ' is-danger')] : [],
+  const MENU = [
+    [when('RE CONFIRMED'), () => more('Download', fa('download'), 'green', b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'])],
+    [when('RE CONFIRMED') || (when('CONFIRMED') && visa), () => btn('Invoice', fa('download'), 'light')],
+    [manual && !NO_MODIFY.includes(st), () => btn('Modify', fa('pen'), 'light')],
+    [when('CONFIRMED') && !visa, () => btn('Reconfirm', fa('check'), 'navy')],
+    [true, () => more('History', fa('undo'), 'light', ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'])],
+    [!when('CANCELLED'), () => btn(s.hcn ? 'Update HCN' : 'Add HCN', fa('plus-circle'), 'navy')],
+    [when('CANCELLATION IN PROGRESS'), () => btn('Show Quotation', cancelIcon, 'red')],
+    [when('CONFIRMED', 'RE CONFIRMED'), () => btn('Cancel Booking', cancelIcon, 'red')],
+    [when('REQUESTED FOR CANCEL', 'FORCE CANCEL'), () => btn('Force Cancel', cancelIcon, 'red')],
   ];
   const ACTIONS = `<button type="button" class="hd-refresh" data-refresh data-tooltip="Refresh" data-tooltip-if-icon aria-label="Refresh">${fa('redo-alt')}<span>Refresh</span></button>
     <button type="button" class="btn btn-primary nz-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop" data-pop><span>Actions</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
     <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="hd-pop-h"><span>Actions</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div>
-    <div class="hd-pop-b">${GROUPS.filter(g => g.length).map(g => g.join('')).join('<div class="hd-pop-sep" role="separator"></div>')}</div></div></dialog>`;
+    <div class="hd-pop-b">${MENU.filter(([show]) => show).map(([, html]) => html()).join('')}</div></div></dialog>`;
 
   /* ---------- Hotel Details ---------- */
   // Booking Status: live's label + colour of the SHOWN status (CANCELLATION IN PROGRESS shows its previous status)
@@ -475,10 +473,12 @@
     ccText.classList.toggle('cut', !ccText.nextElementSibling.hidden);
   }).observe(ccText);
   /* header popup (Actions): a native modal dialog, so focus stays inside, Escape closes it and focus goes
-     back to its button; a click outside closes it. Phones (SHEET): slides up from the bottom, and down again on close */
+     back to its button; a click outside closes it. It opens and closes with a short animation; phones (SHEET): slides up from the bottom, and down again */
+  const toggleSub = (b, open) => { b.setAttribute('aria-expanded', String(open)); b.nextElementSibling.inert = !open; };
+  const closeSubs = (d, but) => d.querySelectorAll('[data-sub][aria-expanded="true"]').forEach(b => { if (b !== but) toggleSub(b, false); });
   const SHEET = matchMedia('(max-width: 639px)');
   const closeMenus = () => page.querySelectorAll('.hd-pop[open]:not(.is-closing)').forEach(d => {
-    if (!SHEET.matches || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.close(); return; }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.close(); return; }
     d.classList.add('is-closing'); setTimeout(() => d.close(), 180);
   });
   const openPop = btn => {
@@ -486,7 +486,7 @@
     d.style.top = d.style.left = d.style.maxHeight = '';
     d.showModal(); btn.setAttribute('aria-expanded', 'true');
     if (!SHEET.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.maxHeight = `${innerHeight - r.bottom - 12}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
-    d.querySelector('.hd-pi').focus({ preventScroll: true });
+    d.querySelector('.hd-mb').focus({ preventScroll: true });
   };
   const activate = e => {
     if (e.target.closest('#hdBack')) { location.href = back; return; }
@@ -502,6 +502,8 @@
     }
     const pb = e.target.closest('[data-pop]');
     if (pb) { openPop(pb); return; }
+    const sb = e.target.closest('[data-sub]');
+    if (sb) { closeSubs(sb.closest('.hd-pop'), sb); toggleSub(sb, sb.getAttribute('aria-expanded') !== 'true'); return; }
     if (e.target.closest('[data-pop-close]') || e.target.matches('.hd-pop')) { closeMenus(); return; }   // × or outside (the backdrop is the dialog itself)
     const rf = e.target.closest('[data-refresh]');
     if (rf) {   // the icon turns while refreshing; clicks during that are ignored
@@ -541,11 +543,11 @@
   page.addEventListener('click', activate);
   page.querySelectorAll('.hd-pop').forEach(d => {
     d.addEventListener('cancel', e => { e.preventDefault(); closeMenus(); });   // Escape
-    d.addEventListener('close', () => { d.classList.remove('is-closing'); const t = d.previousElementSibling; t.setAttribute('aria-expanded', 'false'); t.focus({ preventScroll: true }); });
+    d.addEventListener('close', () => { d.classList.remove('is-closing'); closeSubs(d); const t = d.previousElementSibling; t.setAttribute('aria-expanded', 'false'); t.focus({ preventScroll: true }); });
     d.addEventListener('keydown', e => {   // ↑ ↓ move between the actions
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       e.preventDefault();
-      const L = [...d.querySelectorAll('.hd-pi')], i = L.indexOf(document.activeElement);
+      const L = [...d.querySelectorAll('.hd-mb, .hd-sb')].filter(x => !x.closest('[inert]')), i = L.indexOf(document.activeElement);
       L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus();
     });
   });

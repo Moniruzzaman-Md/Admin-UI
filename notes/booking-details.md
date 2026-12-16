@@ -17,15 +17,13 @@ Scope: the whole page (built 2026-12-10), in the live page's own format, colours
 
 ## Header buttons
 
-Only two buttons: **Refresh · Actions** (2026-12-16), on every status. Everything else is in Actions, in this order; a group with nothing to show is left out:
+Only two buttons: **Refresh · Actions** (2026-12-16), on every status. Actions holds the portal's own buttons for the booking's status, in this order (which show when: tables below):
 
-1. Reconfirm · Show Quotation · Invoice · Modify · Add/Update HCN (those the booking gets)
-2. Download: its choices, under a "Download" label
-3. Status History · HCN History · Booking History
-4. Cancel Booking, or Force Cancel
+Download ▾ · Invoice · Modify · Reconfirm · History ▾ · Add/Update HCN · Show Quotation / Cancel Booking / Force Cancel
 
+- Download and History open their choices under themselves inside the menu; opening one closes the other, and both are closed again the next time the menu opens.
 - Refresh: icon and text; on phones (under 640px wide) the icon only, with its name as the tooltip. The icon turns until the refresh finishes; clicks during that do nothing.
-- Actions opens a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
+- Actions opens a menu under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
 
 ### When each action shows
 
@@ -178,3 +176,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Header buttons made compact (user: the row didn't fit phones): Refresh, one main button by status, and More for the rest; a popup sliding up from the bottom on phones. Same actions and conditions as before.
 - 2026-12-16: Only Refresh and Actions outside (user); the main button, Download, History and More are now all in Actions.
 - 2026-12-16: Refresh button redesigned (user); it now shows when a refresh is running.
+- 2026-12-16: Actions menu redesigned (user): the portal's own buttons by status, Download and History opening in place, and an open/close animation.

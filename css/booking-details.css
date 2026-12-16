@@ -66,18 +66,34 @@
 .hd .hd-refresh[aria-busy="true"] { background: #f2f3fc; cursor: default; }
 .hd .hd-refresh[aria-busy="true"] i { animation: hd-turn .9s linear infinite; }
 @keyframes hd-turn { to { transform: rotate(360deg); } }
-/* the popup: a list under its button */
-.hd-pop { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 210px; max-height: calc(100dvh - 16px); overflow: auto; color: #141a2e; background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; box-shadow: 0 8px 24px rgba(16, 24, 40, .16); }
+.hd .hd-actions .hd-caret { transition: transform .2s ease; }
+.hd .hd-mb .hd-caret { margin-left: auto; }
+.hd .hd-actions [aria-expanded="true"] .hd-caret { transform: rotate(180deg); }
+/* the popup: the portal's buttons under each other (user, 2026-12-16) */
+.hd-pop { position: fixed; inset: auto; margin: 0; padding: 0; width: 220px; max-height: calc(100dvh - 16px); overflow: auto; color: #141a2e; background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .18); transform-origin: top right; animation: hd-drop .18s ease-out; }
+.hd-pop.is-closing { opacity: 0; transform: translateY(-6px) scale(.96); transition: opacity .18s ease-in, transform .18s ease-in; }
 .hd-pop::backdrop { background: transparent; }
 .hd-pop-h { display: none; }
-.hd-pop-b { padding: 6px; }
-.hd .hd-pi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #141a2e; font-size: 14px; font-weight: 500; line-height: 20px; text-align: left; white-space: nowrap; cursor: pointer; }
-.hd .hd-pi:hover, .hd .hd-pi:focus-visible { background: #f2f3fc; outline: 0; }
-.hd .hd-pi-ico { flex: none; width: 18px; text-align: center; color: #7c849a; }
-.hd .hd-pi.is-danger, .hd .hd-pi.is-danger .hd-pi-ico { color: #dc2626; }
-.hd .hd-pi.is-danger:hover, .hd .hd-pi.is-danger:focus-visible { background: #fef2f2; }
-.hd-pop-sep { height: 1px; margin: 6px 4px; background: #e4e7ef; }
-.hd-pop-lb { padding: 4px 10px; font-size: 12px; line-height: 16px; color: #7c849a; }
+.hd-pop-b { display: grid; gap: 6px; padding: 8px; }
+.hd .hd-mb { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 12px; border: 1px solid; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1; text-align: left; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.hd .hd-mb-ico { flex: none; display: inline-flex; justify-content: center; width: 18px; }
+.hd .hd-mb-ico .bookmark-remove-btn { margin: 0; color: inherit; }
+.hd .hd-mb:focus-visible, .hd .hd-sb:focus-visible { outline: 2px solid #0000aa; outline-offset: 1px; }
+.hd .hd-mb.is-light { background: #f2f3fc; border-color: #e3e5f7; color: #141a2e; }
+.hd .hd-mb.is-light:hover, .hd .hd-mb.is-light[aria-expanded="true"] { background: #e3e7f8; }
+.hd .hd-mb.is-navy { background: #0000aa; border-color: #0000aa; color: #fff; }
+.hd .hd-mb.is-navy:hover { background: #000088; }
+.hd .hd-mb.is-green { background: #149e0d1a; border-color: #149e0d4d; color: #0f7d0a; }
+.hd .hd-mb.is-green:hover, .hd .hd-mb.is-green[aria-expanded="true"] { background: #149e0d33; }
+.hd .hd-mb.is-red { background: #f341411a; border-color: #f341413d; color: #d92d2d; }
+.hd .hd-mb.is-red:hover { background: #f3414133; }
+/* Download / History: the choices open under the button */
+.hd-sub { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .2s ease, opacity .2s ease; }
+.hd-sub > div { min-height: 0; overflow: hidden; }
+[aria-expanded="true"] + .hd-sub { grid-template-rows: 1fr; opacity: 1; }
+.hd-sub-in { display: grid; margin: 4px 0 2px 20px; padding: 2px 2px 2px 8px; border-left: 2px solid #e4e7ef; }
+.hd .hd-sb { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: #141a2e; font-size: 14px; font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer; }
+.hd .hd-sb:hover { background: #f2f3fc; color: #0000aa; }
 /* phones: title and buttons stay on one line (the narrowest wrap the buttons under it); the popup is a sheet from the bottom */
 @media (max-width: 639px) {
   .hd .title-row { flex-wrap: wrap; gap: 8px; }
@@ -88,17 +104,18 @@
   .hd .hd-actions > .nz-button { padding-left: 12px; padding-right: 12px; }
   .hd-pop { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; border: 0; border-radius: 16px 16px 0 0; animation: hd-sheet .22s ease-out; }
   .hd-pop::backdrop { background: rgba(16, 24, 40, .45); animation: hd-fade .22s ease-out; }
-  .hd-pop.is-closing { transform: translateY(100%); transition: transform .18s ease-in; }
+  .hd-pop.is-closing { opacity: 1; transform: translateY(100%); transition: transform .18s ease-in; }
   .hd-pop.is-closing::backdrop { opacity: 0; transition: opacity .18s ease-in; }
   .hd-pop-h { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; background: #fff; border-bottom: 1px solid #e4e7ef; font-size: 16px; font-weight: 600; }
   .hd-pop-x { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: #7c849a; font-size: 16px; cursor: pointer; }
-  .hd-pop-b { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
-  .hd-pop-lb { padding: 6px 12px; }
-  .hd .hd-pi { padding: 12px; font-size: 15px; line-height: 22px; }
+  .hd-pop-b { gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  .hd .hd-mb { height: 44px; padding: 0 14px; font-size: 15px; }
+  .hd .hd-sb { height: 44px; font-size: 15px; }
 }
 @keyframes hd-sheet { from { transform: translateY(100%); } }
+@keyframes hd-drop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
 @keyframes hd-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hd-pop, .hd-pop::backdrop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .hd-pop, .hd-pop::backdrop { animation: none !important; } .hd-sub, .hd .hd-caret { transition: none !important; } }
 .hd .custom-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
 /* redesign: summary section at the top (filled bit by bit) */
 /* dividers = the 1px gaps showing the grey background, so they stay right however the items wrap */
