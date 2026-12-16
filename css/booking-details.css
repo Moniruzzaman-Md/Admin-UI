@@ -55,12 +55,12 @@
 .hd .subtitle { font-weight: 400; font-size: 12px; line-height: 100%; color: #7a7877; }
 .hd .nz-button { font-size: 14px !important; font-weight: 700 !important; }
 /* ---------- header actions (user, 2026-12-16): Refresh · Actions ---------- */
-.hd .hd-actions { display: flex; gap: 6px; }
-.hd .hd-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; white-space: nowrap; }
+.hd .hd-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }   /* both buttons the same size (user, 2026-12-16) */
+.hd .hd-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; line-height: 1; white-space: nowrap; }
 .hd .hd-actions i { font-size: 14px; }
 .hd .hd-actions .hd-caret { font-size: 10px; }
 /* Refresh (user, 2026-12-16): white with a thin border and navy icon and text (phones: icon only), quieter than Actions; the icon turns while refreshing */
-.hd .hd-refresh { padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid #d5d9e6; border-radius: 6px; background: #fff; color: #0000aa; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.hd .hd-refresh { font-size: 14px; font-weight: 700; border: 1px solid #d5d9e6; border-radius: 6px; background: #fff; color: #0000aa; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
 .hd .hd-refresh:hover { background: #f2f3fc; border-color: #a9afd6; }
 .hd .hd-refresh:focus-visible { outline: 2px solid #0000aa; outline-offset: 2px; }
 .hd .hd-refresh[aria-busy="true"] { background: #f2f3fc; cursor: default; }
@@ -82,8 +82,8 @@
 @media (max-width: 639px) {
   .hd .title-row { flex-wrap: wrap; gap: 8px; }
   .hd .title-row h6 { font-size: 16px; }
-  .hd .hd-actions { margin-left: auto; }
-  .hd .hd-refresh { width: 42px; padding: 0; }
+  .hd .hd-actions { grid-auto-columns: auto; margin-left: auto; }
+  .hd .hd-actions > .hd-refresh { width: 36px; padding: 0; }
   .hd .hd-refresh span { display: none; }
   .hd .hd-actions > .nz-button { padding-left: 12px; padding-right: 12px; }
   .hd-pop { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; border: 0; border-radius: 16px 16px 0 0; animation: hd-sheet .22s ease-out; }
