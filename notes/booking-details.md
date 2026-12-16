@@ -24,6 +24,7 @@ Only two buttons: **Refresh · Actions** (2026-12-16), on every status. Everythi
 3. Status History · HCN History · Booking History
 4. Cancel Booking, or Force Cancel
 
+- Refresh: its icon turns until the refresh finishes; clicks during that do nothing.
 - Actions opens a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
 
 ### When each action shows
@@ -176,3 +177,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: The same in every other section (user): no boxes inside a card. Supplier and Price, Hotel Details, Cancellation Policies and Other Section (Cancellation Details, refund summaries, Transactions) run edge to edge with divider lines and light heads; Remarks has a line between remarks; only inputs keep a border. Same data, order and wording.
 - 2026-12-16: Header buttons made compact (user: the row didn't fit phones): Refresh, one main button by status, and More for the rest; a popup sliding up from the bottom on phones. Same actions and conditions as before.
 - 2026-12-16: Only Refresh and Actions outside (user); the main button, Download, History and More are now all in Actions.
+- 2026-12-16: Refresh button redesigned (user); it now shows when a refresh is running.

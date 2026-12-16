@@ -54,14 +54,18 @@
 .hd .title-row h6 i { font-size: 16px; margin-right: 2px; }
 .hd .subtitle { font-weight: 400; font-size: 12px; line-height: 100%; color: #7a7877; }
 .hd .nz-button { font-size: 14px !important; font-weight: 700 !important; }
-.hd .custom-btn { padding: 10px 12px; border-radius: 6px; font-weight: 600; font-size: 14px; box-shadow: none; border: 1px solid #4A2BF11A; color: #000; background-color: #f2f3fc; }
-.hd .custom-btn:hover { background-color: #ced7f3; color: #000; }
 /* ---------- header actions (user, 2026-12-16): Refresh · Actions ---------- */
 .hd .hd-actions { display: flex; gap: 6px; }
 .hd .hd-actions > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; white-space: nowrap; }
 .hd .hd-actions i { font-size: 14px; }
 .hd .hd-actions .hd-caret { font-size: 10px; }
-.hd .hd-refresh { width: 42px; padding: 0; }
+/* Refresh (user, 2026-12-16): white with a thin border and a navy icon, quieter than Actions; the icon turns while refreshing */
+.hd .hd-refresh { width: 42px; padding: 0; border: 1px solid #d5d9e6; border-radius: 6px; background: #fff; color: #0000aa; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.hd .hd-refresh:hover { background: #f2f3fc; border-color: #a9afd6; }
+.hd .hd-refresh:focus-visible { outline: 2px solid #0000aa; outline-offset: 2px; }
+.hd .hd-refresh[aria-busy="true"] { background: #f2f3fc; cursor: default; }
+.hd .hd-refresh[aria-busy="true"] i { animation: hd-turn .9s linear infinite; }
+@keyframes hd-turn { to { transform: rotate(360deg); } }
 /* the popup: a list under its button */
 .hd-pop { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 210px; max-height: calc(100dvh - 16px); overflow: auto; color: #141a2e; background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; box-shadow: 0 8px 24px rgba(16, 24, 40, .16); }
 .hd-pop::backdrop { background: transparent; }

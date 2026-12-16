@@ -101,7 +101,7 @@
     when('CONFIRMED', 'RE CONFIRMED') ? [act('Cancel Booking', cancelIcon, 'Cancel Booking', ' is-danger')]
       : when('REQUESTED FOR CANCEL', 'FORCE CANCEL') ? [act('Force Cancel', cancelIcon, 'Force Cancel', ' is-danger')] : [],
   ];
-  const ACTIONS = `<button type="button" class="custom-btn hd-refresh" data-act="Refresh" data-tooltip="Refresh" aria-label="Refresh">${fa('sync')}</button>
+  const ACTIONS = `<button type="button" class="hd-refresh" data-refresh data-tooltip="Refresh" aria-label="Refresh">${fa('redo-alt')}</button>
     <button type="button" class="btn btn-primary nz-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop" data-pop><span>Actions</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
     <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="hd-pop-h"><span>Actions</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div>
     <div class="hd-pop-b">${GROUPS.filter(g => g.length).map(g => g.join('')).join('<div class="hd-pop-sep" role="separator"></div>')}</div></div></dialog>`;
@@ -503,6 +503,13 @@
     const pb = e.target.closest('[data-pop]');
     if (pb) { openPop(pb); return; }
     if (e.target.closest('[data-pop-close]') || e.target.matches('.hd-pop')) { closeMenus(); return; }   // × or outside (the backdrop is the dialog itself)
+    const rf = e.target.closest('[data-refresh]');
+    if (rf) {   // the icon turns while refreshing; clicks during that are ignored
+      if (rf.getAttribute('aria-busy') === 'true') return;
+      rf.setAttribute('aria-busy', 'true');
+      setTimeout(() => { rf.removeAttribute('aria-busy'); toast('Refresh — not part of this prototype yet'); }, 900);
+      return;
+    }
     const a = e.target.closest('[data-act]');
     if (a) { closeMenus(); toast(`${a.dataset.act} — not part of this prototype yet`); return; }
     if (e.target.closest('[data-price-calc]')) { priceBreakdown(); return; }
