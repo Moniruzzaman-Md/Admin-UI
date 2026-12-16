@@ -77,7 +77,7 @@
      Refresh always · Download ▾ Reconfirmed · Invoice Reconfirmed, or Confirmed visa · Modify manual and not failed /
      cancelled / being cancelled · Reconfirm Confirmed, not visa · History ▾ always · Cancel Booking (Confirmed,
      Reconfirmed) / Show Quotation (Cancellation in progress) · Force Cancel (Requested for cancel, Force cancel) ·
-     Add HCN / Update HCN every status but Cancelled */
+     Add HCN / Update HCN Confirmed, Reconfirmed (user, 2026-12-16; live: every status but Cancelled) */
   const NO_MODIFY = ['FAILED', 'CANCELLED', 'REQUESTED FOR CANCEL', 'FORCE CANCEL', 'CANCELLATION IN PROGRESS'];
   const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
@@ -94,7 +94,7 @@
     [manual && !NO_MODIFY.includes(st), () => btn('Modify', fa('pen'), 'light')],
     [when('CONFIRMED') && !visa, () => btn('Reconfirm', fa('check'), 'navy')],
     [true, () => more('History', fa('undo'), 'light', ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'])],
-    [!when('CANCELLED'), () => btn(s.hcn ? 'Update HCN' : 'Add HCN', fa('plus-circle'), 'navy')],
+    [when('CONFIRMED', 'RE CONFIRMED'), () => btn(s.hcn ? 'Update HCN' : 'Add HCN', fa('plus-circle'), 'navy')],
     [when('CANCELLATION IN PROGRESS'), () => btn('Show Quotation', cancelIcon, 'red')],
     [when('CONFIRMED', 'RE CONFIRMED'), () => btn('Cancel Booking', cancelIcon, 'red')],
     [when('REQUESTED FOR CANCEL', 'FORCE CANCEL'), () => btn('Force Cancel', cancelIcon, 'red')],

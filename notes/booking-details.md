@@ -37,7 +37,7 @@ Download ▾ · Invoice · Modify · Reconfirm · History ▾ · Add/Update HCN 
 | History ▾ | always: Status history · HCN history (only when an HCN is set) · Booking history |
 | Cancel Booking / Show Quotation | Confirmed, Reconfirmed → Cancel Booking; Cancellation in progress → Show Quotation |
 | Force cancel | Requested for cancel, Force cancel |
-| Add HCN / Update HCN | every status except Cancelled; Update when an HCN is set |
+| Add HCN / Update HCN | Confirmed, Reconfirmed only (the live portal shows it on every status except Cancelled); Update when an HCN is set |
 
 All actions per raw status (after Refresh):
 
@@ -46,11 +46,11 @@ All actions per raw status (after Refresh):
 | Confirmed (not visa) | Modify (manual) · Reconfirm · History · Cancel booking · Add/Update HCN |
 | Confirmed (visa) | Invoice · Modify (manual) · History · Cancel booking · Add/Update HCN |
 | Reconfirmed | Download · Invoice · Modify (manual) · History · Cancel booking · Add/Update HCN |
-| Cancellation in progress | History · Show quotation · Add/Update HCN |
-| Requested for cancel / Force cancel | History · Force cancel · Add/Update HCN |
+| Cancellation in progress | History · Show quotation |
+| Requested for cancel / Force cancel | History · Force cancel |
 | Cancelled | History |
-| Booking in progress / Pending | History · Add/Update HCN |
-| Failed | History · Add/Update HCN |
+| Booking in progress / Pending | Modify (manual) · History |
+| Failed | History |
 
 - Visa booking = a Confirmed booking paid in part (Partially Paid).
 - Manual bookings are cancelled only through Request for cancellation → Force cancel; they never reach Cancellation in progress.
@@ -178,3 +178,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Refresh button redesigned (user); it now shows when a refresh is running.
 - 2026-12-16: Actions menu redesigned (user): the portal's own buttons by status, Download and History opening in place, and an open/close animation.
 - 2026-12-16: On phones Actions opens in the portal's side drawer instead of a sheet from the bottom (user).
+- 2026-12-16: Add/Update HCN only on Confirmed and Reconfirmed (user); the HCN itself still shows in Hotel Details on every status.
