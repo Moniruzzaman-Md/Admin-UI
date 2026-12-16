@@ -15,7 +15,25 @@ Scope: the whole page (built 2026-12-10), in the live page's own format, colours
 - **Booking status** (in Hotel details) shows the status the list shows: CANCELLATION IN PROGRESS shows its previous status (Confirmed / Reconfirmed); REQUESTED FOR CANCEL and FORCE CANCEL show Cancellation in progress; PENDING shows Booking in progress.
 - **The header buttons follow the RAW status**, so a booking in CANCELLATION IN PROGRESS shows "Reconfirmed" but gets Show quotation.
 
-## Header buttons (left → right)
+## Header buttons
+
+Always in this order: **Refresh · main button · More** (2026-12-16; which actions a booking gets is unchanged, see the two tables below).
+
+| Raw status | Main button | In More (top to bottom) |
+|---|---|---|
+| Confirmed (not visa) | Reconfirm | Modify · Add/Update HCN · history items · Cancel Booking |
+| Confirmed (visa) | Invoice | Modify · Add/Update HCN · history items · Cancel Booking |
+| Reconfirmed | Download (opens its choices) | Invoice · Modify · Add/Update HCN · history items · Cancel Booking |
+| Cancellation in progress | Show Quotation | Add/Update HCN · history items |
+| Requested for cancel / Force cancel | Force Cancel | Add/Update HCN · history items |
+| Booking in progress / Pending / Failed | Add/Update HCN | Modify where allowed · history items |
+| Cancelled | none | history items |
+
+- History items: Status History · HCN History (only when an HCN is set) · Booking History, listed directly in More.
+- When the history items are all that More would hold, the button is "History" instead of More.
+- More, Download and History open a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
+
+### When each action shows
 
 | Button | Shows when |
 |---|---|
@@ -29,7 +47,7 @@ Scope: the whole page (built 2026-12-10), in the live page's own format, colours
 | Force cancel | Requested for cancel, Force cancel |
 | Add HCN / Update HCN | every status except Cancelled; Update when an HCN is set |
 
-Per raw status (after Refresh):
+All actions per raw status (after Refresh):
 
 | Raw status | Buttons |
 |---|---|
@@ -163,3 +181,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Section heads are light (white, navy title) instead of filled blue; kept for now, may change later (user).
 - 2026-12-16: Guest and Room Details: no boxes inside the card; each room and Contact is a light strip across the full card with its rows under it, lined up with the section title (user: tried on this section first). Same data, order and stacking widths.
 - 2026-12-16: The same in every other section (user): no boxes inside a card. Supplier and Price, Hotel Details, Cancellation Policies and Other Section (Cancellation Details, refund summaries, Transactions) run edge to edge with divider lines and light heads; Remarks has a line between remarks; only inputs keep a border. Same data, order and wording.
+- 2026-12-16: Header buttons made compact (user: the row didn't fit phones): Refresh, one main button by status, and More for the rest; a popup sliding up from the bottom on phones. Same actions and conditions as before.

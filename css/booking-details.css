@@ -46,29 +46,13 @@
 .hd .btn-outline-secondary:hover { color: #fff; background-color: #6c757d; }
 .hd .form-control { display: block; width: 100%; padding: .375rem .75rem; font-size: 1rem; font-weight: 400; line-height: 1.5; color: #212529;
   background-color: #fff; border: 1px solid #ced4da; appearance: none; border-radius: .25rem; outline: 0; }
-.hd .dropdown { position: relative; }
-.hd .dropdown-toggle { white-space: nowrap; }
-.hd .dropdown-toggle::after { display: inline-block; margin-left: .255em; vertical-align: .255em; content: ""; border-top: .3em solid; border-right: .3em solid transparent; border-bottom: 0; border-left: .3em solid transparent; }
-.hd .dropdown-menu { position: absolute; top: 100%; right: 0; z-index: 1000; display: none; min-width: 10rem; padding: .5rem 0; margin: 2px 0 0; font-size: 1rem; color: #212529;
-  text-align: left; background-color: #fff; background-clip: padding-box; border: 1px solid rgba(0, 0, 0, .176); border-radius: 6px; }
-.hd .dropdown-menu.show { display: block; }
-.hd .shadow-sm { box-shadow: 0 .125rem .25rem rgba(0, 0, 0, .075) !important; }
-.hd .dropdown-item { display: block; width: 100%; padding: .25rem 1rem; clear: both; font-weight: 400; color: #212529; text-align: inherit; white-space: nowrap; background-color: transparent; border: 0; }
-.hd .dropdown-item.d-flex { display: flex !important; }
-.hd .dropdown-item i { font-size: 14px; }
 
 /* ---------- live app-hotel-details component styles (as served) ---------- */
 .hd .bg-custom-color { background-color: #f5f5f5; min-height: 100%; overflow: hidden; }
-.hd .title-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #E8E8E8; z-index: 100; width: 100%; }
-.hd .title-row h6 { font-weight: 700; font-size: 18px; line-height: 100%; color: #2a2e2f; margin: 0; }
+.hd .title-row { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; margin-bottom: 20px; padding-bottom: 8px; border-bottom: 2px solid #E8E8E8; }
+.hd .title-row h6 { font-weight: 700; font-size: 18px; line-height: 100%; color: #2a2e2f; margin: 0; white-space: nowrap; }
 .hd .title-row h6 i { font-size: 16px; margin-right: 2px; }
 .hd .subtitle { font-weight: 400; font-size: 12px; line-height: 100%; color: #7a7877; }
-.hd .btn-scroll-wrapper { text-align: end; display: flex; justify-content: flex-end; min-width: 0; z-index: 101; }
-.hd .btn-row { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; overflow-y: hidden; max-width: 100%; padding-bottom: 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
-/* live's menus are attached to <body> (ngbDropdown container="body"), so the button row's scroll never cuts them off;
-   here the open menu is lifted out of the row the same way (js: position fixed) */
-.hd .btn-row > * { flex: 0 0 auto; white-space: nowrap; }
-.hd .btn-row .dropdown-menu.show { position: fixed; }
 .hd .nz-button { font-size: 14px !important; font-weight: 700 !important; }
 .hd .custom-btn { padding: 10px 12px; border-radius: 6px; font-weight: 600; font-size: 14px; box-shadow: none; border: 1px solid #4A2BF11A; color: #000; background-color: #f2f3fc; }
 .hd .custom-btn:hover { background-color: #ced7f3; color: #000; }
@@ -76,7 +60,41 @@
 .hd .success-btn:hover { background-color: #149e0d33; border-color: #149e0d99; }
 .hd .danger-btn { padding: 8px 12px; border-radius: 6px; font-weight: 700; font-size: 14px; box-shadow: none; background: #f341411a; border: 1px solid #F341411A; color: #f34141; transition: background .2s ease, border-color .2s ease; }
 .hd .danger-btn:hover { background: #f3414133; border-color: #f3414199; }
-.hd .btn-row i { font-size: 14px; }
+/* ---------- header actions (user, 2026-12-16): Refresh · main button · More ---------- */
+.hd .hd-actions { display: flex; gap: 6px; }
+.hd .hd-actions > button, .hd .hd-popwrap > button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 42px; white-space: nowrap; }
+.hd .hd-actions i { font-size: 14px; }
+.hd .hd-actions .hd-caret { font-size: 10px; }
+.hd .hd-refresh { width: 42px; padding: 0; }
+/* the popup: a list under its button */
+.hd-pop { position: fixed; inset: auto; margin: 0; padding: 0; min-width: 210px; max-height: calc(100dvh - 16px); overflow: auto; color: #141a2e; background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; box-shadow: 0 8px 24px rgba(16, 24, 40, .16); }
+.hd-pop::backdrop { background: transparent; }
+.hd-pop-h { display: none; }
+.hd-pop-b { padding: 6px; }
+.hd .hd-pi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: none; color: #141a2e; font-size: 14px; font-weight: 500; line-height: 20px; text-align: left; white-space: nowrap; cursor: pointer; }
+.hd .hd-pi:hover, .hd .hd-pi:focus-visible { background: #f2f3fc; outline: 0; }
+.hd .hd-pi-ico { flex: none; width: 18px; text-align: center; color: #7c849a; }
+.hd .hd-pi.is-danger, .hd .hd-pi.is-danger .hd-pi-ico { color: #dc2626; }
+.hd .hd-pi.is-danger:hover, .hd .hd-pi.is-danger:focus-visible { background: #fef2f2; }
+.hd-pop-sep { height: 1px; margin: 6px 4px; background: #e4e7ef; }
+/* phones: the buttons get their own full-width row (the main one takes the spare width) and the popup is a sheet from the bottom */
+@media (max-width: 639px) {
+  .hd .title-row { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
+  .hd .hd-actions > .nz-button, .hd .hd-actions > .danger-btn, .hd .hd-popwrap:not(:last-child) { flex: 1 1 auto; }
+  .hd .hd-popwrap > button { width: 100%; }
+  .hd-pop { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; border: 0; border-radius: 16px 16px 0 0; animation: hd-sheet .22s ease-out; }
+  .hd-pop::backdrop { background: rgba(16, 24, 40, .45); animation: hd-fade .22s ease-out; }
+  .hd-pop.is-closing { transform: translateY(100%); transition: transform .18s ease-in; }
+  .hd-pop.is-closing::backdrop { opacity: 0; transition: opacity .18s ease-in; }
+  .hd-pop-h { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; background: #fff; border-bottom: 1px solid #e4e7ef; font-size: 16px; font-weight: 600; }
+  .hd-pop-x { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: #7c849a; font-size: 16px; cursor: pointer; }
+  .hd-pop-b { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .hd .hd-pi { padding: 12px; font-size: 15px; line-height: 22px; }
+}
+@media (max-width: 359px) { .hd .hd-actions .fa-ellipsis-h { display: none; } .hd .hd-actions > .danger-btn, .hd .hd-popwrap > button { padding-left: 8px; padding-right: 8px; } }   /* smallest phones: the longest main button still fits */
+@keyframes hd-sheet { from { transform: translateY(100%); } }
+@keyframes hd-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hd-pop, .hd-pop::backdrop { animation: none !important; } }
 .hd .custom-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
 /* redesign: summary section at the top (filled bit by bit) */
 /* dividers = the 1px gaps showing the grey background, so they stay right however the items wrap */
@@ -187,8 +205,6 @@
 .hd .edit-textarea { resize: vertical; min-height: 60px; }
 .hd .remarks-label { font-weight: 400; font-size: 14px; line-height: 20px; color: #1a1a1a; display: inline-block; }
 .hd .toggle-btn { color: #007bff; cursor: pointer; font-size: 14px; font-weight: 700; margin-left: 4px; text-decoration: underline; }
-.hd .dropdown-item-custom { font-size: 14px; }
-.hd .dropdown-item-custom:hover, .hd .dropdown-item-custom:focus-visible { background-color: #f0f4ff; color: #0736d1 !important; outline: 0; }
 .hd .blur-overflow { display: inline-block; white-space: nowrap; overflow: hidden; position: relative; }
 /* a long value fades out on the right, never "…" (user, 2026-12-11): also guest names / emails (.overflow-text) and HCN */
 .hd .blur-overflow.is-cut:after, .hd .overflow-text.is-cut:after { content: ""; position: absolute; right: 0; top: 0; height: 100%; width: 60px; background: linear-gradient(to right, transparent, var(--fade-bg, #ffffff)); pointer-events: none; }
@@ -196,7 +212,6 @@
 .hd .value-fit-copy .blur-overflow { min-width: 0; flex: 0 1 auto; }
 .hd .value-fit-copy .icon-copy { flex: none; }
 .hd .overflow-text { display: block; white-space: nowrap; overflow: hidden; max-width: 100%; position: relative; }
-@media (max-width: 767px) { .hd .btn-scroll-wrapper { text-align: start; justify-content: flex-start; } .hd .dropdown-item-custom { font-size: 12px; } }
 
 /* Other section */
 .hd .other-section { padding: 12px; }
@@ -257,15 +272,8 @@ body > .searchable-select-panel { max-height: calc(100vh - 130px); }
 body > .searchable-select-panel .searchable-select-option { white-space: normal; }   /* narrow screens: wrap, never cut */
 .hd-missing { padding: 32px; text-align: center; }
 
-/* live's menus are attached to <body>, outside the component, so its 14px / grey item rules don't reach them: the items
-   render in Bootstrap's 16px dark text (measured). Same here */
-.hd .dropdown-menu .dropdown-item-custom { font-size: 16px; color: #212529 !important; }
-
-/* the shared components.css gives .btn a fixed 36px height: here buttons take live's size. In the header row every
-   button is as tall as the tallest (live: 42.6px, the row's flex stretch), label centred */
+/* the shared components.css gives .btn a fixed 36px height: here buttons take live's size */
 .hd .btn { height: auto; }
-.hd .btn-row > *, .hd .btn-row > .dropdown > button { align-self: stretch; height: 100%; }
-.hd .btn-row button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* ---------- Supplier and Price card: throwaway-concept style (user 2026-12-11) ----------
    light white header with a short brand bar, key/value pairs, a left-to-right price flow and a readable rate line.

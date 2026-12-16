@@ -81,20 +81,31 @@
   const NO_MODIFY = ['FAILED', 'CANCELLED', 'REQUESTED FOR CANCEL', 'FORCE CANCEL', 'CANCELLATION IN PROGRESS'];
   const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
-  const menu = (toggleCls, icon, label, items, itemCls) => `<div class="dropdown"><button type="button" class="dropdown-toggle ${toggleCls} d-flex align-items-center gap-2" aria-expanded="false" data-menu>${fa(icon)}<span>${label}</span></button>
-    <div class="dropdown-menu${toggleCls === 'success-btn' ? ' shadow-sm' : ''}" role="menu">${items.map(t => `<button type="button" role="menuitem" class="dropdown-item ${itemCls} text-secondary dropdown-item-custom" data-act="${label}: ${esc(t)}">${fa(icon)}${itemCls ? `<span>${esc(t)}</span>` : ` ${esc(t)} `}</button>`).join('')}</div></div>`;
-  const BUTTONS = [
-    [true, `<button type="button" class="custom-btn" data-act="Refresh" data-tooltip="Refresh" aria-label="Refresh"><span>${fa('sync')}</span></button>`],
-    [st === 'RE CONFIRMED', menu('success-btn', 'download', 'Download',
-      b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'], 'd-flex align-items-center gap-2')],
-    [st === 'RE CONFIRMED' || (st === 'CONFIRMED' && visa), `<button type="button" class="custom-btn d-flex align-items-center gap-2" data-act="Invoice">${fa('download')}<span>Invoice</span></button>`],
-    [manual && !NO_MODIFY.includes(st), `<button type="button" class="custom-btn" data-act="Modify"><span>${fa('pen')} Modify</span></button>`],
-    [st === 'CONFIRMED' && !visa, '<button type="button" class="btn btn-primary nz-button" data-act="Reconfirm"> Reconfirm </button>'],
-    [true, menu('custom-btn', 'undo', 'History', ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'], '')],
-    [['CONFIRMED', 'RE CONFIRMED', 'CANCELLATION IN PROGRESS'].includes(st), (l => `<button type="button" class="danger-btn" data-act="${l}">${cancelIcon} ${l} </button>`)(st === 'CANCELLATION IN PROGRESS' ? 'Show Quotation' : 'Cancel Booking')],
-    [['REQUESTED FOR CANCEL', 'FORCE CANCEL'].includes(st), `<button type="button" class="danger-btn" data-act="Force Cancel">${cancelIcon} Force Cancel </button>`],
-    [st !== 'CANCELLED', (l => `<button type="button" class="btn btn-primary nz-button" data-act="${l}"><span class="circle-add-btn">${fa('plus')}</span> ${l} </button>`)(s.hcn ? 'Update HCN' : 'Add HCN')],
-  ];
+  /* Compact header (user, 2026-12-16: the long row didn't fit phones): Refresh · one main button · More. The main button is
+     the status's next step; every other action is in More. When History is all that would be in More, it is its own button.
+     More / Download / History open the same popup: a list under the button, or (phones) a sheet sliding up from the bottom */
+  const act = (label, icon, cls = '', text = label) => `<button type="button" class="hd-pi${cls}" data-act="${esc(label)}"><span class="hd-pi-ico" aria-hidden="true">${icon}</span><span>${esc(text)}</span></button>`;
+  const pop = (key, btnCls, btn, title, body) => `<div class="hd-popwrap"><button type="button" class="${btnCls}" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop-${key}" data-pop>${btn}<i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
+    <dialog class="hd-pop" id="hdPop-${key}" aria-label="${title}"><div class="hd-pop-in"><div class="hd-pop-h"><span>${title}</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div><div class="hd-pop-b">${body}</div></div></dialog></div>`;
+  const hcnAct = s.hcn ? 'Update HCN' : 'Add HCN';
+  const solid = (label, icon = '') => `<button type="button" class="btn btn-primary nz-button" data-act="${label}">${icon}<span>${label}</span></button>`;
+  const danger = label => `<button type="button" class="danger-btn" data-act="${label}">${cancelIcon}<span>${label}</span></button>`;
+  const DOWNLOADS = b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'];
+  const MAIN = st === 'CONFIRMED' ? (visa ? ['Invoice', solid('Invoice', fa('download'))] : ['Reconfirm', solid('Reconfirm')])
+    : st === 'RE CONFIRMED' ? ['Download', pop('download', 'success-btn', `${fa('download')}<span>Download</span>`, 'Download', DOWNLOADS.map(t => act(`Download: ${t}`, fa('download'), '', t)).join(''))]
+    : st === 'CANCELLATION IN PROGRESS' ? ['Show Quotation', danger('Show Quotation')]
+    : ['REQUESTED FOR CANCEL', 'FORCE CANCEL'].includes(st) ? ['Force Cancel', danger('Force Cancel')]
+    : st === 'CANCELLED' ? ['', ''] : [hcnAct, solid(hcnAct, fa('plus'))];
+  const others = [
+    [st === 'RE CONFIRMED', 'Invoice', fa('download')],   // Confirmed visa: Invoice is the main button
+    [manual && !NO_MODIFY.includes(st), 'Modify', fa('pen')],
+    [st !== 'CANCELLED' && MAIN[0] !== hcnAct, hcnAct, fa('plus')],
+  ].filter(([show]) => show).map(([, label, icon]) => act(label, icon)).join('');
+  const history = ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'].map(t => act(`History: ${t}`, fa('history'), '', t)).join('');
+  const cancel = ['CONFIRMED', 'RE CONFIRMED'].includes(st) ? `<div class="hd-pop-sep" role="separator"></div>${act('Cancel Booking', cancelIcon, ' is-danger')}` : '';
+  const ACTIONS = `<button type="button" class="custom-btn hd-refresh" data-act="Refresh" data-tooltip="Refresh" aria-label="Refresh">${fa('sync')}</button>${MAIN[1]}`
+    + (others || cancel ? pop('more', 'custom-btn', `${fa('ellipsis-h')}<span>More</span>`, 'More actions', `${others}${others ? '<div class="hd-pop-sep" role="separator"></div>' : ''}${history}${cancel}`)
+      : pop('history', 'custom-btn', `${fa('undo')}<span>History</span>`, 'History', history));
 
   /* ---------- Hotel Details ---------- */
   // Booking Status: live's label + colour of the SHOWN status (CANCELLATION IN PROGRESS shows its previous status)
@@ -437,9 +448,9 @@
   const osCard = `<section class="sp-card os2-card" id="osCard"><div class="sp-h" data-toggle><h2>Other Section</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${failReason ? failBlock() : ''}${st === 'CANCELLED' ? cancelBlock() : ''}${txnBlock()}</div></section>`;
   /* ---------- the page (live structure) ---------- */
   $('#hdPage').innerHTML = `<section class="bg-custom-color"><div class="m-3 p-3 bg-white rounded-3">
-    <div class="row g-1 title-row">
-      <div class="col-12 col-md-3"><h6><span class="cursor-pointer" role="button" tabindex="0" id="hdBack" aria-label="Back">${fa('arrow-left')}</span> Booking Details </h6></div>
-      <div class="col-12 col-md-9 btn-scroll-wrapper"><div class="btn-row" id="hdActions">${BUTTONS.filter(([show]) => show).map(([, html]) => html).join('')}</div></div>
+    <div class="title-row">
+      <h6><span class="cursor-pointer" role="button" tabindex="0" id="hdBack" aria-label="Back">${fa('arrow-left')}</span> Booking Details </h6>
+      <div class="hd-actions" id="hdActions">${ACTIONS}</div>
     </div>
     <div class="hd-sum-box"><div class="hd-summary" id="hdSummary">${summary}</div></div>
     <!-- layout (user, 2026-12-12): every card full width, one below the other -->
@@ -464,7 +475,20 @@
     ccText.nextElementSibling.hidden = ccText.scrollHeight <= ccText.clientHeight + 1;
     ccText.classList.toggle('cut', !ccText.nextElementSibling.hidden);
   }).observe(ccText);
-  const closeMenus = () => page.querySelectorAll('.dropdown-menu.show').forEach(m => { m.classList.remove('show'); m.previousElementSibling.setAttribute('aria-expanded', 'false'); });
+  /* header popups (More, Download, History): a native modal dialog, so focus stays inside, Escape closes it and focus goes
+     back to its button; a click outside closes it. Phones (SHEET): slides up from the bottom, and down again on close */
+  const SHEET = matchMedia('(max-width: 639px)');
+  const closeMenus = () => page.querySelectorAll('.hd-pop[open]:not(.is-closing)').forEach(d => {
+    if (!SHEET.matches || matchMedia('(prefers-reduced-motion: reduce)').matches) { d.close(); return; }
+    d.classList.add('is-closing'); setTimeout(() => d.close(), 180);
+  });
+  const openPop = btn => {
+    const d = btn.nextElementSibling;
+    d.style.top = d.style.left = '';
+    d.showModal(); btn.setAttribute('aria-expanded', 'true');
+    if (!SHEET.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
+    d.querySelector('.hd-pi').focus({ preventScroll: true });
+  };
   const activate = e => {
     if (e.target.closest('#hdBack')) { location.href = back; return; }
     const cp = e.target.closest('[data-copy]');
@@ -477,13 +501,9 @@
       }
       return;
     }
-    const m = e.target.closest('[data-menu]');
-    if (m) {   // live's menus open under the button, right-aligned, outside the scrolling button row (container="body")
-      const list = m.nextElementSibling, open = !list.classList.contains('show');
-      closeMenus();
-      if (open) { list.classList.add('show'); m.setAttribute('aria-expanded', 'true'); const r = m.getBoundingClientRect(); list.style.top = `${r.bottom + 2}px`; list.style.left = `${Math.max(8, r.right - list.offsetWidth)}px`; list.querySelector('button').focus(); }
-      return;
-    }
+    const pb = e.target.closest('[data-pop]');
+    if (pb) { openPop(pb); return; }
+    if (e.target.closest('[data-pop-close]') || e.target.matches('.hd-pop')) { closeMenus(); return; }   // × or outside (the backdrop is the dialog itself)
     const a = e.target.closest('[data-act]');
     if (a) { closeMenus(); toast(`${a.dataset.act} — not part of this prototype yet`); return; }
     if (e.target.closest('[data-price-calc]')) { priceBreakdown(); return; }
@@ -512,15 +532,23 @@
     el.classList.remove('hd-copied'); void el.offsetWidth; el.classList.add('hd-copied');
     el.addEventListener('animationend', () => el.classList.remove('hd-copied'), { once: true });
   }
-  page.addEventListener('click', e => { if (!e.target.closest('.dropdown')) closeMenus(); activate(e); });
+  page.addEventListener('click', activate);
+  page.querySelectorAll('.hd-pop').forEach(d => {
+    d.addEventListener('cancel', e => { e.preventDefault(); closeMenus(); });   // Escape
+    d.addEventListener('close', () => { d.classList.remove('is-closing'); const t = d.previousElementSibling; t.setAttribute('aria-expanded', 'false'); t.focus({ preventScroll: true }); });
+    d.addEventListener('keydown', e => {   // ↑ ↓ move between the actions
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const L = [...d.querySelectorAll('.hd-pi')], i = L.indexOf(document.activeElement);
+      L[(i + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length].focus();
+    });
+  });
   page.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { const open = page.querySelector('.dropdown-menu.show'); if (open) { closeMenus(); open.previousElementSibling.focus(); } return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"]')) { e.preventDefault(); activate(e); }
   });
-  document.addEventListener('click', e => { if (!e.target.closest('#hdPage')) closeMenus(); });
-  page.querySelector('#hdActions').addEventListener('scroll', closeMenus, { passive: true });
-  window.addEventListener('resize', closeMenus);
-  document.querySelector('.shell-main')?.addEventListener('scroll', closeMenus, { passive: true });
+  let vw = innerWidth;
+  window.addEventListener('resize', () => { if (innerWidth !== vw) { vw = innerWidth; closeMenus(); } });   // width only: a phone's address bar changes the height
+  document.querySelector('.shell-main')?.addEventListener('scroll', () => { if (!SHEET.matches) closeMenus(); }, { passive: true });
   /* Remarks: Add · Show all (n) / Show less. Add (user, 2026-12-12: as the backend works): the remark is first saved to
      the backend; once saved, the list is fetched again from the API and shown as it comes back (the new remark is on top
      because the list is newest first; its name and time are the server's). While saving: the box and Add are locked and
