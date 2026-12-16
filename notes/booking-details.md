@@ -24,7 +24,7 @@ Only two buttons: **Refresh · Actions** (2026-12-16), on every status. Everythi
 3. Status History · HCN History · Booking History
 4. Cancel Booking, or Force Cancel
 
-- Refresh: its icon turns until the refresh finishes; clicks during that do nothing.
+- Refresh: icon and text; on phones (under 640px wide) the icon only, with its name as the tooltip. The icon turns until the refresh finishes; clicks during that do nothing.
 - Actions opens a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
 
 ### When each action shows

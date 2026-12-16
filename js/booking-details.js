@@ -101,7 +101,7 @@
     when('CONFIRMED', 'RE CONFIRMED') ? [act('Cancel Booking', cancelIcon, 'Cancel Booking', ' is-danger')]
       : when('REQUESTED FOR CANCEL', 'FORCE CANCEL') ? [act('Force Cancel', cancelIcon, 'Force Cancel', ' is-danger')] : [],
   ];
-  const ACTIONS = `<button type="button" class="hd-refresh" data-refresh data-tooltip="Refresh" aria-label="Refresh">${fa('redo-alt')}</button>
+  const ACTIONS = `<button type="button" class="hd-refresh" data-refresh data-tooltip="Refresh" data-tooltip-if-icon aria-label="Refresh">${fa('redo-alt')}<span>Refresh</span></button>
     <button type="button" class="btn btn-primary nz-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop" data-pop><span>Actions</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
     <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="hd-pop-h"><span>Actions</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div>
     <div class="hd-pop-b">${GROUPS.filter(g => g.length).map(g => g.join('')).join('<div class="hd-pop-sep" role="separator"></div>')}</div></div></dialog>`;
