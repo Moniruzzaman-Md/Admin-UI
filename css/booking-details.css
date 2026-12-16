@@ -762,6 +762,22 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-facts.is-manual { grid-template-areas: "t mr mk of" "ib ib pb pb" "rm rm rm rm"; }
   .hd .os2-facts > :is(.os2-mr, .os2-mk, .os2-of, .os2-pb) { border-left: 1px solid #e4e7ef; }
 }
+/* Offset Time is right-aligned wherever it ends its row (user, 2026-12-16), as Booking Status, Client Price and Deadline;
+   left where it starts a row or has one to itself */
+.hd .os2-of { text-align: right; }
+.hd .os2-of .sp-v { justify-content: flex-end; }
+@container spb (max-width: 239px) {
+  .hd .os2-of { text-align: left; }
+  .hd .os2-of .sp-v { justify-content: flex-start; }
+}
+@container spb (min-width: 420px) and (max-width: 499px) {
+  .hd .os2-facts:not(.is-manual) .os2-of { text-align: left; }
+  .hd .os2-facts:not(.is-manual) .os2-of .sp-v { justify-content: flex-start; }
+}
+@container spb (min-width: 500px) and (max-width: 699px) {
+  .hd .os2-facts.is-manual .os2-of { text-align: left; }
+  .hd .os2-facts.is-manual .os2-of .sp-v { justify-content: flex-start; }
+}
 /* the two refund summaries: side by side when the card is wide */
 .hd .os2-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 0; align-items: start; }   /* stacked: keeps the tinted Net Refund row off the next light head */
 .hd .os2-sum td:first-child { color: #4b5563; }
