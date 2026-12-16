@@ -587,12 +587,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .rm-pair-in:has(> .sp-card > .sp-b[hidden]) { align-items: start; }
   .hd .rm-pair-in > .rm-card { margin-top: 0; }
 }
-/* the new-remark box (user, 2026-12-12: look good): one framed box, the text area borderless inside it, Add at its
-   bottom right; the frame takes the focus colour */
-.hd .rm-new { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 8px 4px; border: 1px solid #d9dce6; border-radius: 8px; background: #fff; transition: border-color .15s, box-shadow .15s; }
-.hd .rm-new:focus-within { border-color: #0000aa; box-shadow: 0 0 0 3px rgba(0, 0, 170, .08); }
-.hd .rm-new textarea, .hd .rm-new textarea:focus { min-width: 0; min-height: 44px; padding: 4px 8px; border: 0; box-shadow: none; outline: none; resize: none; field-sizing: content; max-height: 240px; background: transparent; }   /* grows with the text instead of a resize grip */
-.hd .rm-new .nz-button { align-self: flex-end; }
+/* new remark (user, 2026-12-16): a one-line field with Add beside it, like the commission amount; the field grows with the
+   text (up to 240px, then scrolls) and Add stays at its bottom */
+.hd .rm-new { display: flex; align-items: flex-end; gap: 8px; }
+.hd .rm-new textarea { flex: 1 1 0; min-width: 0; height: auto; min-height: 35px; max-height: 240px; padding: 6.5px 12px; border: 1px solid #d9dce6; border-radius: 8px; background: #fff; font-size: 14px; line-height: 20px; resize: none; field-sizing: content; }
+.hd .rm-new textarea:focus { border-color: #0000aa; box-shadow: 0 0 0 3px rgba(0, 0, 170, .08); outline: none; }
+.hd .rm-new textarea:disabled { background: #f8f9fc; }   /* saving: field locked */
+.hd .rm-new .nz-button { flex: none; }
 .hd .rm-list { list-style: none; margin: 0; padding: 0; }   /* no box (user, 2026-12-16): a line between remarks */
 /* one remark (user, 2026-12-12): "name · email · date time", then the remark at full width, at every width. When the line
    is too narrow it wraps between parts (a long email breaks anywhere) */
@@ -642,7 +643,6 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 }
 #cmBody.rm-loading { opacity: .5; pointer-events: none; transition: opacity .15s; }
 .hd .rm-list.rm-loading { opacity: .5; pointer-events: none; transition: opacity .15s; }   /* list being fetched again after Add */
-.hd .rm-new:has(textarea:disabled) { background: #f8f9fc; }   /* saving: box locked */
 .hd .rm-new .nz-button .fa-spin { margin-right: 4px; }
 .hd .rm-list + .cc-more { display: block; margin: 6px 0 0 auto; }   /* at the right edge (user, 2026-12-12) */
 .hd .rm-list + .cc-more[hidden] { display: none; }

@@ -363,7 +363,7 @@
     return `<li class="rm-item"${i >= RM_SHOWN ? ' data-rm-extra hidden' : ''}><span class="rm-ava" aria-hidden="true">${esc(ini)}</span><div class="rm-body"><div class="rm-meta"><div class="rm-parts">${meta}</div></div><div class="rm-text">${esc(String(r.text).trim())}</div></div></li>`;
   };
   const rmCard = `<section class="sp-card rm-card" id="rmCard"><div class="sp-h" data-toggle><h2>Remarks (Back office only)</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">
-    <div class="rm-new"><textarea id="hdRemark" rows="2" placeholder="Add remark here..." aria-label="New remark" class="form-control edit-input edit-textarea"></textarea><button type="button" class="btn btn-primary nz-button" id="hdRemarkAdd" disabled> Add </button></div>
+    <div class="rm-new"><textarea id="hdRemark" rows="1" placeholder="Add remark here..." aria-label="New remark" class="form-control edit-input edit-textarea"></textarea><button type="button" class="btn btn-primary nz-button" id="hdRemarkAdd" disabled> Add </button></div>
     <ol class="rm-list" id="hdRemarks"${remarks.length ? '' : ' hidden'}>${remarks.map(rmItem).join('')}</ol>
     <button type="button" class="cc-more" id="hdRemarksMore" aria-controls="hdRemarks" aria-expanded="false"${remarks.length > RM_SHOWN ? '' : ' hidden'}>Show all (${remarks.length})</button>
   </div></section>`;
@@ -572,7 +572,9 @@
   const ta = $('#hdRemark'), rmAdd = $('#hdRemarkAdd'), rmList = $('#hdRemarks'), rmMore = $('#hdRemarksMore');
   const rmBusy = on => { ta.disabled = on; rmAdd.disabled = on || !ta.value.trim(); rmAdd.innerHTML = on ? `${fa('circle-notch', 'fa-spin')} Adding…` : ' Add '; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  ta.addEventListener('input', () => { rmAdd.disabled = !ta.value.trim(); });
+  // the box grows with the text: CSS field-sizing does it; browsers without it get the height set here
+  const rmGrow = CSS.supports('field-sizing', 'content') ? () => {} : () => { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight + 2}px`; };
+  ta.addEventListener('input', () => { rmAdd.disabled = !ta.value.trim(); rmGrow(); });
   const rmMoreSync = () => {
     const extra = rmList.querySelectorAll('[data-rm-extra]'), open = rmMore.getAttribute('aria-expanded') === 'true';
     extra.forEach(li => { li.hidden = !open; });
@@ -586,7 +588,7 @@
     await wait(700);
     const d = new Date(), r = { staff: 'Super Admin', at: new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16), text, added: true };
     b.remarksLog = [...(b.remarksLog || []), r]; Bookings.upsert(b);
-    ta.value = ''; rmBusy(false); toast('Remark added');
+    ta.value = ''; rmGrow(); rmBusy(false); toast('Remark added');
     // 2. fetch the list again and show it as returned
     rmList.setAttribute('aria-busy', 'true'); rmList.classList.add('rm-loading');
     await wait(500);
