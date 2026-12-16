@@ -312,10 +312,10 @@
   tmp.querySelectorAll('*').forEach(x => [...x.attributes].forEach(a => { if (/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) x.removeAttribute(a.name); }));
   const cText = tmp.textContent.trim(), sText = String(s.special_request || '').trim();
   const ccCard = `<section class="sp-card cc-card" id="ccCard"><div class="sp-h" data-toggle><h2>Contracting Comment &amp; Special Requests</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">
-    <div class="cc-item"><div class="sp-k">Contracting Comment</div>${cText
+    <div class="cc-pair"><div class="cc-item"><div class="sp-k">Contracting Comment</div>${cText
       ? `<div class="cc-text cc-rich" id="hdComment">${tmp.innerHTML}</div><button type="button" class="cc-more" data-more aria-controls="hdComment" aria-expanded="false" hidden>Show More</button>`
       : `<div class="cc-text">${NA}</div>`}</div>
-    <div class="cc-item"><div class="sp-k">Special Requests</div><div class="cc-text cc-plain">${sText ? esc(sText) : NA}</div></div>
+    <div class="cc-item"><div class="sp-k">Special Requests</div><div class="cc-text cc-plain">${sText ? esc(sText) : NA}</div></div></div>
   </div></section>`;
 
   /* old Cancellation Policies card (live look): removed (user, 2026-12-12); the redesigned card above replaces it */
