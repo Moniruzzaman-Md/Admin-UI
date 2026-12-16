@@ -272,7 +272,7 @@
     const guest = g => {
       const n = [g.first_name, g.last_name].filter(Boolean).join(' '), kid = g.type === 'Child';
       return `<li class="gr-g"><i class="fas fa-${kid ? 'child' : 'user'} gr-gico" aria-hidden="true"></i><div class="gr-gname"><span class="gr-gn">${full(n)}</span>${g.is_lead ? '<span class="gr-lead">Lead</span>' : ''}</div>`
-        + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}<span class="hd2-dot gr-sep"> ·</span></span><span class="gr-type">${kid ? `${age(g)} <span class="hd2-dot">·</span> Child` : orNA(g.type)}</span></div></li>`;
+        + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}</span><span class="gr-type">${kid ? `${age(g)} <span class="hd2-dot">·</span> Child` : orNA(g.type)}</span></div></li>`;
     };
     const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><div class="gr-rtype">${full(r.room_type)}</div><div class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span><span>${full(r.meal || s.meal)}</span></div></div>`
       + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul><span class="gr-price" data-tooltip="Room price">${price(ps.portalCurrency, r._cust)}</span></div>`;
