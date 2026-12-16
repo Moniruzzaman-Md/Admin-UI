@@ -190,7 +190,20 @@
 }
 @container hdsum (min-width: 844px) and (max-width: 1002px) {   /* laptops: less empty space after the right half's values, so it fits half; only the long "Cancellation in progress" still needs more below ~976px */
   .hd .hd-sum-stay { min-width: 248px; padding-right: 8px; }
-  .hd .hd-sum-status { min-width: 0; padding-right: 8px; }
+  .hd .hd-sum-status { min-width: 0; padding-left: 8px; }   /* right-aligned: the spare space is on its left */
+}
+/* the last box of each row ends at the card's right edge: Booking Status, Client Price, Deadline (user, 2026-12-16).
+   On phones, where such a box has a row to itself, it stays left like the boxes above it */
+@container hdsum (min-width: 600px) {
+  .hd .hd-sum-status { align-items: flex-end; text-align: right; }
+  .hd .hd-sum-status .hd-sum-value { justify-content: flex-end; }
+}
+@container spb (min-width: 420px) {
+  .hd .sp-flow-6 .sp-final { text-align: right; }
+  .hd .sp-flow-6 .sp-final .sp-v { justify-content: flex-end; }
+}
+@container spb (min-width: 350px) {
+  .hd .hd2-band .hd2-dl { text-align: right; }
 }
 /* the name fades inside the item's width; the info button (user, 2026-12-12) stays visible right after it */
 .hd .hd-sum-client .hd-sum-value { display: flex; min-width: 0; }
@@ -364,6 +377,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 }
 @container spb (min-width: 760px) and (max-width: 1007px) {   /* laptops: as the summary */
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 80px; padding-right: 8px; }
+  .hd .sp-flow-6 > .hf:last-child .sp-final { padding-left: 8px; padding-right: 16px; }
 }
 /* Supplier only as wide as its name (user, 2026-12-12; at least 110px, a long name still fades); Supplier Reference takes
    the spare width. The name counts toward its box's width here (the default width-0 trick would hide it) */
