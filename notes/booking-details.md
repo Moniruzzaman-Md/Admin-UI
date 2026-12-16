@@ -182,3 +182,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Modify rule written exactly (user): manual and Confirmed or Reconfirmed. Same result as before, since a manual booking never has another editable status.
 - 2026-12-16: Hotel Details: the HCN is highlighted (user: reservation staff copy it all the time). One click on the number copies the full number. Only when there is an HCN; a missing one stays plain "Not Added Yet".
 - 2026-12-16: Supplier and Price on medium widths (two rows): Supplier and Supplier Reference take half the row each, in line with the four figures below; Client Price always has room for its payment icons.
+- 2026-12-16: Checked all samples from 320 to 1920px with every section open. Fixed: between phone and tablet widths a long HCN showed only half (it now has its own row there); the cancellation policy heading "Date and time (…)" wraps only when it doesn't fit.

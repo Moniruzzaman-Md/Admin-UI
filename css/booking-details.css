@@ -420,8 +420,8 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(110px, 1fr) minmax(105px, auto) minmax(170px, auto) minmax(0, 1.3fr); }
   .hd .hd2-band .hd2-contacts { grid-column: auto; }
 }
-/* narrow card: HCN gets its own row, the two dates share the next */
-@container spb (max-width: 439px) {
+/* narrow card: HCN gets its own row, the two dates share the next. From 560px down, like Supplier Reference above: beside the dates a long HCN showed only half */
+@container spb (max-width: 559px) {
   .hd .sp-flow.hd2-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd .hd2-band .hd2-hcn { grid-column: 1 / -1; }
 }
@@ -528,8 +528,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 @container spb (max-width: 359px) {
   .hd .cp-tbl th, .hd .cp-tbl td { padding: 8px; }
   .hd .cp-when { white-space: normal; }
-  .hd .cp-tbl:not(.os2-txn) th { white-space: normal; }   /* "Date and time (UTC +6:00)" wraps instead of pushing Fee out */
-  .hd .cp-tz { display: block; }
+  .hd .cp-tbl:not(.os2-txn) th { white-space: normal; }   /* "Date and time (UTC +6:00)" wraps before the bracket, only when it doesn't fit, instead of pushing Fee out */
   .hd .os2-sum .cp-r { white-space: normal; }
   .hd .os2-sum .cp-r .hd-sum-cur { display: inline-block; }
   .hd .os2-sum td:first-child { width: 50%; }   /* labels wrap first; an amount wraps only when half the row can't hold it */   /* refund summary: the currency goes above the amount when the row is too tight */   /* always the same break: "Date and time" / "(UTC +6:00)", so Client and Supplier headers match */
@@ -652,6 +651,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-t { grid-area: t; } .hd .os2-mr { grid-area: mr; } .hd .os2-ib { grid-area: ib; } .hd .os2-mk { grid-area: mk; }
 .hd .os2-of { grid-area: of; } .hd .os2-pb { grid-area: pb; } .hd .os2-rm { grid-area: rm; }
 .hd .os2-cell .sp-v { flex-wrap: wrap; font-weight: 600; }   /* a currency goes above its amount only on the narrowest phones */
+.hd .os2-cell .sp-v .hd-sum-cur { margin-right: 0; }   /* the row's own gap is enough */
 .hd .os2-cell .sp-v .hd2-fill { font-weight: 600; }
 .hd .os2-pb .hd2-fill.blur-overflow { width: auto; min-width: 0; }   /* the admin's name + email fades only when the full row is still too short */
 .hd .os2-rm .sp-v { display: block; font-weight: 500; overflow-wrap: anywhere; }   /* prose: wraps */
