@@ -144,7 +144,7 @@ Full width
 - 2026-12-11: Old Guest Details and Room Details cards removed; Guest and Room Details covers all their data (user).
 
 ## Page layout (2026-12-12)
-Top to bottom, every card full width: Summary · Supplier and Price · Hotel Details · Guest and Room Details · Cancellation Policies · Contracting Comment & Special Requests · Remarks · Other Section.
+Top to bottom, every card full width unless noted: Summary · Supplier and Price · Hotel Details · Guest and Room Details · Cancellation Policies · Contracting Comment & Special Requests · Remarks | Commission Remarks (side by side on desktop, one below the other on tablets and phones) · Other Section.
 - 2026-12-12: Supplier and Price: Supplier Reference moved from its own line into the row of values, right after Supplier.
 - 2026-12-12: Hotel Details: the hotel's telephone and email are part of the HCN / Booking Date / Deadline table: its last column at desktop width, its last row on narrower screens.
 - 2026-12-12: Guest and Room Details: one room per row at every width (one rule for every booking; two rooms side by side was tried and dropped). A guest's nationality · Adult / Child · age show together at the right of the name's line (second line on small screens).
@@ -191,3 +191,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Guest and Room Details: Price is the last column (was after Meal).
 - 2026-12-16: Every price on the page (Supplier Price, Client Price, room prices, policy fees, commission, Other Section, the Client Price popup) prints the same way: currency code, a space, the amount with thousands separators and 2 decimals; the currency is its own element before the amount. Exchange rates are not prices and stay as they are.
 - 2026-12-16: Guest and Room Details: a child's age comes before the type, "8 yrs · Child" (was "Child · 8 yrs").
+- 2026-12-16: Remarks and Commission Remarks sit side by side on desktop (were one below the other). Each still collapses on its own.

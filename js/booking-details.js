@@ -462,8 +462,10 @@
       ${grCard}
       ${cpCard}
       ${ccCard}
+      <div class="rm-pair"><div class="rm-pair-in">
       ${rmCard}
       ${cmCard}
+      </div></div>
     </div></div>
     <div class="row"><div class="col-12">${osCard}</div></div>
   </div></section>`;
