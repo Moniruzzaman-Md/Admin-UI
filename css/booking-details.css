@@ -279,13 +279,10 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .sp-h .arrow { transform: rotate(-90deg); transition: transform .15s; }
 .hd .sp-h .arrow.rotate { transform: none; }
 .hd .sp-h:has(+ .sp-b[hidden]) { border-bottom: 0; }
-/* the portal's section head colour (user, 2026-12-12: background colour only, the new header's design stays):
-   #1a1ab9 as the old cards' heads, so the title, accent bar and arrow turn light to stay readable */
-.hd .sp-h { background: #1a1ab9; border-bottom-color: #1a1ab9; border-radius: 9px 9px 0 0; }
+/* light section heads (user, 2026-12-16: kept for now, may change later): white with the navy title, accent bar and grey arrow set above;
+   before this they were filled #1a1ab9 with a white title and arrow and a #9ec5fe bar */
+.hd .sp-h { background: #fff; border-radius: 9px 9px 0 0; }
 .hd .sp-h:has(+ .sp-b[hidden]) { border-radius: 9px; }
-.hd .sp-h h2 { color: #fff; }
-.hd .sp-h h2::before { background: #9ec5fe; }
-.hd .sp-h .arrow-btn { color: #fff; }
 .hd .sp-b { padding: 14px 16px; container: spb / inline-size; }
 .hd .sp-k { font-size: 12px; color: #7c849a; line-height: 18px; }
 .hd .sp-v { margin-top: 2px; line-height: 20px; display: flex; align-items: center; gap: 6px; }
