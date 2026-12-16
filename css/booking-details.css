@@ -761,6 +761,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn th:nth-child(2) { width: 16%; }
   .hd .os2-txn th:nth-child(3) { width: 19%; }   /* fits "Cancellation Charge" */
   .hd .os2-txn th:nth-child(n + 4) { width: 12.5%; }
+  .hd .os2-txn :is(th:nth-child(3), .os2-type) { padding-right: 16px; text-align: right; }   /* against the middle line (user, 2026-12-16) */
   .hd .os2-txn :is(th, td):first-child { padding-left: 16px; }
   .hd .os2-txn :is(th, td):last-child { padding-right: 16px; }
 }
@@ -794,7 +795,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn tr { display: grid; grid-template-columns: repeat(4, 25%); gap: 8px 0; padding: 12px 0; }
   .hd .os2-txn td, .hd .os2-txn tfoot td { padding: 0 8px 0 16px; }
   .hd .os2-txn td.os2-id { grid-area: 1 / 1; }
-  .hd .os2-txn td.os2-type { grid-area: 1 / 2; }
+  .hd .os2-txn td.os2-type { grid-area: 1 / 2; padding-right: 16px; text-align: right; }
   .hd .os2-txn td.os2-at { grid-area: 1 / 3 / auto / span 2; margin-top: 0; }
   .hd .os2-txn .os2-ft { grid-area: 1 / 1 / auto / span 2; }
   .hd .os2-txn td[data-l] { grid-row: 2; }
