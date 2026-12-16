@@ -141,7 +141,7 @@
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
     const info = `<button type="button" class="hd-info" data-hotel-info aria-label="Show the hotel's full details" data-tooltip="Hotel details">${fa('info-circle')}</button>`;
     const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${plain(s.hotel_name, 'hd2-fill')}</div>${info}${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
-      <div class="sp-flow hd2-band">${kv('HCN', hcn, ` sp-cell hd2-hcn${s.hcn ? ' has-hcn' : ''}`)}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div>${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div>`;
+      <div class="sp-flow hd2-band"><div class="hf">${kv('HCN', hcn, ` sp-cell hd2-hcn${s.hcn ? ' has-hcn' : ''}`)}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div><div class="hf">${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div></div>`;
     return `<section class="sp-card hd2-card" id="hotelCardNew"><div class="sp-h" data-toggle><h2>Hotel Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b hd2-b">${body}</div></section>`;
   })();
 
@@ -150,10 +150,10 @@
   const sumItem = (label, value, k) => `<div class="hd-sum-item hd-sum-${k}"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${value}</span></div>`;
   // order: Booking ID · Client · Stay · Booking Status. Client price removed from the summary (user, 2026-12-12: redundant;
   // it stays in Supplier and Price, whose info button opens the breakdown popup with the payment rows)
-  const summary = sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
-    + clientItem()
+  const summary = '<div class="hf">' + sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
+    + clientItem() + '</div><div class="hf">'
     + stayItem()
-    + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status');
+    + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status') + '</div>';
   function amt(cur, v) { return v === '' || v == null ? '—' : price(cur, v); }
   // payment + refund icons after Supplier and Price's Client Price (user, 2026-12-12; were beside the Summary's client
   // price): the All Booking list's icons: paid green ✓, partial amber ◐, unpaid red ✕ (Refunded counts as Fully Paid),
@@ -297,7 +297,7 @@
     // fine print (rate lines, calculation line, flat-markup note) moved into the Client Price breakdown popup, opened from
     // the info button after "Client Price" (user, 2026-12-12)
     const info = ps.finalPrice === '' || ps.finalPrice == null ? '' : `<button type="button" class="hd-info" data-price-calc aria-label="Show how the client price is calculated" data-tooltip="Calculation breakdown">${fa('info-circle')}</button>`;
-    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}${cell('Supplier Price', price(ps.supplierCurrency, ps.supplierPrice))}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${price(ps.portalCurrency, ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
+    return `<div class="sp-flow sp-flow-6"><div class="hf">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}</div><div class="hf">${cell('Supplier Price', price(ps.supplierCurrency, ps.supplierPrice))}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk, ' sp-mk')}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${price(ps.portalCurrency, ps.finalPrice)}${payIcons()}`, ' sp-final')}</div></div>`;
   })();
   const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
 
