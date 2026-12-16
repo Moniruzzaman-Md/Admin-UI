@@ -181,3 +181,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Add/Update HCN only on Confirmed and Reconfirmed (user); the HCN itself still shows in Hotel Details on every status.
 - 2026-12-16: Modify rule written exactly (user): manual and Confirmed or Reconfirmed. Same result as before, since a manual booking never has another editable status.
 - 2026-12-16: Hotel Details: the HCN is highlighted (user: reservation staff copy it all the time). One click on the number copies the full number. Only when there is an HCN; a missing one stays plain "Not Added Yet".
+- 2026-12-16: Supplier and Price on medium widths (two rows): Supplier and Supplier Reference take half the row each, in line with the four figures below; Client Price always has room for its payment icons.
