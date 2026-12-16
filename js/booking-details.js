@@ -266,13 +266,13 @@
      (No at-a-glance counts: the Summary covers that; user 2026-12-11): each room
      with its type, meal, price and guests (lead marked, nationality, adult or child with age); the booking's email and contact no last. */
   const grCard = (() => {
-    const age = g => g.child_age !== '' && g.child_age != null ? ` <span class="hd2-dot">·</span> ${esc(g.child_age)} yrs` : ` <span class="hd2-dot">·</span> ${NA}`;
+    const age = g => g.child_age !== '' && g.child_age != null ? `${esc(g.child_age)} yrs` : NA;
     // every value in the table is shown in full (it wraps)
     const full = v => String(v ?? '').trim() ? esc(v) : NA;
     const guest = g => {
       const n = [g.first_name, g.last_name].filter(Boolean).join(' '), kid = g.type === 'Child';
       return `<li class="gr-g"><i class="fas fa-${kid ? 'child' : 'user'} gr-gico" aria-hidden="true"></i><div class="gr-gname"><span class="gr-gn">${full(n)}</span>${g.is_lead ? '<span class="gr-lead">Lead</span>' : ''}</div>`
-        + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}<span class="hd2-dot gr-sep"> ·</span></span><span class="gr-type">${kid ? `Child${age(g)}` : orNA(g.type)}</span></div></li>`;
+        + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}<span class="hd2-dot gr-sep"> ·</span></span><span class="gr-type">${kid ? `${age(g)} <span class="hd2-dot">·</span> Child` : orNA(g.type)}</span></div></li>`;
     };
     const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><div class="gr-rtype">${full(r.room_type)}</div><div class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span><span>${full(r.meal || s.meal)}</span></div></div>`
       + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul><span class="gr-price" data-tooltip="Room price">${price(ps.portalCurrency, r._cust)}</span></div>`;

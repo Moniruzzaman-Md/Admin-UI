@@ -494,7 +494,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 @container spb (min-width: 800px) {
   .hd .gr-sep { display: none; }
   .hd .gr-g { grid-template-columns: minmax(0, 3fr) minmax(96px, 2fr); }
-  .hd .gr-gmeta, .hd .gr-th .gr-gmeta { display: flex; flex-direction: column; }
+  .hd .gr-gmeta, .hd .gr-th .gr-gmeta { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }   /* the guest's last column ends at the Price border (user, 2026-12-16) */
 }
 @container spb (min-width: 1040px) {
   .hd .gr-mid { display: none; }
@@ -503,6 +503,8 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .gr-meal i { display: none; }   /* the column is named Meal */
   .hd .gr-g { grid-template-columns: minmax(0, 3fr) minmax(96px, 2fr) 88px; }
   .hd .gr-gmeta, .hd .gr-th .gr-gmeta { display: contents; }
+  .hd .gr-nat { text-align: left; }
+  .hd .gr-type { text-align: right; }
   .hd .gr-nat, .hd .gr-type { font-size: 13px; color: #4b5368; }
   .hd .gr-th .gr-type.gr-wide { display: block; }
   .hd .gr-th :is(.gr-nat, .gr-type) { font-size: 12px; color: #000088; line-height: 18px; }
