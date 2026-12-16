@@ -267,16 +267,18 @@
   const grCard = (() => {
     const PC = esc(ps.portalCurrency);
     const age = g => g.child_age !== '' && g.child_age != null ? ` <span class="hd2-dot">·</span> ${esc(g.child_age)} yrs` : ` <span class="hd2-dot">·</span> ${NA}`;
+    // every value in the table is shown in full (it wraps)
+    const full = v => String(v ?? '').trim() ? esc(v) : NA;
     const guest = g => {
       const n = [g.first_name, g.last_name].filter(Boolean).join(' '), kid = g.type === 'Child';
-      return `<li class="gr-g"><i class="fas fa-${kid ? 'child' : 'user'} gr-gico" aria-hidden="true"></i><div class="gr-gname">${fit(n, 'hd2-fill')}${g.is_lead ? '<span class="gr-lead">Lead</span>' : ''}</div>`
-        + `<div class="gr-gmeta">${fit(g.nationality, 'gr-nat')}<span class="gr-type"><span class="hd2-dot">·</span> ${kid ? `Child${age(g)}` : orNA(g.type)}</span></div></li>`;
+      return `<li class="gr-g"><i class="fas fa-${kid ? 'child' : 'user'} gr-gico" aria-hidden="true"></i><div class="gr-gname"><span class="gr-gn">${full(n)}</span>${g.is_lead ? '<span class="gr-lead">Lead</span>' : ''}</div>`
+        + `<div class="gr-gmeta"><span class="gr-nat">${full(g.nationality)}<span class="hd2-dot gr-sep"> ·</span></span><span class="gr-type">${kid ? `Child${age(g)}` : orNA(g.type)}</span></div></li>`;
     };
-    // room type and meal are shown in full (they wrap)
-    const full = v => String(v ?? '').trim() ? esc(v) : NA;
     const room = (r, i) => `<div class="gr-room"><div class="gr-rh"><span class="gr-rno">Room ${i + 1}</span><span class="gr-price" data-tooltip="Room price">${PC} ${num2(r._cust)}</span><div class="gr-rtype">${full(r.room_type)}</div><div class="gr-meal"><i class="fas fa-utensils" aria-hidden="true" data-tooltip="Meal"></i><span class="visually-hidden">Meal: </span><span>${full(r.meal || s.meal)}</span></div></div>`
       + `<ul class="gr-gl">${(r.guests || []).length ? r.guests.map(guest).join('') : `<li class="gr-g gr-none">${NA}</li>`}</ul></div>`;
-    const body = `<div class="gr-rooms">${rooms.length ? rooms.map(room).join('') : NA}</div>
+    // column names; on medium widths the meal shares the room type's column and the guest's type the nationality's
+    const head = '<div class="gr-room gr-th"><div class="gr-rh"><span class="gr-rno">Room</span><span class="gr-price">Price</span><span class="gr-rtype">Room Type<span class="gr-mid">, Meal</span></span><span class="gr-meal gr-wide">Meal</span></div><div class="gr-gl"><div class="gr-g"><span class="gr-gname">Guest</span><div class="gr-gmeta"><span class="gr-nat">Nationality<span class="gr-mid">, Type</span></span><span class="gr-type gr-wide">Type</span></div></div></div></div>';
+    const body = `<div class="gr-rooms">${rooms.length ? head + rooms.map(room).join('') : NA}</div>
       <div class="gr-room gr-contact"><div class="gr-rh"><span class="gr-rno">Contact</span></div><div class="gr-cbody">${crow('phone-alt', 'Contact No', contact('contact number', 'contact numbers', guestPhone, 'data-guest-contact'))}${crow('envelope', 'Email', contact('email', 'emails', s.guest_email, 'data-guest-contact'))}</div></div>`;
     return `<section class="sp-card gr-card" id="grCard"><div class="sp-h" data-toggle><h2>Guest and Room Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
   })();

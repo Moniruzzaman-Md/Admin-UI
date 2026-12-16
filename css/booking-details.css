@@ -440,52 +440,66 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .hd-na { color: #b45309; font-weight: 500; white-space: nowrap; }
 
 /* ---------- Guest and Room Details ----------
-   Each room on the left, its guests beside it (user, 2026-12-16; before: a strip per room with the guests under it, which
-   left half the card empty). One rule for every booking: one room per row; Contact is the last row of the same two
-   columns. Small width: the room is a light strip with its guests under it. */
+   A full table (user, 2026-12-16): column names, then per room its number, type, meal and price, and one line per guest with
+   name, nationality and type. Room | guests in halves, so the middle divider is in line with Client | Supplier in Cancellation
+   Policies. Every value shows in full (it wraps). Contact is the last row.
+   Widths: from 880px every value has its own column; 592-879px the meal goes under the room type and the guest's type under the
+   nationality; below 592px a table doesn't fit: the room is a light strip with its guests under it. */
 .hd .gr-card { margin-top: 1.5rem; }
 .hd .gr-card .sp-b { padding: 0; }
 .hd .gr-rooms:not(:has(.gr-room)) { padding: 14px 16px; }
 .hd .gr-room + .gr-room, .hd .gr-contact { border-top: 1px solid #e4e7ef; }
-/* the room: "Room n · price", then its type and meal in full */
+.hd .gr-th { display: none; }
 .hd .gr-rh { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; align-items: baseline; padding: 10px 16px; background: #f6f7ff; }
 .hd .gr-rno { font-size: 12px; font-weight: 600; color: #000088; line-height: 20px; }
-.hd .gr-price { font-weight: 600; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hd .gr-rtype { grid-column: 1 / -1; margin-top: 2px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
-.hd .gr-meal { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 13px; line-height: 18px; color: #4b5368; overflow-wrap: anywhere; }
+.hd .gr-price { font-weight: 600; line-height: 20px; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.hd .gr-rtype { grid-column: 1 / -1; margin-top: 2px; font-weight: 600; line-height: 20px; overflow-wrap: break-word; min-width: 0; }
+.hd .gr-meal { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; margin-top: 2px; min-width: 0; font-size: 13px; line-height: 20px; color: #4b5368; }
+.hd .gr-meal > span:last-child { min-width: 0; overflow-wrap: break-word; }
 .hd .gr-meal i { flex: none; font-size: 11px; color: #7c849a; }
-/* the guests: nationality · type · age under the name; beside it, starting at one spot for every guest, when there is room */
 .hd .gr-gl { list-style: none; margin: 0; padding: 6px 16px; }
-.hd .gr-g { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 4px 0; line-height: 20px; }
+.hd .gr-g { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: baseline; column-gap: 10px; padding: 4px 0; line-height: 20px; }
 .hd .gr-gico { font-size: 12px; color: #7c849a; text-align: center; }
-.hd .gr-gname { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
-.hd .gr-gname .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }
+.hd .gr-gname { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; font-weight: 500; }
+.hd .gr-gn, .hd .gr-nat { min-width: 0; overflow-wrap: break-word; }
 .hd .gr-lead { flex: none; padding: 0 6px; border-radius: 4px; background: #e8e8fb; color: #0000aa; font-size: 11px; font-weight: 600; line-height: 18px; }
-.hd .gr-gmeta { grid-column: 2; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* a long nationality fades */
-.hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
-.hd .gr-gmeta .gr-type { flex: none; }
+.hd .gr-gmeta { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 4px; min-width: 0; font-size: 13px; color: #4b5368; }
+.hd .gr-type { white-space: nowrap; }
 .hd .gr-none { display: block; }
-/* contact number and email under each other, as in Hotel Details */
 .hd .gr-cbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 16px; line-height: 20px; }
-/* side by side in halves, so the divider is in line with the other sections' middle one (user, 2026-12-16: the alignment felt off) */
 @container spb (min-width: 592px) {
-  .hd .gr-room { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .gr-rh { background: none; }
-  .hd .gr-gl, .hd .gr-cbody { border-left: 1px solid #e4e7ef; }
-}
-/* the room as Cancellation Policies heads it: "Room n", type, price on the first guest's line; the meal, under the type, on the next line */
-@container spb (min-width: 860px) {
-  .hd .gr-rh { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .hd .gr-room, .hd .gr-th { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .gr-rh { grid-template-columns: 52px minmax(0, 1fr) auto; padding: 8px 16px; background: none; }
   .hd .gr-rtype { grid-area: 1 / 2; margin-top: 0; }
   .hd .gr-price { grid-area: 1 / 3; }
-  .hd .gr-meal { grid-area: 2 / 2 / auto / 4; margin-top: 0; line-height: 20px; }
+  .hd .gr-meal { grid-area: 2 / 2 / auto / 4; margin-top: 0; }
+  .hd .gr-gl { padding: 0; border-left: 1px solid #e4e7ef; }
+  .hd .gr-g { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 12px; padding: 8px 16px; }
+  .hd .gr-g + .gr-g { border-top: 1px solid #eceef4; }
+  .hd .gr-gico, .hd .gr-sep, .hd .gr-th .gr-wide { display: none; }   /* Adult / Child has its own place: no icon */
+  .hd .gr-gmeta { grid-column: auto; flex-direction: column; align-items: flex-end; text-align: right; line-height: 20px; }   /* the last column ends at the right edge, as in the other sections (user, 2026-12-16) */
+  .hd .gr-th { background: #f6f7ff; }
+  .hd .gr-th :is(.gr-rno, .gr-rtype, .gr-meal, .gr-price, .gr-gname, .gr-gmeta) { font-size: 12px; font-weight: 600; color: #000088; line-height: 18px; }
+  /* Contact: the number from the Room Type column, the email from the Guest column */
+  .hd .gr-contact { grid-template-columns: 80px calc(50% - 80px) minmax(0, 1fr); }
+  .hd .gr-contact .gr-rh { grid-template-columns: minmax(0, 1fr); padding-right: 0; }
+  .hd .gr-cbody { display: contents; }
+  .hd .gr-cbody .hd2-crow { padding: 8px 16px 8px 0; line-height: 20px; }
+  .hd .gr-cbody .hd2-crow + .hd2-crow { padding-left: 16px; border-left: 1px solid #e4e7ef; }
 }
-/* nationality beside the name: the next line is the second guest's, so the meal goes down with it */
-@container spb (min-width: 1300px) {
-  .hd .gr-g { grid-template-columns: 14px min(60%, 400px) minmax(0, 1fr); padding: 3px 0; }
-  .hd .gr-gl { padding: 7px 16px; }
-  .hd .gr-gmeta { grid-column: auto; }
-  .hd .gr-meal { margin-top: 6px; }
+@container spb (min-width: 880px) {
+  .hd .gr-mid { display: none; }
+  .hd .gr-rh { grid-template-columns: 52px minmax(0, 6fr) minmax(0, 5fr) 100px; }
+  .hd .gr-meal, .hd .gr-th .gr-meal.gr-wide { display: flex; grid-area: 1 / 3; }
+  .hd .gr-price { grid-area: 1 / 4; }
+  .hd .gr-g { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 92px; }
+  .hd .gr-gmeta { display: contents; }
+  .hd .gr-nat { text-align: left; }
+  .hd .gr-type { text-align: right; }
+  .hd .gr-meal i { display: none; }   /* the column is named Meal */
+  .hd .gr-nat, .hd .gr-type { font-size: 13px; color: #4b5368; }
+  .hd .gr-th .gr-type.gr-wide { display: block; }
+  .hd .gr-th :is(.gr-nat, .gr-type) { font-size: 12px; color: #000088; line-height: 18px; }
 }
 
 /* ---------- Cancellation Policies, redesigned (user, 2026-12-12): client and supplier policies in separate tables ---------- */
