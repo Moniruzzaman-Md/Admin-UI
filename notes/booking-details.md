@@ -17,21 +17,14 @@ Scope: the whole page (built 2026-12-10), in the live page's own format, colours
 
 ## Header buttons
 
-Always in this order: **Refresh · main button · More** (2026-12-16; which actions a booking gets is unchanged, see the two tables below).
+Only two buttons: **Refresh · Actions** (2026-12-16), on every status. Everything else is in Actions, in this order; a group with nothing to show is left out:
 
-| Raw status | Main button | In More (top to bottom) |
-|---|---|---|
-| Confirmed (not visa) | Reconfirm | Modify · Add/Update HCN · history items · Cancel Booking |
-| Confirmed (visa) | Invoice | Modify · Add/Update HCN · history items · Cancel Booking |
-| Reconfirmed | Download (opens its choices) | Invoice · Modify · Add/Update HCN · history items · Cancel Booking |
-| Cancellation in progress | Show Quotation | Add/Update HCN · history items |
-| Requested for cancel / Force cancel | Force Cancel | Add/Update HCN · history items |
-| Booking in progress / Pending / Failed | Add/Update HCN | Modify where allowed · history items |
-| Cancelled | none | history items |
+1. Reconfirm · Show Quotation · Invoice · Modify · Add/Update HCN (those the booking gets)
+2. Download: its choices, under a "Download" label
+3. Status History · HCN History · Booking History
+4. Cancel Booking, or Force Cancel
 
-- History items: Status History · HCN History (only when an HCN is set) · Booking History, listed directly in More.
-- When the history items are all that More would hold, the button is "History" instead of More.
-- More, Download and History open a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
+- Actions opens a list under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
 
 ### When each action shows
 
@@ -182,3 +175,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Guest and Room Details: no boxes inside the card; each room and Contact is a light strip across the full card with its rows under it, lined up with the section title (user: tried on this section first). Same data, order and stacking widths.
 - 2026-12-16: The same in every other section (user): no boxes inside a card. Supplier and Price, Hotel Details, Cancellation Policies and Other Section (Cancellation Details, refund summaries, Transactions) run edge to edge with divider lines and light heads; Remarks has a line between remarks; only inputs keep a border. Same data, order and wording.
 - 2026-12-16: Header buttons made compact (user: the row didn't fit phones): Refresh, one main button by status, and More for the rest; a popup sliding up from the bottom on phones. Same actions and conditions as before.
+- 2026-12-16: Only Refresh and Actions outside (user); the main button, Download, History and More are now all in Actions.

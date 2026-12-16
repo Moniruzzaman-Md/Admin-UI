@@ -81,31 +81,30 @@
   const NO_MODIFY = ['FAILED', 'CANCELLED', 'REQUESTED FOR CANCEL', 'FORCE CANCEL', 'CANCELLATION IN PROGRESS'];
   const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
-  /* Compact header (user, 2026-12-16: the long row didn't fit phones): Refresh · one main button · More. The main button is
-     the status's next step; every other action is in More. When History is all that would be in More, it is its own button.
-     More / Download / History open the same popup: a list under the button, or (phones) a sheet sliding up from the bottom */
-  const act = (label, icon, cls = '', text = label) => `<button type="button" class="hd-pi${cls}" data-act="${esc(label)}"><span class="hd-pi-ico" aria-hidden="true">${icon}</span><span>${esc(text)}</span></button>`;
-  const pop = (key, btnCls, btn, title, body) => `<div class="hd-popwrap"><button type="button" class="${btnCls}" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop-${key}" data-pop>${btn}<i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
-    <dialog class="hd-pop" id="hdPop-${key}" aria-label="${title}"><div class="hd-pop-in"><div class="hd-pop-h"><span>${title}</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div><div class="hd-pop-b">${body}</div></div></dialog></div>`;
+  /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Every other action is in Actions, in groups: the booking's
+     own actions (the status's next step first) · Download choices · history · the cancelling action, red, last.
+     The popup is a list under the button, or (phones) a sheet sliding up from the bottom */
+  const act = (label, icon, text = label, cls = '') => `<button type="button" class="hd-pi${cls}" data-act="${esc(label)}"><span class="hd-pi-ico" aria-hidden="true">${icon}</span><span>${esc(text)}</span></button>`;
   const hcnAct = s.hcn ? 'Update HCN' : 'Add HCN';
-  const solid = (label, icon = '') => `<button type="button" class="btn btn-primary nz-button" data-act="${label}">${icon}<span>${label}</span></button>`;
-  const danger = label => `<button type="button" class="danger-btn" data-act="${label}">${cancelIcon}<span>${label}</span></button>`;
-  const DOWNLOADS = b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'];
-  const MAIN = st === 'CONFIRMED' ? (visa ? ['Invoice', solid('Invoice', fa('download'))] : ['Reconfirm', solid('Reconfirm')])
-    : st === 'RE CONFIRMED' ? ['Download', pop('download', 'success-btn', `${fa('download')}<span>Download</span>`, 'Download', DOWNLOADS.map(t => act(`Download: ${t}`, fa('download'), '', t)).join(''))]
-    : st === 'CANCELLATION IN PROGRESS' ? ['Show Quotation', danger('Show Quotation')]
-    : ['REQUESTED FOR CANCEL', 'FORCE CANCEL'].includes(st) ? ['Force Cancel', danger('Force Cancel')]
-    : st === 'CANCELLED' ? ['', ''] : [hcnAct, solid(hcnAct, fa('plus'))];
-  const others = [
-    [st === 'RE CONFIRMED', 'Invoice', fa('download')],   // Confirmed visa: Invoice is the main button
-    [manual && !NO_MODIFY.includes(st), 'Modify', fa('pen')],
-    [st !== 'CANCELLED' && MAIN[0] !== hcnAct, hcnAct, fa('plus')],
-  ].filter(([show]) => show).map(([, label, icon]) => act(label, icon)).join('');
-  const history = ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'].map(t => act(`History: ${t}`, fa('history'), '', t)).join('');
-  const cancel = ['CONFIRMED', 'RE CONFIRMED'].includes(st) ? `<div class="hd-pop-sep" role="separator"></div>${act('Cancel Booking', cancelIcon, ' is-danger')}` : '';
-  const ACTIONS = `<button type="button" class="custom-btn hd-refresh" data-act="Refresh" data-tooltip="Refresh" aria-label="Refresh">${fa('sync')}</button>${MAIN[1]}`
-    + (others || cancel ? pop('more', 'custom-btn', `${fa('ellipsis-h')}<span>More</span>`, 'More actions', `${others}${others ? '<div class="hd-pop-sep" role="separator"></div>' : ''}${history}${cancel}`)
-      : pop('history', 'custom-btn', `${fa('undo')}<span>History</span>`, 'History', history));
+  const when = (...list) => list.includes(st);
+  const GROUPS = [
+    [
+      [when('CONFIRMED') && !visa, 'Reconfirm', fa('check')],
+      [when('CANCELLATION IN PROGRESS'), 'Show Quotation', fa('file-alt')],
+      [when('RE CONFIRMED') || (when('CONFIRMED') && visa), 'Invoice', fa('file-invoice')],
+      [manual && !NO_MODIFY.includes(st), 'Modify', fa('pen')],
+      [!when('CANCELLED'), hcnAct, fa('plus')],
+    ].filter(([show]) => show).map(([, label, icon]) => act(label, icon)),
+    when('RE CONFIRMED') ? ['<div class="hd-pop-lb">Download</div>', ...(b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'])
+      .map(t => act(`Download: ${t}`, fa('download'), t))] : [],
+    ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'].map(t => act(`History: ${t}`, fa('history'), t)),
+    when('CONFIRMED', 'RE CONFIRMED') ? [act('Cancel Booking', cancelIcon, 'Cancel Booking', ' is-danger')]
+      : when('REQUESTED FOR CANCEL', 'FORCE CANCEL') ? [act('Force Cancel', cancelIcon, 'Force Cancel', ' is-danger')] : [],
+  ];
+  const ACTIONS = `<button type="button" class="custom-btn hd-refresh" data-act="Refresh" data-tooltip="Refresh" aria-label="Refresh">${fa('sync')}</button>
+    <button type="button" class="btn btn-primary nz-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop" data-pop><span>Actions</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
+    <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="hd-pop-h"><span>Actions</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div>
+    <div class="hd-pop-b">${GROUPS.filter(g => g.length).map(g => g.join('')).join('<div class="hd-pop-sep" role="separator"></div>')}</div></div></dialog>`;
 
   /* ---------- Hotel Details ---------- */
   // Booking Status: live's label + colour of the SHOWN status (CANCELLATION IN PROGRESS shows its previous status)
@@ -475,7 +474,7 @@
     ccText.nextElementSibling.hidden = ccText.scrollHeight <= ccText.clientHeight + 1;
     ccText.classList.toggle('cut', !ccText.nextElementSibling.hidden);
   }).observe(ccText);
-  /* header popups (More, Download, History): a native modal dialog, so focus stays inside, Escape closes it and focus goes
+  /* header popup (Actions): a native modal dialog, so focus stays inside, Escape closes it and focus goes
      back to its button; a click outside closes it. Phones (SHEET): slides up from the bottom, and down again on close */
   const SHEET = matchMedia('(max-width: 639px)');
   const closeMenus = () => page.querySelectorAll('.hd-pop[open]:not(.is-closing)').forEach(d => {
@@ -484,9 +483,9 @@
   });
   const openPop = btn => {
     const d = btn.nextElementSibling;
-    d.style.top = d.style.left = '';
+    d.style.top = d.style.left = d.style.maxHeight = '';
     d.showModal(); btn.setAttribute('aria-expanded', 'true');
-    if (!SHEET.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
+    if (!SHEET.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.maxHeight = `${innerHeight - r.bottom - 12}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
     d.querySelector('.hd-pi').focus({ preventScroll: true });
   };
   const activate = e => {
