@@ -288,9 +288,11 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .sp-v { margin-top: 2px; line-height: 20px; display: flex; align-items: center; gap: 6px; }
 .hd .sp-kv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
 .hd .sp-kv .sp-v { font-weight: 500; overflow-wrap: anywhere; }
-.hd .sp-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #e4e7ef; border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden; }
+.hd .sp-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #e4e7ef; overflow: hidden;
+  margin: -14px -16px; border-radius: 0 0 9px 9px; }   /* no box inside the card (user, 2026-12-16): the cells fill the card edge to edge, only the 1px dividers stay */
+.hd .sp-flow.hd2-band { margin-top: 0; border-top: 1px solid #e4e7ef; }   /* under the hotel's name and address */
 .hd .sp-flow.sp-flow-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.hd .sp-flow .sp-cell { background: #fff; padding: 10px 12px; min-width: 0; }
+.hd .sp-flow .sp-cell { background: #fff; padding: 10px 16px; min-width: 0; }
 .hd .sp-flow .sp-v { font-weight: 600; white-space: nowrap; }
 .hd .sp-flow .sp-final { background: #f6f7ff; }
 .hd .sp-flow .sp-final .sp-v { color: #0000aa; font-size: 16px; }
@@ -408,9 +410,12 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 
 /* ---------- Guest and Room Details (new card above Guest Details; user 2026-12-11) ---------- */
 .hd .gr-card { margin-top: 1.5rem; }
-.hd .gr-rooms { display: flex; flex-direction: column; gap: 10px; }
-.hd .gr-room { border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden; }
-.hd .gr-rh { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f6f7ff; border-bottom: 1px solid #e4e7ef; }
+/* no boxes inside the card (user, 2026-12-16): each room and Contact is a light strip from edge to edge of the card, its rows under it;
+   the side padding moves from the card's body to the rows, so the text lines up with the section title */
+.hd .gr-card .sp-b { padding: 0 0 6px; }
+.hd .gr-rooms:not(:has(.gr-room)) { padding: 14px 16px; }
+.hd .gr-room + .gr-room, .hd .gr-contact { border-top: 1px solid #e4e7ef; }
+.hd .gr-rh { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #f6f7ff; }
 .hd .gr-rno { flex: none; font-size: 12px; font-weight: 600; color: #000088; }
 .hd .gr-rinfo { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); justify-content: start; align-items: center; gap: 10px; }   /* room type and meal: each as wide as it needs; only when both are long do they share the line (equally) and fade (user 2026-12-12) */
 .hd .gr-rtype { min-width: 0; font-weight: 600; line-height: 20px; --fade-bg: #f6f7ff; }
@@ -420,7 +425,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .gr-meal i { flex: none; }
 .hd .gr-meal .gr-mealv.blur-overflow { display: block; min-width: 0; --fade-bg: #fff; }   /* a long meal fades (full on hover) */
 .hd .gr-price { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hd .gr-gl { list-style: none; margin: 0; padding: 4px 12px; }
+.hd .gr-gl { list-style: none; margin: 0; padding: 4px 16px 8px; }
 .hd .gr-g { display: grid; grid-template-columns: 14px minmax(55%, 1fr) minmax(0, max-content); align-items: center; column-gap: 10px; padding: 6px 0; line-height: 20px; }
 .hd .gr-g + .gr-g { border-top: 1px dashed #eceef4; }
 .hd .gr-gico { font-size: 12px; color: #7c849a; text-align: center; }
@@ -431,19 +436,18 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
 .hd .gr-gmeta .gr-type { flex: none; }
 .hd .gr-none { display: block; }
-/* the booking's contact (user, 2026-12-12: was loose under the rooms): a box like a room's, header "Contact", then contact
+/* the booking's contact (user, 2026-12-12: was loose under the rooms): a strip like a room's, "Contact", then contact
    no on the left and email on the right of one line (user, 2026-12-12); a long email fades, the number keeps its width;
    stacked (both left) when the card is narrow */
-.hd .gr-contact { margin-top: 10px; }
-.hd .gr-cbody { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; row-gap: 6px; padding: 10px 12px; line-height: 20px; }
+.hd .gr-cbody { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; row-gap: 6px; padding: 10px 16px; line-height: 20px; }
 .hd .gr-cbody .hd2-crow + .hd2-crow { justify-content: flex-end; }
 .hd .gr-cbody .hd2-crow + .hd2-crow .sp-v { flex: 0 1 auto; }
-@container spb (max-width: 439px) {
+@container spb (max-width: 471px) {
   .hd .gr-cbody { grid-template-columns: minmax(0, 1fr); }
   .hd .gr-cbody .hd2-crow + .hd2-crow { justify-content: flex-start; }
 }
-/* room under 560px: the room type and meal go under "Room N · price" (room type keeps its room) */
-@container spb (max-width: 559px) {
+/* room under 592px (no side padding on the body here, so 32px more than the content): the room type and meal go under "Room N · price" (room type keeps its room) */
+@container spb (max-width: 591px) {
   .hd .gr-rh { flex-wrap: wrap; row-gap: 2px; }
   .hd .gr-rno { margin-right: auto; }
   .hd .gr-rinfo { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; row-gap: 4px; }   /* meal drops below a type that needs the line */
@@ -452,7 +456,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* a guest's nationality · type · age stay together, right-aligned on the name's line, at every width (user, 2026-12-12:
    "{{nationality}} . {{Type}} . {{age}} together right aligned"; the column layouts tried that day were removed).
    Small width: they go on a second line, under the name */
-@container spb (max-width: 399px) {
+@container spb (max-width: 431px) {
   .hd .gr-g { grid-template-columns: 14px minmax(0, 1fr); }
   .hd .gr-gmeta { grid-column: 2; justify-content: flex-start; }
 }
@@ -461,17 +465,24 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 
 /* ---------- Cancellation Policies, redesigned (user, 2026-12-12): client and supplier policies in separate tables ---------- */
 .hd .cp-card { margin-top: 1.5rem; }
-.hd .cp-set + .cp-set { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #e4e7ef; }
+/* no boxes inside the card (user, 2026-12-16): the tables run edge to edge, Client | Supplier split by one line; the heads stay light strips */
+.hd .cp-card .sp-b { padding-bottom: 0; }
+.hd .cp-set { margin: 0 -16px; }
+.hd .cp-sh, .hd .cp-info, .hd .cp-who { padding: 0 16px; }
+.hd .cp-set + .cp-set { padding-top: 14px; border-top: 1px solid #e4e7ef; }
 .hd .cp-sh { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 4px; }
 .hd .cp-rtype { flex: 1 1 auto; min-width: 0; font-weight: 600; line-height: 20px; }
 .hd .cp-info { font-size: 13px; line-height: 18px; color: #7c849a; margin-bottom: 8px; }
-.hd .cp-sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.hd .cp-side { min-width: 0; }
-.hd .cp-who { font-size: 13px; font-weight: 600; line-height: 20px; margin-bottom: 4px; }.hd .cp-tbl { border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden; }
+.hd .cp-sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
+.hd .cp-side { min-width: 0; display: flex; flex-direction: column; }
+.hd .cp-who { font-size: 13px; font-weight: 600; line-height: 20px; margin-bottom: 4px; }
+.hd .cp-tbl { flex: 1 1 auto; overflow: hidden; }
 .hd .cp-tbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.hd .cp-tbl th { padding: 8px 12px; background: #f6f7ff; border-bottom: 1px solid #e4e7ef; font-size: 12px; font-weight: 600; color: #000088; line-height: 18px; white-space: nowrap; }
+.hd .cp-tbl th { padding: 8px 12px; background: #f6f7ff; font-size: 12px; font-weight: 600; color: #000088; line-height: 18px; white-space: nowrap; }
 .hd .cp-tbl td { padding: 8px 12px; border-top: 1px solid #eceef4; line-height: 20px; vertical-align: top; }
 .hd .cp-tbl tbody tr:first-child td { border-top: 0; }
+.hd .cp-tbl:not(.os2-txn) :is(th, td):first-child { padding-left: 16px; }   /* in line with the section title */
+.hd .cp-tbl:not(.os2-txn) :is(th, td):last-child { padding-right: 16px; }
 .hd .cp-r { text-align: right; white-space: nowrap; font-weight: 600; }
 .hd .cp-tbl .hd-sum-cur { margin-right: 4px; }
 .hd .cp-when, .hd .cp-tz { white-space: nowrap; }
@@ -479,6 +490,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* wide card: Client | Supplier side by side */
 @container spb (min-width: 700px) {
   .hd .cp-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .cp-side + .cp-side .cp-tbl { border-left: 1px solid #e4e7ef; }
 }
 /* phones: a long period wraps instead of pushing the fee out */
 @container spb (max-width: 359px) {
@@ -519,11 +531,12 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .rm-new:focus-within { border-color: #0000aa; box-shadow: 0 0 0 3px rgba(0, 0, 170, .08); }
 .hd .rm-new textarea, .hd .rm-new textarea:focus { min-width: 0; min-height: 44px; padding: 4px 8px; border: 0; box-shadow: none; outline: none; resize: none; field-sizing: content; max-height: 240px; background: transparent; }   /* grows with the text instead of a resize grip */
 .hd .rm-new .nz-button { align-self: flex-end; }
-.hd .rm-list { list-style: none; margin: 14px 0 0; padding: 0; border: 1px solid #e4e7ef; border-radius: 8px; }
+.hd .rm-list { list-style: none; margin: 0; padding: 0; }   /* no box (user, 2026-12-16): a line between remarks */
 /* one remark (user, 2026-12-12): "name · email · date time", then the remark at full width, at every width. When the line
    is too narrow it wraps between parts (a long email breaks anywhere) */
 /* feed look (user, 2026-12-12): initials circle on the left, the line and the remark beside it */
-.hd .rm-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; }
+.hd .rm-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; }
+.hd .rm-item:last-child { padding-bottom: 0; }
 .hd .rm-item + .rm-item { border-top: 1px solid #eef0f5; }
 .hd .rm-ava { flex: none; width: 32px; height: 32px; border-radius: 50%; background: #ececfb; color: #0000aa; font-size: 12px; font-weight: 600; line-height: 32px; text-align: center; letter-spacing: .3px; }
 .hd .rm-body { flex: 1 1 auto; min-width: 0; padding-top: 1px; }
@@ -537,13 +550,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .rm-at { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hd .rm-text { margin-top: 4px; line-height: 21px; color: #2a2e2f; white-space: pre-line; overflow-wrap: anywhere; }
 /* Commission Remarks (user, 2026-12-12): one amount, shown like a remark (+ Edit), or the amount box with Add / Save */
-.hd .cm-box { margin-top: 0; }
+.hd .cm-box .rm-item { padding: 0; }
 .hd .cm-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .hd .cm-amt { font-size: 15px; font-weight: 600; color: #141a2e; font-variant-numeric: tabular-nums; }
 .hd .cm-edit { display: inline-flex; align-items: center; gap: 5px; margin: 0; }
 .hd .cm-edit i { font-size: 11px; }
-/* the amount box: one framed row like the Remarks box; label + limit left, amount + buttons right; stacked when narrow */
-.hd .cm-frame { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; padding: 12px 8px 12px 14px; border: 1px solid #e4e7ef; border-radius: 8px; background: #fbfbfe; }
+/* the amount row (no box around it; user, 2026-12-16); label + limit left, amount + buttons right; stacked when narrow */
+.hd .cm-frame { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; }
 .hd .cm-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin: 0; cursor: default; }
 .hd .cm-title { font-size: 14px; font-weight: 600; line-height: 20px; color: #141a2e; }
 .hd .cm-form { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; }
@@ -577,14 +590,17 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 
 /* ---------- Other Section, redesigned (user, 2026-12-12): parts one below the other, open; same values ---------- */
 .hd .os2-card { margin-top: 1.5rem; }
-.hd .os2-part + .os2-part { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #e4e7ef; }
-.hd .os2-h { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+/* no boxes inside the card (user, 2026-12-16): each part is a row across the card, its content edge to edge under it */
+.hd .os2-card .sp-b { padding-top: 0; padding-bottom: 0; }
+.hd .os2-part { margin: 0 -16px; }
+.hd .os2-part + .os2-part { border-top: 1px solid #e4e7ef; }
+.hd .os2-part:last-child { border-radius: 0 0 9px 9px; overflow: hidden; }
+.hd .os2-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px; cursor: pointer; user-select: none; }
 .hd .os2-h h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: #000088; }
 .hd .os2-h .arrow-btn { margin-left: auto; border: 0; padding: 0; color: #000088; line-height: 1; }
 .hd .os2-h .arrow-btn i { font-size: 12px; }
 .hd .os2-h .arrow { transform: rotate(-90deg); transition: transform .15s; }   /* closed: points right, like the card chevrons */
 .hd .os2-h .arrow.rotate { transform: none; }
-.hd .os2-b { margin-top: 10px; }
 .hd .os2-card .hd-sum-cur { margin-right: 4px; }
 /* cancellation facts: as many columns as fit, Remarks across the whole row */
 .hd .os2-kv { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px 24px; margin-bottom: 14px; }
@@ -597,10 +613,10 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
    full row. One reading order at every width (user, 2026-12-13): Time, Manual Request Time, Markup Amount, Offset Time,
    Initiated By, Processed By, Remarks. Phone first (Markup / Offset paired; one column under 240px); 2 columns from 420px,
    3 from 500px, one row of facts from 820px (the widest row's minimums + dividers = 806px) */
-.hd .os2-facts { display: grid; gap: 1px; margin-bottom: 14px; background: #e4e7ef; border: 1px solid #e4e7ef; border-radius: 8px; overflow: hidden;
+.hd .os2-facts { display: grid; gap: 1px; background: #e4e7ef; border: solid #e4e7ef; border-width: 1px 0; overflow: hidden;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "t t" "mk of" "ib ib" "pb pb" "rm rm"; }
 .hd .os2-facts.is-manual { grid-template-areas: "t t" "mr mr" "mk of" "ib ib" "pb pb" "rm rm"; }
-.hd .os2-cell { min-width: 0; padding: 10px 12px; background: #fff; }
+.hd .os2-cell { min-width: 0; padding: 10px 16px; background: #fff; }
 .hd .os2-t { grid-area: t; } .hd .os2-mr { grid-area: mr; } .hd .os2-ib { grid-area: ib; } .hd .os2-mk { grid-area: mk; }
 .hd .os2-of { grid-area: of; } .hd .os2-pb { grid-area: pb; } .hd .os2-rm { grid-area: rm; }
 .hd .os2-cell .sp-v { flex-wrap: wrap; font-weight: 600; }   /* a currency goes above its amount only on the narrowest phones */
@@ -626,7 +642,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
     grid-template-areas: "t mr mk of ib" "pb pb pb pb pb" "rm rm rm rm rm"; }
 }
 /* the two refund summaries: side by side when the card is wide */
-.hd .os2-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.hd .os2-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 0; align-items: start; }   /* stacked: keeps the tinted Net Refund row off the next light head */
 .hd .os2-sum td:first-child { color: #4b5563; }
 .hd .os2-total td { background: #f6f7ff; font-weight: 700; color: #000088; }
 .hd .os2-sum .os2-total td.cp-r { font-size: 16px; }
@@ -638,14 +654,19 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-txn tfoot td { border-top: 1px solid #e4e7ef; font-weight: 600; }
 .hd .os2-txn tfoot .os2-total td { border-top: 0; }
 .hd .os2-id { display: flex; align-items: center; gap: 6px; }
-.hd .os2-empty { margin: 0; color: #7c849a; }
-.hd .os2-fail { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 12px; border-radius: 8px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-weight: 500; line-height: 20px; }
+.hd .os2-empty { margin: 0; padding: 0 16px 14px; color: #7c849a; }
+.hd .os2-fail { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 10px 16px; background: #fef2f2; color: #991b1b; font-weight: 500; line-height: 20px; }
 .hd .os2-fail i { margin-top: 3px; color: #dc2626; }
 .hd .os2-gap { display: none; }   /* Supplier's blank rows across from the Client's Total Paid / Total Unpaid */
 @container spb (min-width: 700px) {
   .hd .os2-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .os2-sum + .os2-sum { border-left: 1px solid #e4e7ef; }
   .hd .os2-gap { display: table-row; }
   .hd .os2-gap + .os2-gap td { border-top-color: transparent; }   /* a line under Total Price, none inside the blank space; row heights stay equal to the Client's */
+}
+@container spb (min-width: 900px) {
+  .hd .os2-txn :is(th, td):first-child { padding-left: 16px; }
+  .hd .os2-txn :is(th, td):last-child { padding-right: 16px; }
 }
 /* transactions when the table may not fit (needs ~730–870px with long amounts; wider still scrolls sideways): one block per transaction — ID and type on top, the date under
    them, then Debit / Credit and Balance Before / After as label-over-value pairs; Total keeps Debit / Credit in the same
@@ -654,7 +675,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn { overflow-x: visible; }
   .hd .os2-txn table, .hd .os2-txn tbody, .hd .os2-txn tfoot, .hd .os2-txn tr, .hd .os2-txn td { display: block; }
   .hd .os2-txn thead { display: none; }
-  .hd .os2-txn tr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px; }   /* flex-wrap: a long type drops under the ID whole instead of squeezing */
+  .hd .os2-txn tr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; }   /* flex-wrap: a long type drops under the ID whole instead of squeezing */
   .hd .os2-txn tbody tr + tr, .hd .os2-txn tfoot tr:first-child { border-top: 1px solid #e4e7ef; }
   .hd .os2-txn td, .hd .os2-txn tfoot td { padding: 0; border: 0; text-align: left; white-space: normal; min-width: 0; }
   .hd .os2-txn td:empty { display: none; }
