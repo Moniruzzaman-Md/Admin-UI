@@ -465,16 +465,27 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
 .hd .gr-gmeta .gr-type { flex: none; }
 .hd .gr-none { display: block; }
-/* contact number and email: under each other; on one line when there is room (a long email fades, the number keeps its width) */
-.hd .gr-cbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; padding: 10px 16px; line-height: 20px; }
+/* contact number and email under each other, as in Hotel Details */
+.hd .gr-cbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 10px 16px; line-height: 20px; }
+/* side by side in halves, so the divider is in line with the other sections' middle one (user, 2026-12-16: the alignment felt off) */
 @container spb (min-width: 592px) {
-  .hd .gr-room { display: grid; grid-template-columns: max(240px, 32%) minmax(0, 1fr); }
-  .hd .gr-rh { background: none; border-right: 1px solid #e4e7ef; }
+  .hd .gr-room { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .gr-rh { background: none; }
+  .hd .gr-gl, .hd .gr-cbody { border-left: 1px solid #e4e7ef; }
 }
+/* the room as Cancellation Policies heads it: "Room n", type, price on the first guest's line; the meal, under the type, on the next line */
 @container spb (min-width: 860px) {
-  .hd .gr-g { grid-template-columns: 14px min(55%, 400px) minmax(0, 1fr); }
+  .hd .gr-rh { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .hd .gr-rtype { grid-area: 1 / 2; margin-top: 0; }
+  .hd .gr-price { grid-area: 1 / 3; }
+  .hd .gr-meal { grid-area: 2 / 2 / auto / 4; margin-top: 0; line-height: 20px; }
+}
+/* nationality beside the name: the next line is the second guest's, so the meal goes down with it */
+@container spb (min-width: 1300px) {
+  .hd .gr-g { grid-template-columns: 14px min(60%, 400px) minmax(0, 1fr); padding: 3px 0; }
+  .hd .gr-gl { padding: 7px 16px; }
   .hd .gr-gmeta { grid-column: auto; }
-  .hd .gr-cbody { grid-template-columns: max-content minmax(0, 1fr); }
+  .hd .gr-meal { margin-top: 6px; }
 }
 
 /* ---------- Cancellation Policies, redesigned (user, 2026-12-12): client and supplier policies in separate tables ---------- */
