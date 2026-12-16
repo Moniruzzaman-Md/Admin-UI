@@ -128,7 +128,8 @@
     const stars = Number(s.star_rating) > 0 ? `<span class="hd2-stars" role="img" aria-label="${Number(s.star_rating)}-star">${'<i class="fas fa-star" aria-hidden="true"></i>'.repeat(Number(s.star_rating))}</span>` : '';
     // no hover tooltips in this card (user, 2026-12-12): the full values are in the info popup after the hotel name
     const plain = (v, cls) => String(v ?? '').trim() ? `<span class="${cls} blur-overflow">${esc(v)}</span>` : NA;
-    const hcn = s.hcn ? `${plain(s.hcn, 'hd2-fill')}${COPY('HCN', s.hcn, true)}` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
+    // HCN highlighted (user, 2026-12-16: reservation staff copy it all the time): the whole box copies it. A span, so the text can still be selected
+    const hcn = s.hcn ? `<span class="hd-hcn" role="button" tabindex="0" data-copy="${esc(s.hcn)}" data-tooltip="Copy HCN" aria-label="Copy HCN ${esc(s.hcn)}">${plain(s.hcn, 'hd2-fill')}<i class="hd-hcn-ico" aria-hidden="true"></i></span>` : '<span class="hd-na">Not Added Yet</span>';   // staff add it later
     /* Telephone + Email (user, 2026-12-11): none to a couple of values in one field each, shown on one line separated by
        ", " (fades when too long). Copy: one value = the copy icon copies it; several = an info button opening the Hotel
        Details popup, where each value has its copy (user, 2026-12-12; was a copy menu). */
@@ -495,7 +496,7 @@
       // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
       // sections only (Summary, Supplier and Price, Hotel Details redesign).
       if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
-        const prev = cp.previousElementSibling; blink(prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
+        const prev = cp.previousElementSibling; blink(cp.matches('.hd-hcn') ? cp : prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;
     }

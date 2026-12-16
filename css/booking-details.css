@@ -405,7 +405,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .hd2-kv-item .sp-v { display: block; }
 .hd .hd2-hcn .sp-v, .hd .hd2-contact .sp-v { display: flex; align-items: center; gap: 4px; }
 .hd .hd2-hcn .hd2-fill.blur-overflow, .hd .hd2-contact .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }   /* copy button stays visible */
-.hd .hd2-hcn .icon-copy, .hd .hd2-contact .icon-copy, .hd .hd2-cinfo { flex: none; }
+/* HCN: the one highlighted value of the page, one click anywhere on it copies */
+.hd .hd-hcn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; margin-top: 2px; padding: 4px 10px; border: 1px solid #c9cef5; border-radius: 6px; background: #eef0fd; --fade-bg: #eef0fd; color: #0000aa; font-size: 16px; font-weight: 700; line-height: 22px; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.hd .hd-hcn:hover { background: #e0e4fb; --fade-bg: #e0e4fb; border-color: #9aa3ea; }
+.hd .hd-hcn:focus-visible { outline: 2px solid #0000aa; outline-offset: 2px; }
+.hd .hd-hcn .is-cut { --fade-bg: inherit !important; }   /* the fade follows the box's colour, hover too */
+.hd .hd-hcn-ico { flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: url(../assets/icon/copy.svg) center / contain no-repeat; mask: url(../assets/icon/copy.svg) center / contain no-repeat; }
+.hd .hd2-contact .icon-copy, .hd .hd2-cinfo { flex: none; }
 /* several values: an info button opens the card's popup with each value and its copy (replaced the copy menu, 2026-12-12) */
 .hd .hd2-cinfo { font-size: 13px; }
 .hd .hd2-dot { color: #9ca3af; font-weight: 400; }
@@ -430,6 +436,9 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* inline copy blink (user, 2026-12-11), as the All Booking list (css/table.css .tbl-copied): the copied value blinks once, 1s */
 .hd .hd-copied { border-radius: 3px; animation: hd-blink 1s ease-in-out; }
 .hd .hd-copied.is-cut:after { opacity: 0; }   /* a faded line drops its fade while it blinks */
+.hd .hd-hcn.hd-copied { border-radius: 6px; animation-name: hd-blink-hcn; }
+.hd .hd-hcn.hd-copied .is-cut:after { opacity: 0; }
+@keyframes hd-blink-hcn { 50% { background: #fde68a; border-color: #fbbf24; } }
 @keyframes hd-blink { 0%, 100% { background: transparent; } 50% { background: #fde68a; color: #000; } }
 @media (prefers-reduced-motion: reduce) { .hd .hd-copied { animation: hd-hold 1s steps(1, end); } }
 @keyframes hd-hold { 0% { background: #fde68a; color: #000; } 100% { background: transparent; } }
