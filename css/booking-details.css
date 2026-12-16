@@ -692,10 +692,10 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* cancellation facts: one framed box with 1px dividers (Supplier and Price's look). Laid out by the values' known lengths:
    Cancellation & Refund Time / Manual Request Time ("21 Nov, 2026 09:15"), Markup Amount ("BDT 24,975.50") and Offset
    Time ("-24 H") are short and fixed; Cancellation Initiated By is "Cancellation Request (Admin)" manual, "… (Quotation)"
-   online; Refund Processed By is "System" online, an admin's name + email manual (own full row). Remarks is always the last
+   online; Refund Processed By is "System" online, an admin's name + email manual (own full row below 700px). Remarks is always the last
    full row. One reading order at every width (user, 2026-12-13): Time, Manual Request Time, Markup Amount, Offset Time,
    Initiated By, Processed By, Remarks. Phone first (Markup / Offset paired; one column under 240px); 2 columns from 420px,
-   3 from 500px, one row of facts from 820px (the widest row's minimums + dividers = 806px) */
+   3 from 500px, halves from 700px */
 .hd .os2-facts { display: grid; gap: 1px; background: #e4e7ef; border: solid #e4e7ef; border-width: 1px 0; overflow: hidden;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "t t" "mk of" "ib ib" "pb pb" "rm rm"; }
 .hd .os2-facts.is-manual { grid-template-areas: "t t" "mr mr" "mk of" "ib ib" "pb pb" "rm rm"; }
@@ -718,11 +718,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-facts { grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) minmax(140px, 1fr); grid-template-areas: "t mk of" "ib ib pb" "rm rm rm"; }
   .hd .os2-facts.is-manual { grid-template-areas: "t mr mk" "of ib ib" "pb pb pb" "rm rm rm"; }
 }
-@container spb (min-width: 820px) {
-  .hd .os2-facts { grid-template-columns: minmax(180px, auto) minmax(140px, auto) minmax(100px, auto) minmax(180px, 1fr) minmax(140px, auto);
-    grid-template-areas: "t mk of ib pb" "rm rm rm rm rm"; }
-  .hd .os2-facts.is-manual { grid-template-columns: minmax(180px, auto) minmax(160px, auto) minmax(140px, auto) minmax(100px, auto) minmax(220px, 1fr);
-    grid-template-areas: "t mr mk of ib" "pb pb pb pb pb" "rm rm rm rm rm"; }
+/* halves, as the sections above (user, 2026-12-16: keep the trend of a clear divide in the middle), from the width where
+   Supplier | Client split too: four quarters (online has no Manual Request Time, so the time takes the first half), then
+   Initiated By | Processed By. Borders instead of column gaps, so the middle line is exactly above the tables' one */
+@container spb (min-width: 700px) {
+  .hd .os2-facts { gap: 1px 0; grid-template-columns: repeat(4, 25%); grid-template-areas: "t t mk of" "ib ib pb pb" "rm rm rm rm"; }
+  .hd .os2-facts.is-manual { grid-template-areas: "t mr mk of" "ib ib pb pb" "rm rm rm rm"; }
+  .hd .os2-facts > :is(.os2-mr, .os2-mk, .os2-of, .os2-pb) { border-left: 1px solid #e4e7ef; }
 }
 /* the two refund summaries: side by side when the card is wide */
 .hd .os2-sums { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 0; align-items: start; }   /* stacked: keeps the tinted Net Refund row off the next light head */
@@ -745,9 +747,20 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-sums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd .os2-sum + .os2-sum { border-left: 1px solid #e4e7ef; }
   .hd .os2-gap { display: table-row; }
+  .hd .os2-sum .os2-gap td { line-height: 21px; }   /* as tall as a row with a price, so both sides stay level */
   .hd .os2-gap + .os2-gap td { border-top-color: transparent; }   /* a line under Total Price, none inside the blank space; row heights stay equal to the Client's */
 }
+/* what the transaction is (ID, date, type) in the left half, its amounts in the right half, one line between (user, 2026-12-16) */
+@container spb (min-width: 700px) {
+  .hd .os2-txn { position: relative; }
+  .hd .os2-txn::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #e4e7ef; }
+}
 @container spb (min-width: 900px) {
+  .hd .os2-txn :is(th, td) { padding-left: 8px; padding-right: 8px; }   /* 12px pushed the columns off the middle line at ~900px */
+  .hd .os2-txn th:nth-child(1) { width: 15%; }
+  .hd .os2-txn th:nth-child(2) { width: 16%; }
+  .hd .os2-txn th:nth-child(3) { width: 19%; }   /* fits "Cancellation Charge" */
+  .hd .os2-txn th:nth-child(n + 4) { width: 12.5%; }
   .hd .os2-txn :is(th, td):first-child { padding-left: 16px; }
   .hd .os2-txn :is(th, td):last-child { padding-right: 16px; }
 }
@@ -767,7 +780,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn .os2-type { order: 1; }   /* right after the ID (user, 2026-12-13); a long type on a phone drops under it whole */
   .hd .os2-txn .os-type-pill { white-space: nowrap; }
   .hd .os2-txn td.os2-at { order: 2; flex: 1 1 100%; margin-top: -6px; font-size: 13px; font-weight: 400; color: #4b5563; }
-  .hd .os2-txn td[data-l] { display: flex; flex-wrap: wrap; align-items: baseline; flex: 1 1 calc(50% - 8px); align-self: flex-start; }   /* two label-over-value pairs a line; on a very narrow card the currency goes above its amount */
+  .hd .os2-txn td[data-l] { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; flex: 1 1 calc(50% - 8px); align-self: flex-start; }   /* two label-over-value pairs a line; on a very narrow card the currency goes above its amount */
   .hd .os2-txn td[data-l]::before { content: attr(data-l); flex: 1 1 100%; font-size: 12px; font-weight: 400; line-height: 18px; color: #666e87; }
   .hd .os2-txn .os2-ft { flex: 1 1 100%; }
   .hd .os2-txn .os2-total { background: #f6f7ff; }
@@ -775,12 +788,15 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .os2-txn .os2-total td { background: none; }
   .hd .os2-txn .os2-net { margin-left: auto; text-align: right; }
 }
-/* medium cards (560–899px, e.g. a laptop with the sidebar open): the 2 × 2 pairs left wide empty boxes (user, 2026-12-13),
-   so ID · type ... date on one line and the four amounts on one line in four equal columns; Total's Debit / Credit sit
-   under the transactions' Debit / Credit. Four pairs need ~4 × 125px ("BDT 27,953.04") + gaps + padding < 560px */
+/* medium cards (560–899px, e.g. a laptop with the sidebar open): four quarters. ID, type | date on the first line, Debit,
+   Credit | Balance Before, Balance After on the second; Total's Debit / Credit sit under the transactions' */
 @container spb (min-width: 560px) and (max-width: 899px) {
-  .hd .os2-txn td.os2-at { order: 2; flex: 0 1 auto; margin-top: 0; margin-left: auto; }   /* ID · type ... date at the right */
-  .hd .os2-txn td[data-l] { order: 4; flex: 0 0 calc((100% - 48px) / 4); }
-  .hd .os2-txn tr { row-gap: 8px; }
-  .hd .os2-txn tbody tr::after { content: ''; order: 3; flex: 0 0 100%; height: 0; margin-top: -8px; }   /* ends the ID · date · type line */
+  .hd .os2-txn tr { display: grid; grid-template-columns: repeat(4, 25%); gap: 8px 0; padding: 12px 0; }
+  .hd .os2-txn td, .hd .os2-txn tfoot td { padding: 0 8px 0 16px; }
+  .hd .os2-txn td.os2-id { grid-area: 1 / 1; }
+  .hd .os2-txn td.os2-type { grid-area: 1 / 2; }
+  .hd .os2-txn td.os2-at { grid-area: 1 / 3 / auto / span 2; margin-top: 0; }
+  .hd .os2-txn .os2-ft { grid-area: 1 / 1 / auto / span 2; }
+  .hd .os2-txn td[data-l] { grid-row: 2; }
+  .hd .os2-txn .os2-net { grid-area: 1 / 3 / auto / span 2; margin: 0; padding-right: 16px; }
 }
