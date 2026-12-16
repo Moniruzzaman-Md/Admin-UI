@@ -23,7 +23,7 @@ Download ▾ · Invoice · Modify · Reconfirm · History ▾ · Add/Update HCN 
 
 - Download and History open their choices under themselves inside the menu; opening one closes the other, and both are closed again the next time the menu opens.
 - Refresh: icon and text; on phones (under 640px wide) the icon only, with its name as the tooltip. The icon turns until the refresh finishes; clicks during that do nothing.
-- Actions opens a menu under the button; on phones (under 640px wide) it slides up from the bottom. It closes on choosing an action, a click outside, Escape, or × (phones).
+- Actions opens a menu under the button; on phones (under 640px wide) it opens as the portal's side drawer, from the right. It closes on choosing an action, a click outside, Escape, or × (phones).
 
 ### When each action shows
 
@@ -177,3 +177,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Only Refresh and Actions outside (user); the main button, Download, History and More are now all in Actions.
 - 2026-12-16: Refresh button redesigned (user); it now shows when a refresh is running.
 - 2026-12-16: Actions menu redesigned (user): the portal's own buttons by status, Download and History opening in place, and an open/close animation.
+- 2026-12-16: On phones Actions opens in the portal's side drawer instead of a sheet from the bottom (user).

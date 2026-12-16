@@ -73,7 +73,7 @@
 .hd-pop { position: fixed; inset: auto; margin: 0; padding: 0; width: 220px; max-height: calc(100dvh - 16px); overflow: auto; color: #141a2e; background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .18); transform-origin: top right; animation: hd-drop .18s ease-out; }
 .hd-pop.is-closing { opacity: 0; transform: translateY(-6px) scale(.96); transition: opacity .18s ease-in, transform .18s ease-in; }
 .hd-pop::backdrop { background: transparent; }
-.hd-pop-h { display: none; }
+.hd-pop .drawer-head { display: none; }
 .hd-pop-b { display: grid; gap: 6px; padding: 8px; }
 .hd .hd-mb { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 12px; border: 1px solid; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1; text-align: left; white-space: nowrap; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
 .hd .hd-mb-ico { flex: none; display: inline-flex; justify-content: center; width: 18px; }
@@ -94,7 +94,7 @@
 .hd-sub-in { display: grid; margin: 4px 0 2px 20px; padding: 2px 2px 2px 8px; border-left: 2px solid #e4e7ef; }
 .hd .hd-sb { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: #141a2e; font-size: 14px; font-weight: 500; text-align: left; white-space: nowrap; cursor: pointer; }
 .hd .hd-sb:hover { background: #f2f3fc; color: #0000aa; }
-/* phones: title and buttons stay on one line (the narrowest wrap the buttons under it); the popup is a sheet from the bottom */
+/* phones: title and buttons stay on one line (the narrowest wrap the buttons under it); the popup is the portal's side drawer (user, 2026-12-16: no bottom drawer) */
 @media (max-width: 639px) {
   .hd .title-row { flex-wrap: wrap; gap: 8px; }
   .hd .title-row h6 { font-size: 16px; }
@@ -102,17 +102,17 @@
   .hd .hd-actions > .hd-refresh { width: 36px; padding: 0; }
   .hd .hd-refresh span { display: none; }
   .hd .hd-actions > .nz-button { padding-left: 12px; padding-right: 12px; }
-  .hd-pop { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 85dvh; border: 0; border-radius: 16px 16px 0 0; animation: hd-sheet .22s ease-out; }
-  .hd-pop::backdrop { background: rgba(16, 24, 40, .45); animation: hd-fade .22s ease-out; }
-  .hd-pop.is-closing { opacity: 1; transform: translateY(100%); transition: transform .18s ease-in; }
-  .hd-pop.is-closing::backdrop { opacity: 0; transition: opacity .18s ease-in; }
-  .hd-pop-h { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 10px 20px; background: #fff; border-bottom: 1px solid #e4e7ef; font-size: 16px; font-weight: 600; }
-  .hd-pop-x { width: 44px; height: 44px; border: 0; border-radius: 8px; background: none; color: #7c849a; font-size: 16px; cursor: pointer; }
-  .hd-pop-b { gap: 8px; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  /* the shared .drawer's look and timing (components.css), narrower so the page stays visible beside it */
+  .hd-pop { inset: 0 0 0 auto; width: min(320px, 85vw); height: 100dvh; max-height: none; border: 0; border-radius: 0; background: var(--surface); box-shadow: var(--shadow-lg); animation: hd-drawer .25s ease; }
+  .hd-pop::backdrop { background: rgba(10, 14, 40, .45); animation: hd-fade .2s; }
+  .hd-pop.is-closing { opacity: 1; transform: translateX(100%); transition: transform .25s ease; }
+  .hd-pop.is-closing::backdrop { opacity: 0; transition: opacity .2s; }
+  .hd-pop .drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; padding: 16px; background: var(--surface); }
+  .hd-pop-b { gap: 8px; padding: 16px; }
   .hd .hd-mb { height: 44px; padding: 0 14px; font-size: 15px; }
   .hd .hd-sb { height: 44px; font-size: 15px; }
 }
-@keyframes hd-sheet { from { transform: translateY(100%); } }
+@keyframes hd-drawer { from { transform: translateX(100%); } }
 @keyframes hd-drop { from { opacity: 0; transform: translateY(-6px) scale(.96); } }
 @keyframes hd-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hd-pop, .hd-pop::backdrop { animation: none !important; } .hd-sub, .hd .hd-caret { transition: none !important; } }

@@ -83,7 +83,7 @@
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
   /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Actions holds the portal's own buttons for the status, with
      their names, icons and colours, in the portal's order but the cancelling one last. Download and History open their
-     choices under themselves, one at a time. The popup is under the button, or (phones) a sheet from the bottom */
+     choices under themselves, one at a time. The popup is under the button, or (phones) the portal's side drawer */
   const btn = (label, icon, look) => `<button type="button" class="hd-mb is-${look}" data-act="${label}"><span class="hd-mb-ico" aria-hidden="true">${icon}</span><span>${label}</span></button>`;
   const more = (label, icon, look, choices) => `<div class="hd-mg"><button type="button" class="hd-mb is-${look}" aria-expanded="false" aria-controls="hdSub-${label}" data-sub><span class="hd-mb-ico" aria-hidden="true">${icon}</span><span>${label}</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
       <div class="hd-sub" id="hdSub-${label}" role="group" aria-label="${label}" inert><div><div class="hd-sub-in">${choices.map(t => `<button type="button" class="hd-sb" data-act="${label}: ${esc(t)}">${esc(t)}</button>`).join('')}</div></div></div></div>`;
@@ -101,7 +101,7 @@
   ];
   const ACTIONS = `<button type="button" class="hd-refresh" data-refresh data-tooltip="Refresh" data-tooltip-if-icon aria-label="Refresh">${fa('redo-alt')}<span>Refresh</span></button>
     <button type="button" class="btn btn-primary nz-button" aria-haspopup="dialog" aria-expanded="false" aria-controls="hdPop" data-pop><span>Actions</span><i class="fas fa-chevron-down hd-caret" aria-hidden="true"></i></button>
-    <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="hd-pop-h"><span>Actions</span><button type="button" class="hd-pop-x" data-pop-close aria-label="Close">${fa('times')}</button></div>
+    <dialog class="hd-pop" id="hdPop" aria-label="Actions"><div class="hd-pop-in"><div class="drawer-head"><h2>Actions</h2><button type="button" class="icon-btn" data-pop-close aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     <div class="hd-pop-b">${MENU.filter(([show]) => show).map(([, html]) => html()).join('')}</div></div></dialog>`;
 
   /* ---------- Hotel Details ---------- */
@@ -473,19 +473,19 @@
     ccText.classList.toggle('cut', !ccText.nextElementSibling.hidden);
   }).observe(ccText);
   /* header popup (Actions): a native modal dialog, so focus stays inside, Escape closes it and focus goes
-     back to its button; a click outside closes it. It opens and closes with a short animation; phones (SHEET): slides up from the bottom, and down again */
+     back to its button; a click outside closes it. It opens and closes with a short animation; phones (DRAWER): the portal's side drawer, from the right */
   const toggleSub = (b, open) => { b.setAttribute('aria-expanded', String(open)); b.nextElementSibling.inert = !open; };
   const closeSubs = (d, but) => d.querySelectorAll('[data-sub][aria-expanded="true"]').forEach(b => { if (b !== but) toggleSub(b, false); });
-  const SHEET = matchMedia('(max-width: 639px)');
+  const DRAWER = matchMedia('(max-width: 639px)');
   const closeMenus = () => page.querySelectorAll('.hd-pop[open]:not(.is-closing)').forEach(d => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { d.close(); return; }
-    d.classList.add('is-closing'); setTimeout(() => d.close(), 180);
+    d.classList.add('is-closing'); setTimeout(() => d.close(), DRAWER.matches ? 250 : 180);
   });
   const openPop = btn => {
     const d = btn.nextElementSibling;
     d.style.top = d.style.left = d.style.maxHeight = '';
     d.showModal(); btn.setAttribute('aria-expanded', 'true');
-    if (!SHEET.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.maxHeight = `${innerHeight - r.bottom - 12}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
+    if (!DRAWER.matches) { const r = btn.getBoundingClientRect(); d.style.top = `${r.bottom + 4}px`; d.style.maxHeight = `${innerHeight - r.bottom - 12}px`; d.style.left = `${Math.max(8, r.right - d.offsetWidth)}px`; }
     d.querySelector('.hd-mb').focus({ preventScroll: true });
   };
   const activate = e => {
@@ -556,7 +556,7 @@
   });
   let vw = innerWidth;
   window.addEventListener('resize', () => { if (innerWidth !== vw) { vw = innerWidth; closeMenus(); } });   // width only: a phone's address bar changes the height
-  document.querySelector('.shell-main')?.addEventListener('scroll', () => { if (!SHEET.matches) closeMenus(); }, { passive: true });
+  document.querySelector('.shell-main')?.addEventListener('scroll', () => { if (!DRAWER.matches) closeMenus(); }, { passive: true });
   /* Remarks: Add · Show all (n) / Show less. Add (user, 2026-12-12: as the backend works): the remark is first saved to
      the backend; once saved, the list is fetched again from the API and shown as it comes back (the new remark is on top
      because the list is newest first; its name and time are the server's). While saving: the box and Add are locked and
