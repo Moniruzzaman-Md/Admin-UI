@@ -515,14 +515,16 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* no boxes inside the card (user, 2026-12-16): the tables run edge to edge, Client | Supplier split by one line; the heads stay light strips */
 .hd .cp-card .sp-b { padding-bottom: 0; }
 .hd .cp-set { margin: 0 -16px; }
-.hd .cp-sh, .hd .cp-info, .hd .cp-who { padding: 0 16px; }
+.hd .cp-sh, .hd .cp-info { padding: 0 16px; }
 .hd .cp-set + .cp-set { padding-top: 14px; border-top: 1px solid #e4e7ef; }
 .hd .cp-sh { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 4px; }
 .hd .cp-rtype { flex: 1 1 auto; min-width: 0; font-weight: 600; line-height: 20px; }
 .hd .cp-info { font-size: 13px; line-height: 18px; color: #7c849a; margin-bottom: 8px; }
 .hd .cp-sides { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 0; }
 .hd .cp-side { min-width: 0; display: flex; flex-direction: column; }
-.hd .cp-who { font-size: 13px; font-weight: 600; line-height: 20px; margin-bottom: 4px; }
+/* whose policy it is, in the head row before the column name (user, 2026-12-16; was a line above the table) */
+.hd .cp-who { margin-right: 8px; font-size: 13px; }
+.hd .cp-tbl .cp-col { display: inline-block; font-weight: 400; color: #7c849a; }   /* no room on a small phone: the whole column name goes under the label */
 .hd .cp-tbl { flex: 1 1 auto; overflow: hidden; }
 .hd .cp-tbl table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .hd .cp-tbl th { padding: 8px 12px; background: #f6f7ff; font-size: 12px; font-weight: 600; color: #000088; line-height: 18px; white-space: nowrap; }

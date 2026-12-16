@@ -331,7 +331,7 @@
     // the period, worded as the live card words it: first = Until ‹to›, last = From ‹from›, others ‹from› – ‹to›
     const period = (p, i, n) => !p.fromDate && !p.toDate ? '-' : !p.fromDate ? `Until ${when(p.toDate)}` : !p.toDate ? `From ${when(p.fromDate)}`
       : i === 0 ? `Until ${when(p.toDate)}` : i === n - 1 ? `From ${when(p.fromDate)}` : `${when(p.fromDate)} <span class="hd2-dot">–</span> ${when(p.toDate)}`;
-    const table = (who, L, cur) => `<div class="cp-side"><div class="cp-who">${who}</div><div class="cp-tbl"><table><thead><tr><th>Date and time <span class="cp-tz">(${tz})</span></th><th class="cp-r">Fee</th></tr></thead><tbody>${
+    const table = (who, L, cur) => `<div class="cp-side"><div class="cp-tbl"><table><thead><tr><th><span class="cp-who">${who}</span> <span class="cp-col">Date and time <span class="cp-tz">(${tz})</span></span></th><th class="cp-r">Fee</th></tr></thead><tbody>${
       (L || []).length ? L.map((p, i) => `<tr><td>${period(p, i, L.length)}</td><td class="cp-r">${fee(p, cur)}</td></tr>`).join('') : `<tr><td colspan="2">${NA}</td></tr>`}</tbody></table></div></div>`;
     const sets = s.onePolicy !== false ? [['All rooms', '', s.cancellation_all || {}]] : rooms.map((r, i) => [`Room ${i + 1}`, r.room_type, r.cancellation || {}]);
     const body = sets.map(([label, type, pol]) => `<div class="cp-set"><div class="cp-sh"><span class="gr-rno">${label}</span>${type ? `<div class="cp-rtype">${fit(type, 'hd2-fill')}</div>` : ''}</div>`
