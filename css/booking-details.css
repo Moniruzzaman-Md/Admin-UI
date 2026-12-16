@@ -439,60 +439,43 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* Empty value: "Not Available" in its own colour (Tailwind text-amber-700) */
 .hd .hd-na { color: #b45309; font-weight: 500; white-space: nowrap; }
 
-/* ---------- Guest and Room Details (new card above Guest Details; user 2026-12-11) ---------- */
+/* ---------- Guest and Room Details ----------
+   Each room on the left, its guests beside it (user, 2026-12-16; before: a strip per room with the guests under it, which
+   left half the card empty). One rule for every booking: one room per row; Contact is the last row of the same two
+   columns. Small width: the room is a light strip with its guests under it. */
 .hd .gr-card { margin-top: 1.5rem; }
-/* no boxes inside the card (user, 2026-12-16): each room and Contact is a light strip from edge to edge of the card, its rows under it;
-   the side padding moves from the card's body to the rows, so the text lines up with the section title */
-.hd .gr-card .sp-b { padding: 0 0 6px; }
+.hd .gr-card .sp-b { padding: 0; }
 .hd .gr-rooms:not(:has(.gr-room)) { padding: 14px 16px; }
 .hd .gr-room + .gr-room, .hd .gr-contact { border-top: 1px solid #e4e7ef; }
-.hd .gr-rh { display: flex; align-items: center; gap: 10px; padding: 8px 16px; background: #f6f7ff; }
-.hd .gr-rno { flex: none; font-size: 12px; font-weight: 600; color: #000088; }
-.hd .gr-rinfo { flex: 1 1 auto; min-width: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); justify-content: start; align-items: center; gap: 10px; }   /* room type and meal: each as wide as it needs; only when both are long do they share the line (equally) and fade (user 2026-12-12) */
-.hd .gr-rtype { min-width: 0; font-weight: 600; line-height: 20px; --fade-bg: #f6f7ff; }
-.hd .gr-rtype .hd2-fill.blur-overflow { width: auto; min-width: 0; }
-.hd .gr-meal { min-width: 0; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 10px; background: #fff; border: 1px solid #e4e7ef; font-size: 12px; font-weight: 500; line-height: 20px; white-space: nowrap; }
-.hd .gr-meal i { font-size: 10px; color: #7c849a; }
-.hd .gr-meal i { flex: none; }
-.hd .gr-meal .gr-mealv.blur-overflow { display: block; min-width: 0; --fade-bg: #fff; }   /* a long meal fades (full on hover) */
-.hd .gr-price { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hd .gr-gl { list-style: none; margin: 0; padding: 4px 16px 8px; }
-.hd .gr-g { display: grid; grid-template-columns: 14px min(62%, 400px) minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 6px 0; line-height: 20px; }
-.hd .gr-g + .gr-g { border-top: 1px dashed #eceef4; }
+/* the room: "Room n · price", then its type and meal in full */
+.hd .gr-rh { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; align-items: baseline; padding: 10px 16px; background: #f6f7ff; }
+.hd .gr-rno { font-size: 12px; font-weight: 600; color: #000088; line-height: 20px; }
+.hd .gr-price { font-weight: 600; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hd .gr-rtype { grid-column: 1 / -1; margin-top: 2px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.hd .gr-meal { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 6px; margin-top: 2px; font-size: 13px; line-height: 18px; color: #4b5368; overflow-wrap: anywhere; }
+.hd .gr-meal i { flex: none; font-size: 11px; color: #7c849a; }
+/* the guests: nationality · type · age under the name; beside it, starting at one spot for every guest, when there is room */
+.hd .gr-gl { list-style: none; margin: 0; padding: 6px 16px; }
+.hd .gr-g { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 4px 0; line-height: 20px; }
 .hd .gr-gico { font-size: 12px; color: #7c849a; text-align: center; }
 .hd .gr-gname { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
 .hd .gr-gname .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }
 .hd .gr-lead { flex: none; padding: 0 6px; border-radius: 4px; background: #e8e8fb; color: #0000aa; font-size: 11px; font-weight: 600; line-height: 18px; }
-.hd .gr-gmeta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* a long nationality fades */
+.hd .gr-gmeta { grid-column: 2; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* a long nationality fades */
 .hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
 .hd .gr-gmeta .gr-type { flex: none; }
 .hd .gr-none { display: block; }
-/* the booking's contact (user, 2026-12-12: was loose under the rooms): a strip like a room's, "Contact", then contact
-   no on the left and email on the right of one line (user, 2026-12-12); a long email fades, the number keeps its width;
-   stacked (both left) when the card is narrow */
-.hd .gr-cbody { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; row-gap: 6px; padding: 10px 16px; line-height: 20px; }
-.hd .gr-cbody .hd2-crow + .hd2-crow { justify-content: flex-end; }
-.hd .gr-cbody .hd2-crow + .hd2-crow .sp-v { flex: 0 1 auto; }
-@container spb (max-width: 471px) {
-  .hd .gr-cbody { grid-template-columns: minmax(0, 1fr); }
-  .hd .gr-cbody .hd2-crow + .hd2-crow { justify-content: flex-start; }
+/* contact number and email: under each other; on one line when there is room (a long email fades, the number keeps its width) */
+.hd .gr-cbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px 24px; padding: 10px 16px; line-height: 20px; }
+@container spb (min-width: 592px) {
+  .hd .gr-room { display: grid; grid-template-columns: max(240px, 32%) minmax(0, 1fr); }
+  .hd .gr-rh { background: none; border-right: 1px solid #e4e7ef; }
 }
-/* room under 592px (no side padding on the body here, so 32px more than the content): the room type and meal go under "Room N · price" (room type keeps its room) */
-@container spb (max-width: 591px) {
-  .hd .gr-rh { flex-wrap: wrap; row-gap: 2px; }
-  .hd .gr-rno { margin-right: auto; }
-  .hd .gr-rinfo { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; row-gap: 4px; }   /* meal drops below a type that needs the line */
-  .hd .gr-meal { max-width: 100%; }   /* on its own line it may use all of it before fading */
+@container spb (min-width: 860px) {
+  .hd .gr-g { grid-template-columns: 14px min(55%, 400px) minmax(0, 1fr); }
+  .hd .gr-gmeta { grid-column: auto; }
+  .hd .gr-cbody { grid-template-columns: max-content minmax(0, 1fr); }
 }
-/* a guest's nationality · type · age stay together and start at one spot for every guest, close to the names (user,
-   2026-12-16; from 2026-12-12 they were at the far right of the row). Under 592px, where the room type and meal also go
-   under each other, they go on a second line under the name, so both show in full */
-@container spb (max-width: 591px) {
-  .hd .gr-g { grid-template-columns: 14px minmax(0, 1fr); }
-  .hd .gr-gmeta { grid-column: 2; }
-}
-/* one rule for every booking and width (user, 2026-12-12): one room per row, full width. Two rooms in a row was tried
-   and removed: a lone or odd room left half the row empty, and rooms with different guest counts left gaps. */
 
 /* ---------- Cancellation Policies, redesigned (user, 2026-12-12): client and supplier policies in separate tables ---------- */
 .hd .cp-card { margin-top: 1.5rem; }
