@@ -411,19 +411,18 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* several values: an info button opens the card's popup with each value and its copy (replaced the copy menu, 2026-12-12) */
 .hd .hd2-cinfo { font-size: 13px; }
 .hd .hd2-dot { color: #9ca3af; font-weight: 400; }
-/* same rule as the summary: dates as wide as their content (minimum = their longest normal content), HCN takes the rest */
-.hd .sp-flow.hd2-band { grid-template-columns: minmax(110px, 1fr) minmax(105px, auto) minmax(170px, auto); }
-/* the hotel's phone and email are a cell of the table (user, 2026-12-12): at desktop width its 4th column, beside
-   Deadline (a long value fades, copy stays visible); narrower, a full-width row at the table's foot */
-.hd .hd2-band .hd2-contacts { margin-top: 0; justify-content: center; gap: 4px; grid-column: 1 / -1; }
-@container spb (min-width: 900px) {
-  .hd .sp-flow.hd2-band { grid-template-columns: minmax(110px, 1fr) minmax(105px, auto) minmax(170px, auto) minmax(0, 1.3fr); }
-  .hd .hd2-band .hd2-contacts { grid-column: auto; }
-}
-/* narrow card: HCN gets its own row, the two dates share the next. From 560px down, like Supplier Reference above: beside the dates a long HCN showed only half */
-@container spb (max-width: 559px) {
+/* HCN · phone and email · Booking Date · Deadline (user, 2026-12-16). One row from 760px, like Supplier and Price: the HCN only
+   as wide as it is (a very long one fades so the contacts keep 200px), the dates as wide as their content (minimum = their
+   longest normal content) at the right edge, the contacts take the rest */
+.hd .sp-flow.hd2-band { grid-template-columns: minmax(110px, max-content) minmax(200px, 1fr) minmax(105px, auto) minmax(170px, auto); }
+.hd .hd2-band .hd2-contacts { margin-top: 0; justify-content: center; gap: 4px; }
+/* below: HCN | contacts, then Booking Date | Deadline, in halves in line with Supplier and Price's */
+@container spb (max-width: 759px) {
   .hd .sp-flow.hd2-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .hd2-band .hd2-hcn { grid-column: 1 / -1; }
+}
+/* phones: HCN and the contacts a full row each, the two dates share the next */
+@container spb (max-width: 559px) {
+  .hd .hd2-band .hd2-hcn, .hd .hd2-band .hd2-contacts { grid-column: 1 / -1; }
 }
 @container spb (max-width: 349px) {
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr); }   /* side by side, the deadline cell needs ~170px: one per row below 350px */
