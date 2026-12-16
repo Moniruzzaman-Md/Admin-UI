@@ -74,11 +74,10 @@
   document.title = `${b.txn} · Hotel Booking Details · Admin Redesign`;
 
   /* ---------- header buttons, by RAW status (live order and classes) ----------
-     Refresh always · Download ▾ Reconfirmed · Invoice Reconfirmed, or Confirmed visa · Modify manual and not failed /
-     cancelled / being cancelled · Reconfirm Confirmed, not visa · History ▾ always · Cancel Booking (Confirmed,
+     Refresh always · Download ▾ Reconfirmed · Invoice Reconfirmed, or Confirmed visa · Modify manual and Confirmed /
+     Reconfirmed · Reconfirm Confirmed, not visa · History ▾ always · Cancel Booking (Confirmed,
      Reconfirmed) / Show Quotation (Cancellation in progress) · Force Cancel (Requested for cancel, Force cancel) ·
      Add HCN / Update HCN Confirmed, Reconfirmed (user, 2026-12-16; live: every status but Cancelled) */
-  const NO_MODIFY = ['FAILED', 'CANCELLED', 'REQUESTED FOR CANCEL', 'FORCE CANCEL', 'CANCELLATION IN PROGRESS'];
   const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
   /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Actions holds the portal's own buttons for the status, with
@@ -91,7 +90,7 @@
   const MENU = [
     [when('RE CONFIRMED'), () => more('Download', fa('download'), 'green', b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'])],
     [when('RE CONFIRMED') || (when('CONFIRMED') && visa), () => btn('Invoice', fa('download'), 'light')],
-    [manual && !NO_MODIFY.includes(st), () => btn('Modify', fa('pen'), 'light')],
+    [manual && when('CONFIRMED', 'RE CONFIRMED'), () => btn('Modify', fa('pen'), 'light')],
     [when('CONFIRMED') && !visa, () => btn('Reconfirm', fa('check'), 'navy')],
     [true, () => more('History', fa('undo'), 'light', ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'])],
     [when('CONFIRMED', 'RE CONFIRMED'), () => btn(s.hcn ? 'Update HCN' : 'Add HCN', fa('plus-circle'), 'navy')],

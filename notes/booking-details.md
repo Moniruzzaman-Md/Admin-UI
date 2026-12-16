@@ -32,7 +32,7 @@ Download ▾ · Invoice · Modify · Reconfirm · History ▾ · Add/Update HCN 
 | Refresh | always |
 | Download ▾ | Reconfirmed. B2B agent: Agent (no price) / Agent (with price) / In-house (no price) / In-house (with price); anyone else: No price / With price |
 | Invoice | Reconfirmed, or Confirmed visa booking |
-| Modify | manual booking, and not Failed / Cancelled / Requested for cancel / Force cancel / Cancellation in progress |
+| Modify | manual booking, and Confirmed (visa too) or Reconfirmed; never on an online booking |
 | Reconfirm | Confirmed and not a visa booking |
 | History ▾ | always: Status history · HCN history (only when an HCN is set) · Booking history |
 | Cancel Booking / Show Quotation | Confirmed, Reconfirmed → Cancel Booking; Cancellation in progress → Show Quotation |
@@ -49,7 +49,7 @@ All actions per raw status (after Refresh):
 | Cancellation in progress | History · Show quotation |
 | Requested for cancel / Force cancel | History · Force cancel |
 | Cancelled | History |
-| Booking in progress / Pending | Modify (manual) · History |
+| Booking in progress / Pending | History |
 | Failed | History |
 
 - Visa booking = a Confirmed booking paid in part (Partially Paid).
@@ -179,3 +179,4 @@ Top to bottom, every card full width: Summary · Supplier and Price · Hotel Det
 - 2026-12-16: Actions menu redesigned (user): the portal's own buttons by status, Download and History opening in place, and an open/close animation.
 - 2026-12-16: On phones Actions opens in the portal's side drawer instead of a sheet from the bottom (user).
 - 2026-12-16: Add/Update HCN only on Confirmed and Reconfirmed (user); the HCN itself still shows in Hotel Details on every status.
+- 2026-12-16: Modify rule written exactly (user): manual and Confirmed or Reconfirmed. Same result as before, since a manual booking never has another editable status.
