@@ -365,8 +365,8 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow.sp-flow-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hd .sp-flow-6 > .sp-sup, .hd .sp-flow-6 > .sp-ref { grid-column: 1 / -1; }
 }
-/* narrow phones: Agent Price (the larger figure) gets its own row; the very narrowest stack every box */
-@container spb (max-width: 299px) {
+/* phones: Client Price (the larger figure, with its payment icons) gets its own row; the very narrowest stack every box */
+@container spb (max-width: 419px) {
   .hd .sp-flow-6 .sp-final, .hd .sp-flow-6 .sp-cell:nth-child(5) { grid-column: 1 / -1; }   /* Markup too, so no empty cell */
 }
 @container spb (max-width: 259px) {
@@ -458,13 +458,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .gr-meal .gr-mealv.blur-overflow { display: block; min-width: 0; --fade-bg: #fff; }   /* a long meal fades (full on hover) */
 .hd .gr-price { flex: none; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hd .gr-gl { list-style: none; margin: 0; padding: 4px 16px 8px; }
-.hd .gr-g { display: grid; grid-template-columns: 14px minmax(55%, 1fr) minmax(0, max-content); align-items: center; column-gap: 10px; padding: 6px 0; line-height: 20px; }
+.hd .gr-g { display: grid; grid-template-columns: 14px min(62%, 400px) minmax(0, 1fr); align-items: center; column-gap: 10px; padding: 6px 0; line-height: 20px; }
 .hd .gr-g + .gr-g { border-top: 1px dashed #eceef4; }
 .hd .gr-gico { font-size: 12px; color: #7c849a; text-align: center; }
 .hd .gr-gname { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; }
 .hd .gr-gname .hd2-fill.blur-overflow { width: auto; min-width: 0; flex: 0 1 auto; }
 .hd .gr-lead { flex: none; padding: 0 6px; border-radius: 4px; background: #e8e8fb; color: #0000aa; font-size: 11px; font-weight: 600; line-height: 18px; }
-.hd .gr-gmeta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* the name keeps over half the row; a long nationality fades */
+.hd .gr-gmeta { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 13px; color: #4b5368; white-space: nowrap; }   /* a long nationality fades */
 .hd .gr-gmeta .gr-nat.blur-overflow { flex: 0 1 auto; min-width: 0; }
 .hd .gr-gmeta .gr-type { flex: none; }
 .hd .gr-none { display: block; }
@@ -485,12 +485,12 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .gr-rinfo { order: 3; flex-basis: 100%; display: flex; flex-wrap: wrap; row-gap: 4px; }   /* meal drops below a type that needs the line */
   .hd .gr-meal { max-width: 100%; }   /* on its own line it may use all of it before fading */
 }
-/* a guest's nationality · type · age stay together, right-aligned on the name's line, at every width (user, 2026-12-12:
-   "{{nationality}} . {{Type}} . {{age}} together right aligned"; the column layouts tried that day were removed).
-   Small width: they go on a second line, under the name */
-@container spb (max-width: 431px) {
+/* a guest's nationality · type · age stay together and start at one spot for every guest, close to the names (user,
+   2026-12-16; from 2026-12-12 they were at the far right of the row). Under 592px, where the room type and meal also go
+   under each other, they go on a second line under the name, so both show in full */
+@container spb (max-width: 591px) {
   .hd .gr-g { grid-template-columns: 14px minmax(0, 1fr); }
-  .hd .gr-gmeta { grid-column: 2; justify-content: flex-start; }
+  .hd .gr-gmeta { grid-column: 2; }
 }
 /* one rule for every booking and width (user, 2026-12-12): one room per row, full width. Two rooms in a row was tried
    and removed: a lone or odd room left half the row empty, and rooms with different guest counts left gaps. */

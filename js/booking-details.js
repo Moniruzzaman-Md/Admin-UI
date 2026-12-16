@@ -282,7 +282,8 @@
   /* Supplier Details: removed (user, 2026-12-11); supplier name, reference and price are in Supplier and Price */
 
   /* ---------- Supplier and Price (new card, throwaway-concept style; user 2026-12-11) ----------
-     Same data as Agent Rate & Financial Details (fixed by management), restyled: values printed exactly as that card prints them. */
+     Same data as Agent Rate & Financial Details (fixed by management), restyled. The two prices as every other
+     amount on the page (1,837.44; user, 2026-12-16; live prints them raw); conversion rate and markup rule stay as they come. */
   const spBody = (() => {
     const same = ps.supplierCurrency === ps.portalCurrency, n = Number(ps.noOfRooms) || rooms.length || 1, flat = ps.markupType === 'Fixed';
     const rate = same ? 1 : Number(ps.conversionRate), rev = same ? 1 : Number(ps.reverseRate), SC = esc(ps.supplierCurrency), PC = esc(ps.portalCurrency);
@@ -292,7 +293,7 @@
     // fine print (rate lines, calculation line, flat-markup note) moved into the Client Price breakdown popup, opened from
     // the info button after "Client Price" (user, 2026-12-12)
     const info = ps.finalPrice === '' || ps.finalPrice == null ? '' : `<button type="button" class="hd-info" data-price-calc aria-label="Show how the client price is calculated" data-tooltip="Calculation breakdown">${fa('info-circle')}</button>`;
-    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}${cell('Supplier Price', `${SC} ${raw(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${PC} ${raw(ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
+    return `<div class="sp-flow sp-flow-6">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}${cell('Supplier Price', `${SC} ${num2(ps.supplierPrice)}`)}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk)}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${PC} ${num2(ps.finalPrice)}${payIcons()}`, ' sp-final')}</div>`;
   })();
   const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
 
