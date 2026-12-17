@@ -199,3 +199,4 @@ Top to bottom, every card full width unless noted: Summary · Supplier and Price
 - 2026-12-16: Contracting Comment and Special Requests sit side by side on desktop, in the same card (were one below the other).
 - 2026-12-16: Remarks: the new-remark field starts as one line with Add beside it and grows with the text (was a two-line box with Add inside). Adding works as before.
 - 2026-12-16: All-widths check. When a guest's line or a remark's first line wraps, no "·" is left at a line's end or start. On phones, editing the commission shows the amount on its own row with Cancel and Save under it. Same data, order and wording.
+- 2026-12-17: Section heads are filled blue again, with a white title (user; replaces the light heads of 2026-12-16).

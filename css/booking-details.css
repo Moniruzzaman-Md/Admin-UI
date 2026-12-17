@@ -322,7 +322,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .btn { height: auto; }
 
 /* ---------- Supplier and Price card: throwaway-concept style (user 2026-12-11) ----------
-   light white header with a short brand bar, key/value pairs, a left-to-right price flow and a readable rate line.
+   header with a short brand bar, key/value pairs, a left-to-right price flow and a readable rate line.
    Layout = flex/grid + one container query only (Tailwind-expressible). */
 .hd .sp-card { background: #fff; border: 1px solid #e4e7ef; border-radius: 10px; color: #141a2e; font-size: 14px; }
 .hd .sp-h { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e4e7ef; cursor: pointer; user-select: none; }
@@ -333,9 +333,12 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .sp-h .arrow { transform: rotate(-90deg); transition: transform .15s; }
 .hd .sp-h .arrow.rotate { transform: none; }
 .hd .sp-h:has(+ .sp-b[hidden]) { border-bottom: 0; }
-/* light section heads (user, 2026-12-16: kept for now, may change later): white with the navy title, accent bar and grey arrow set above;
-   before this they were filled #1a1ab9 with a white title and arrow and a #9ec5fe bar */
-.hd .sp-h { background: #fff; border-radius: 9px 9px 0 0; }
+/* section heads in the portal's blue (user, 2026-12-12; light 2026-12-16, blue again 2026-12-17): background colour only, the new header's design stays;
+   the title, accent bar and arrow turn light to stay readable */
+.hd .sp-h { background: #1a1ab9; border-bottom-color: #1a1ab9; border-radius: 9px 9px 0 0; }
+.hd .sp-h h2 { color: #fff; }
+.hd .sp-h h2::before { background: #9ec5fe; }
+.hd .sp-h .arrow-btn { color: #fff; }
 .hd .sp-h:has(+ .sp-b[hidden]) { border-radius: 9px; }
 .hd .sp-b { padding: 14px 16px; container: spb / inline-size; }
 .hd .sp-k { font-size: 12px; color: #666e87; line-height: 18px; }
