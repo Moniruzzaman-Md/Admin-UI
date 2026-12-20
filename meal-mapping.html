@@ -1,0 +1,1256 @@
+<!doctype html>
+<!--
+  Meal Mapping — combined redesign of "Supplier Meal List" + "Mapped Meal List" (admin portal), styled on the live
+  admin components (app-meal-supplier-list: booking-navbar, page-section, filter-section, table, pagination, drawer).
+
+  Self-contained: open in a browser. Data comes from the mock `api` object in the script, which returns the same
+  JSON shapes as the backend. To wire it up, replace each `api.*` body with the fetch call in its comment.
+
+  Tabs:
+    Map from File  -> GET .../supplier-meal/translation-maps   (static translations, read-only; filters apiRef, systemMealKey, systemMealCode)
+    Map from DB    -> GET api/meals/supplier                   (editable; filters apiRef (optional — omitted = all suppliers), systemMealKey, systemMealCode; Status = isMapped omitted / true / false)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meal Mapping · Admin Redesign</title>
+<style>
+  /* Tokens from the live component (:host of app-meal-supplier-list) */
+  :root {
+    --accent: #2b3ed1;
+    --accent-soft: #e7e9fb;
+    --danger: #e6414d;
+    --danger-soft: #fbe9e6;
+    --success: #178449;
+    --success-soft: #e4f6ea;
+    --border: #e4e4f0;
+    --text: #22261f;
+    --text-muted: #6b6b85;
+    --bg-panel: #ececfa;
+    --nz-color: #0000aa;
+    --nav-from: #000088;
+    --nav-to: #000055;
+    --thead: #0100a6;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: sans-serif; font-size: 16px; color: #212529; background: #f8fafc; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid #86b7fe; outline-offset: 1px; }
+
+  /* ---------- top navbar ---------- */
+  .app { display: grid; grid-template-columns: 304px 1fr; grid-template-rows: 64px 1fr; height: 100vh; }
+  .app.sidebar-collapsed { grid-template-columns: 0 1fr; }
+  .app.sidebar-collapsed .sidebar { visibility: hidden; }
+  .topnav { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: linear-gradient(90deg, var(--nav-from), var(--nav-to)); }
+  .admin-logo { width: 220px; height: 34px; display: flex; align-items: center; }
+  .admin-logo img { height: 34px; }
+  .admin-logo .fallback { color: #fff; font-size: 24px; font-weight: 600; }
+  .nav-icon-btn { width: 40px; height: 40px; border-radius: 12px; border: .8px solid rgba(255,255,255,.18); background: rgba(255,255,255,.1); color: #fff; display: inline-grid; place-items: center; }
+  .nav-icon-btn:hover { background: rgba(255,255,255,.18); }
+  .search-box { display: flex; align-items: center; width: 455px; height: 44px; margin-left: 32px; padding: 3px 5px 3px 16px; background: #fff; border: .8px solid #e5e7eb; border-radius: 50px; }
+  .search-box svg { color: #9ca3af; flex: none; }
+  .search-box input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 6px 12px; font-size: 15px; }
+  .search-btn { display: flex; align-items: center; gap: 8px; height: 36px; padding: 6px 16px; border: 0; border-radius: 30px; background: var(--nz-color); color: #fff; font-size: 15px; }
+  .topnav-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .notif { position: relative; border: 0; background: none; padding: 0; color: #fff; }
+  .notif .badge { position: absolute; top: -5px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #dc3545; color: #fff; font-size: 10px; line-height: 17px; text-align: center; }
+  .avatar-image { width: 38px; height: 38px; border-radius: 50%; border: 1.6px solid rgba(255,255,255,.4); background: #c9d2ff; object-fit: cover; }
+
+  /* ---------- sidebar ---------- */
+  .sidebar { background: linear-gradient(var(--nav-from), var(--nav-to)); box-shadow: inset -1px 0 0 rgba(255,255,255,.06); overflow-y: auto; padding: 4px 0 16px; color: #f0f4ff; }
+  .sidebar ul { list-style: none; margin: 0; padding: 0; }
+  .side-item { display: flex; align-items: center; gap: 14px; margin: 4px 8px; padding: 10px 14px 10px 13px; border-radius: 10px; font-size: 13px; font-weight: 500; color: #f0f4ff; cursor: pointer; border: 0; background: none; width: calc(100% - 16px); text-align: left; }
+  .side-item:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .side-item svg { color: #9ec5fe; flex: none; }
+  .side-item .chev { margin-left: auto; color: #f0f4ff; transition: transform .2s; }
+  .side-group.open > .side-item { background: rgba(255,255,255,.06); border-radius: 5px 5px 10px 10px; color: #fff; }
+  .side-group.open > .side-item .chev { transform: rotate(180deg); }
+  .side-sub { display: none; padding-left: 25px; }
+  .side-group.open .side-sub { display: block; }
+  .side-sub li { display: flex; align-items: center; gap: 10px; margin: 2px 8px 4px 10px; padding: 8px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: #a3b0d1; cursor: pointer; }
+  .side-sub li:hover { background: rgba(255,255,255,.08); color: #fff; }
+  .side-sub li.active { background: rgba(255,255,255,.08); color: #fff; }
+  .side-sub li svg { flex: none; }
+
+  /* ---------- page ---------- */
+  .main { overflow: auto; min-width: 0; color: var(--text); }
+  .booking-navbar { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; background: #f8f9fa; border-bottom: .8px solid #dee2e6; }
+  .page-title-row { display: flex; align-items: center; gap: 5px; }
+  .page-title { margin: 0; font-size: 18px; font-weight: 700; }
+  .info-icon-btn { width: 22px; height: 22px; border: 0; border-radius: 50%; background: none; color: var(--text-muted); display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .info-icon-btn:hover { background: var(--bg-panel); color: var(--accent); }
+  .page-section { display: flex; flex-direction: column; height: calc(100vh - 132px); min-height: 430px; overflow: hidden; margin: 8px 8px 0; padding: 8px 8px 0; background: #f8f9fa; border-radius: 4px; }
+
+  /* ---------- tabs (Bootstrap nav-tabs) ---------- */
+  .nav-tabs { display: flex; gap: 2px; margin: 0 0 8px; padding: 0; list-style: none; border-bottom: 1px solid #dee2e6; }
+  .nav-link { display: inline-flex; align-items: center; gap: 8px; margin-bottom: -1px; padding: 8px 16px; border: 1px solid transparent; border-radius: 6px 6px 0 0; background: none; color: var(--text-muted); font-size: 14px; font-weight: 600; }
+  .nav-link:hover { border-color: #e9ecef #e9ecef #dee2e6; color: var(--accent); }
+  .nav-link.active { background: #fff; border-color: #dee2e6 #dee2e6 #fff; color: var(--nz-color); }
+
+  /* ---------- filter section ---------- */
+  .filter-section { position: sticky; top: 0; z-index: 2; background: #f3f3ff; padding: 10px 5px; border-radius: 4px; }
+  /* 4 dropdown slots + Reset and the selection pill (both sized to their content, so the pill never wraps to a second row) */
+  .filter-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto; gap: 8px; padding: 0 3px; align-items: center; }
+  .filter-row > * { min-width: 0; }
+  .filter-row > div > .searchable-select { width: 100%; }
+  .filter-row .searchable-select { width: 100%; }
+  .filter-select { height: 38px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 13.5px; color: var(--text); outline: none; }
+  .filter-select:focus { border-color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 38px; padding: 6px 12px; border: .8px solid transparent; border-radius: 6px; font-size: 16px; font-weight: 400; white-space: nowrap; }
+  .btn-primary { background: var(--nz-color); border-color: #0d6efd; color: #fff; }
+  .btn-primary:hover:not(:disabled) { box-shadow: 0 1px 7px #555; }
+  .btn-primary:disabled { opacity: .65; }
+  .reset-btn { background: rgba(243, 210, 207, .898); color: #f34141; }
+  .filter-row .reset-btn { justify-self: start; padding: 0 18px; }
+  .reset-btn:hover { box-shadow: 0 1px 7px #bbb; }
+  .btn-light { background: #fff; border: 1px solid #ddd; color: #17191c; }
+  .btn-light:hover { background: #f6f5fc; }
+
+
+  /* ---------- searchable select (app-searchable-select look) ---------- */
+  .searchable-select { position: relative; display: inline-flex; vertical-align: middle; }
+  .searchable-select-native { display: none !important; }
+  .searchable-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; text-align: left; }
+  .searchable-select-trigger:disabled { opacity: .5; }
+  .searchable-select-trigger.placeholder .searchable-select-label { color: var(--text-muted); }
+  .searchable-select-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .searchable-select-caret { flex: none; color: var(--text-muted); transition: transform .15s; }
+  .searchable-select.open .searchable-select-caret { transform: rotate(180deg); }
+  .searchable-select-panel { position: fixed; z-index: 1100; display: none; flex-direction: column; max-height: 280px; overflow: hidden; background: #fff; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 8px 24px rgba(10,10,80,.12); }
+  .searchable-select-panel.open { display: flex; }
+  .searchable-select-search { flex: none; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border); outline: none; font-size: 13.5px; }
+  .searchable-select-options { overflow-y: auto; padding: 4px; }
+  .searchable-select-option { padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 13.5px; color: var(--text); }
+  .searchable-select-option:hover, .searchable-select-option.highlighted { background: #f3f3ff; }
+  .searchable-select-option.selected { font-weight: 600; color: var(--accent); }
+  .code-label-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+  .searchable-select-label:has(.meal-icon) { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .searchable-select-label .code-pill { flex: none; padding: 1px 7px; }
+  .opt-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .opt-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opt-title-row .code-pill { flex: none; }
+  .code-panel { max-height: 360px; }
+  .code-panel .searchable-select-options { padding: 6px; }
+  .searchable-select-option.rich { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-left: 3px solid transparent; }
+  .searchable-select-option.rich + .searchable-select-option.rich { margin-top: 2px; }
+  .searchable-select-option.rich.selected { background: #f3f3ff; border-left-color: var(--accent); }
+  .searchable-select-option.rich .cell-main { display: flex; flex-direction: column; line-height: 1.35; }
+  .searchable-select-option.rich .cell-sub { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .searchable-select-option.rich.selected .cell-title { color: var(--accent); }
+  .searchable-select-empty { padding: 14px 10px; text-align: center; color: var(--text-muted); font-size: 13px; }
+
+  /* ---------- table ---------- */
+  .content-area { position: relative; flex: 1; overflow: hidden; margin-top: 12px; }
+  .table-scroll-area { height: 100%; overflow: auto; }
+  .table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  .table thead th { position: sticky; top: 0; z-index: 1; padding: 8px; background: var(--thead); color: #fff; font-weight: 700; text-align: left; white-space: nowrap; border-right: 1px solid rgba(255,255,255,.25); }
+  .table thead th:last-child { border-right: 0; }
+  .table td { padding: 8px; border-bottom: 1px solid #dee2e6; color: #000; vertical-align: middle; }
+  .table tbody tr:hover td { background: #fafbff; }
+  .table tr.row-selected td { background: #f2f4ff; }
+  .col-check { width: 44px; text-align: center !important; }
+  .col-check input { width: 15px; height: 15px; accent-color: var(--accent); vertical-align: middle; }
+  .col-supplier { width: 160px; }
+  .col-serial { width: 56px; color: var(--text-muted); }
+  .col-status { width: 120px; text-align: center !important; }
+  .col-action { width: 90px; text-align: right !important; padding-right: 14px !important; }
+
+  .code-pill { display: inline-block; padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
+  .truncate-text { display: block; max-width: 280px; overflow: hidden; white-space: nowrap; }
+  .blur-overflow { text-overflow: clip; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+  .system-meal { display: flex; align-items: center; gap: 10px; }
+  /* S3 meal icons are white line art, so they sit on a solid brand circle. */
+  .meal-icon { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent); }
+  .meal-icon.sm { width: 22px; height: 22px; }
+  .kv-meal { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .meal-icon.all { background: var(--bg-panel); color: var(--text-muted); }
+  .meal-icon img { display: block; object-fit: contain; }
+  .cell-main { min-width: 0; flex: 1; font-size: 13.5px; }
+  .cell-title { font-weight: 600; }
+  .cell-sub { font-size: 11.5px; color: var(--text-muted); }
+  .not-map-text { color: var(--danger); font-style: italic; }
+  .status-toggle { display: inline-flex; align-items: center; justify-content: center; min-width: 84px; padding: 4px 12px; border-radius: 20px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; }
+  .status-toggle.is-active { background: var(--success); }
+  .icon-action { width: 30px; height: 30px; border-radius: 4px; border: 1px solid var(--accent-soft); background: #fff; color: var(--accent); display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s, border-color .15s; padding: 0; vertical-align: middle; }
+  .icon-action:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .icon-action + .icon-action { margin-left: 6px; }
+  .icon-action.danger { border-color: var(--danger-soft); color: var(--danger); }
+  .icon-action.danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .col-check input:disabled { opacity: .35; cursor: not-allowed; }
+  /* Mapped rows can't be selected: lock in place of the checkbox */
+  .row-lock { display: inline-flex; color: #374151; vertical-align: middle; cursor: not-allowed; }
+
+  .empty-row td { padding: 0 !important; border-bottom: 0 !important; }
+  .empty-state { padding: 56px 16px; text-align: center; background: radial-gradient(circle at 50% 30%, #fff1f2 0, #fff 45%); }
+  .empty-state .ei { width: 44px; height: 44px; margin: 0 auto 12px; border-radius: 50%; display: grid; place-items: center; background: #fee2e2; color: var(--danger); box-shadow: 0 0 0 8px #fff5f5; }
+  .empty-state .t { font-size: 15px; font-weight: 600; color: #1f2937; }
+  .empty-state .h { font-size: 12.5px; color: var(--text-muted); margin-top: 4px; }
+  .loading { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; background: rgba(255,255,255,.6); }
+  .loading.show { display: grid; }
+  .spinner { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #d9ddff; border-top-color: var(--nz-color); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+
+  /* ---------- pagination (live pagination component) ---------- */
+  .pagination { display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); align-items: center; gap: 20px; padding: 14px 16px; border-top: 1px solid #e4e7ec; background: #fff; font-size: 14px; flex-shrink: 0; }
+  .selection-line { grid-column: 6; justify-self: end; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 5px 6px 5px 12px; border: 1px solid #d9ddff; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .selection-line .off { color: var(--text-muted); font-weight: 500; }
+  .selection-line button { height: 26px; padding: 0 10px; border: 1px solid #c9cdf3; border-radius: 6px; background: #fff; color: var(--accent); font-size: 12.5px; font-weight: 600; }
+  .selection-line button:hover { border-color: var(--accent); }
+  .selection-line .sel-map { display: inline-flex; align-items: center; gap: 5px; border-color: var(--nz-color); background: var(--nz-color); color: #fff; }
+  .selection-line .sel-map:hover { box-shadow: 0 1px 7px #555; }
+  .pagination__summary { display: flex; width: fit-content; min-height: 38px; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid #e4e7ec; border-radius: 9px; background: #f9fafb; color: #667085; }
+  .pagination__summary strong { color: #344054; font-weight: 600; }
+  .pagination__range { display: inline-flex; min-height: 26px; align-items: center; padding: 0 8px; border-radius: 6px; background: #eeeeff; color: var(--nz-color); font-weight: 600; }
+  .pagination__navigation { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .pagination__pages { display: flex; align-items: center; gap: 4px; }
+  .pagination__page, .pagination__direction { min-width: 38px; height: 38px; border: 1px solid #d0d5dd; border-radius: 8px; background: #fff; color: #344054; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+  .pagination__direction { gap: 6px; padding: 0 11px; }
+  .pagination__direction svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+  .pagination__page:hover:not(:disabled), .pagination__direction:hover:not(:disabled) { border-color: var(--nz-color); background: #f5f5ff; color: var(--nz-color); }
+  .pagination__page--active, .pagination__page--active:hover:not(:disabled) { border-color: var(--nz-color) !important; background: var(--nz-color) !important; color: #fff !important; box-shadow: 0 2px 5px rgba(0,0,170,.22); }
+  .pagination__page:disabled, .pagination__direction:disabled { cursor: not-allowed; opacity: .48; }
+  .pagination__ellipsis { display: inline-flex; min-width: 28px; height: 38px; align-items: center; justify-content: center; color: #98a2b3; font-weight: 600; }
+  .pagination__page-size { display: flex; align-items: center; justify-content: flex-end; gap: 9px; justify-self: end; width: fit-content; min-height: 38px; padding: 5px 6px 5px 11px; border: 1px solid #e4e7ec; border-radius: 9px; background: #f9fafb; color: #667085; font-weight: 500; }
+  .pagination__page-size .searchable-select { width: 76px; }
+  .pagination__page-size .filter-select { height: 30px; padding: 0 10px; border-color: #d0d5dd; color: #344054; font-size: 14px; }
+
+  /* ---------- drawer (modal-drawer-right) ---------- */
+  .modal-backdrop { position: fixed; inset: 0; z-index: 1040; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .modal-backdrop.show { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 1050; width: 25vw; min-width: 440px; max-width: 100%; display: flex; flex-direction: column; background: #fff; transform: translateX(100%); transition: transform .3s ease-out; color: var(--text); }
+  .drawer.show { transform: none; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .modal-title { margin: 0; font-size: 18px; font-weight: 700; color: #1a1d29; }
+  .modal-title .muted { color: var(--text-muted); font-weight: 600; margin-left: 6px; }
+  .btn-close { width: 32px; height: 32px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); display: grid; place-items: center; padding: 0; }
+  .btn-close:hover { background: #f2f2f2; }
+  .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 16px; font-size: 14px; }
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--border); background: var(--bg-panel); flex-shrink: 0; }
+  .map-action-btn { width: auto; min-width: 120px; padding: 9px 18px; font-size: 14px; font-weight: 600; }
+  .supplier-name { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
+  .meal-chip-list + .supplier-name { margin-top: 12px; }
+  .kv-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kv-card table { width: 100%; border-collapse: collapse; }
+  .kv-card td { padding: 4px 0; vertical-align: top; }
+  .kv-key { width: 140px; color: var(--text-muted); }
+  .kv-colon { width: 12px; color: var(--text-muted); }
+  .kv-value { color: var(--text); font-weight: 500; word-break: break-word; }
+  .kv-value.status-mapped { color: var(--success); font-weight: 700; }
+  .kv-value.status-unmapped { color: var(--danger); font-weight: 700; font-style: italic; }
+  .field-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+  .field-label .req { color: var(--danger); }
+  .modal-body .searchable-select { width: 100%; }
+  .modal-body .filter-select { font-size: 14px; }
+  .meal-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 8px; border: 1px solid transparent; border-radius: 6px; background: #fff; color: var(--accent); font-size: 11.5px; font-weight: 700; letter-spacing: .03em; }
+  .meal-chip.off-page { border-style: dashed; border-color: #b9bff3; background: transparent; }
+  .meal-chip button { width: 16px; height: 16px; border: 0; border-radius: 50%; background: transparent; color: var(--accent); font-size: 14px; line-height: 1; padding: 0; display: inline-grid; place-items: center; }
+  .meal-chip button:hover { background: rgba(43, 62, 209, .15); }
+  .chip-legend { display: inline-flex; align-items: center; gap: 6px; }
+  .chip-legend i { width: 18px; height: 10px; border: 1px dashed #b9bff3; border-radius: 3px; }
+  .meal-chip-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 220px; overflow-y: auto; padding: 8px; border-radius: 4px; background: #ececfa; border: 1px solid var(--border); }
+  .hint { font-size: 12px; color: var(--text-muted); margin: 8px 0 0; }
+  .error-text { font-size: 12px; color: var(--danger); margin: 0; }
+
+  /* ---------- confirm modal (live confirm-modal / remap-compare) ---------- */
+  .confirm-modal { position: fixed; inset: 0; z-index: 1060; display: none; align-items: flex-start; justify-content: center; padding: 10vh 16px 16px; background: rgba(0,0,0,.5); }
+  .confirm-modal.show { display: flex; }
+  .confirm-modal-shell { width: 520px; max-width: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 8px; overflow: hidden; color: var(--text); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+  .confirm-modal-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 26px; border-bottom: 1px solid var(--border); }
+  .confirm-modal-title { margin: 0; font-size: 20px; font-weight: 700; }
+  .confirm-modal-close { width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); display: grid; place-items: center; padding: 0; }
+  .confirm-modal-close:hover { background: #f2f2f2; color: var(--text); }
+  .confirm-modal-body { padding: 22px 26px; font-size: 14px; }
+  .remap-message { margin: 0 0 18px; }
+  .remap-message .code-pill { margin: 0 4px; }
+  .remap-compare { display: flex; align-items: center; gap: 12px; }
+  .remap-compare-box { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid rgba(43,62,209,.06); border-radius: 10px; background: rgba(43,62,209,.06); }
+  .remap-compare-box.will-unmap { border-color: var(--danger); background: var(--danger-soft); }
+  .remap-compare-label { margin-bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+  .remap-compare-value { font-size: 14px; font-weight: 700; }
+  .remap-compare-arrow { flex: none; color: var(--text-muted); }
+  .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-danger:hover:not(:disabled) { box-shadow: 0 1px 7px #555; }
+  .btn-danger:disabled { opacity: .65; }
+
+  .toast { position: fixed; right: 24px; bottom: 24px; z-index: 1200; padding: 11px 16px; border-radius: 6px; color: #fff; font-size: 14px; box-shadow: 0 8px 24px rgba(10,10,80,.18); opacity: 0; transform: translateY(10px); transition: all .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: none; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+
+
+  @media (max-width: 1199px) {
+    .filter-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    /* Pill takes the next free slot (beside Reset) and wraps its text inside that slot instead of opening a new row. */
+    .selection-line { grid-column: auto; justify-self: stretch; justify-content: flex-end; flex-wrap: wrap; white-space: normal; }
+  }
+  @media (max-width: 991px) {
+    .app { grid-template-columns: 0 1fr; }
+    .app .sidebar { visibility: hidden; }
+    .app.sidebar-open { grid-template-columns: 280px 1fr; }
+    .app.sidebar-open .sidebar { visibility: visible; }
+    .search-box { display: none; }
+    .admin-logo { width: auto; }
+  }
+  @media (max-width: 767px) {
+    .filter-row { grid-template-columns: 1fr 1fr; }
+    .page-section { height: auto; }
+    .pagination { grid-template-columns: 1fr; justify-items: center; }
+    .pagination__page-size { justify-self: center; }
+    .drawer { min-width: 0; width: 100%; }
+  }
+</style>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/meal-mapping-frame.css?v=3">
+</head>
+<body data-page="meal-mapping">
+<div class="app shell-main" id="app">
+
+  <header class="topnav">
+    <div class="admin-logo">
+      <img src="https://admin.nztrip.co/assets/logo/mynztrip_logo_white.png" alt="mynztrip.com" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'fallback',textContent:'mynztrip.com'}))">
+    </div>
+    <button class="nav-icon-btn" id="sidebarToggle" aria-label="Toggle menu">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>
+    </button>
+    <button class="nav-icon-btn" aria-label="Messages">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="#ff4d4d"><path d="M4 4h16v12H8l-4 4z"/></svg>
+    </button>
+    <form class="search-box" onsubmit="return false">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input placeholder="Booking ID, PNR, Ticket No..." aria-label="Global search">
+      <button class="search-btn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        Search <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M5 8h14l-7 8z"/></svg>
+      </button>
+    </form>
+    <div class="topnav-right">
+      <button class="notif" aria-label="Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 1 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>
+        <span class="badge">17</span>
+      </button>
+      <img class="avatar-image" src="https://admin.nztrip.co/assets/profile_icon.png" alt="Profile">
+    </div>
+  </header>
+
+  <nav class="sidebar" aria-label="Main">
+    <ul>
+      <li><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a10 10 0 0 0-10 10h4a6 6 0 0 1 12 0h4A10 10 0 0 0 12 4zm1 10.5L16 9l-5 4.5a1.5 1.5 0 1 0 2 1z"/></svg>Dashboard</button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Flight Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Hotel Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group open">
+        <button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zm7 0v13l6 2V7z"/></svg>Hotel map<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+        <ul class="side-sub">
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4a10 10 0 0 0-10 10h4a6 6 0 0 1 12 0h4A10 10 0 0 0 12 4z"/></svg>Dashboard</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>System Country List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>Supplier Country List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>System City List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>Supplier City List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zm7 0v13l6 2V7z"/></svg>City Mapping</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>System Hotel List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>Supplier Hotel List</li>
+          <li><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M2 5l6-2 8 3 6-2v15l-6 2-8-3-6 2zm7 0v13l6 2V7z"/></svg>Hotel Mapping</li>
+          <li class="active"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v16H3zm2 4v2h14V8zm0 4v2h14v-2zm0 4v2h14v-2z"/></svg>Meal Mapping</li>
+        </ul>
+      </li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Insurance Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Attraction Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Tour Package Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Bus Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Train Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="side-group"><button class="side-item"><svg width="16" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 19c0-3 3-5 6-5s6 2 6 5zm10 0c0-2-1-3.5-2-4.5 2-.8 9-.5 10 4.5z"/></svg>Agent Management<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button></li>
+    </ul>
+  </nav>
+
+  <main class="main">
+    <header>
+      <nav class="booking-navbar">
+        <div class="page-title-row">
+          <span class="page-title">Meal Mapping</span>
+          <button class="info-icon-btn" title="Supplier meal codes and the system meal each one maps to.">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>
+          </button>
+        </div>
+      </nav>
+    </header>
+
+    <section class="page-section" id="pageSection">
+      <ul class="nav-tabs" role="tablist">
+        <li><button class="nav-link" role="tab" data-tab="file">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+          Map from File</button></li>
+        <li><button class="nav-link" role="tab" data-tab="db">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+          Map from DB</button></li>
+      </ul>
+
+      <form class="filter-section" onsubmit="return false">
+        <div class="filter-row">
+          <select class="filter-select" id="apiRef" aria-label="Supplier">
+            <option value="">All Suppliers</option>
+            <option value="2">RateHawk</option>
+            <option value="1">WithInEarth</option>
+            <option value="3">DidaTravels</option>
+            <option value="4">TBOHolidays</option>
+          </select>
+          <select class="filter-select" id="fSystemMeal" aria-label="System meal"><option value="">All System Meals</option></select>
+          <select class="filter-select" id="fMealCode" aria-label="Meal code"><option value="">All Meal Codes</option></select>
+          <div data-db-only>
+            <select class="filter-select" id="fStatus" aria-label="Mapped / Unmapped">
+              <option value="">Mapped / Unmapped</option>
+              <option value="true">Mapped</option>
+              <option value="false">Unmapped</option>
+            </select>
+          </div>
+          <button type="button" class="btn reset-btn" id="resetBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Reset
+          </button>
+          <div class="selection-line" id="selectionLine" hidden></div>
+        </div>
+      </form>
+
+      <div class="content-area">
+        <div class="table-scroll-area">
+          <table class="table">
+            <thead id="thead"></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="loading" id="loading"><div class="spinner" aria-label="Loading"></div></div>
+      </div>
+
+      <div class="pagination">
+        <p class="pagination__summary" id="showing"></p>
+        <div class="pagination__navigation" id="pages"></div>
+        <div class="pagination__page-size">
+          <label for="pageSize">Rows per page</label>
+          <select class="filter-select" id="pageSize"><option>20</option><option selected>50</option><option>100</option></select>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-backdrop" id="overlay"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="modal-header">
+    <h5 class="modal-title" id="drawerTitle">Map Supplier Meal</h5>
+    <button class="btn-close" id="drawerClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="modal-body" id="drawerBody"></div>
+  <div class="modal-footer">
+    <button class="btn btn-light map-action-btn" id="drawerCancel">Cancel</button>
+    <button class="btn btn-primary map-action-btn" id="drawerSave" disabled>Save Changes</button>
+  </div>
+</aside>
+
+<div class="confirm-modal" id="unmapModal" role="dialog" aria-modal="true" aria-labelledby="unmapTitle" aria-hidden="true">
+  <div class="confirm-modal-shell">
+    <div class="confirm-modal-header">
+      <h5 class="confirm-modal-title" id="unmapTitle">Unmap Supplier Meal</h5>
+      <button class="confirm-modal-close" id="unmapClose" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="confirm-modal-body" id="unmapBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-light map-action-btn" id="unmapCancel">Cancel</button>
+      <button class="btn btn-danger map-action-btn" id="unmapConfirm">Unmap</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/shell.js?v=42"></script>
+<script>
+(() => {
+  'use strict';
+
+  const SUPPLIERS = { 1: 'WithInEarth', 2: 'RateHawk', 3: 'DidaTravels', 4: 'TBOHolidays' };
+
+  // ======================================================================================
+  // Mock API — same parameters and JSON shapes as the backend.
+  // ======================================================================================
+  const api = (() => {
+    const systemMeals = [
+      ['Breakfast', 'Breakfast', 'BB', 'breakfast.svg'], ['RoomOnly', 'Room Only', 'RO', 'room.svg'],
+      ['HalfBoard', 'Half Board', 'HB', 'half-board.svg'], ['FullBoard', 'Full Board', 'FB', 'full-board.svg'],
+      ['AllInclusive', 'All Inclusive', 'AI', 'all-inclusive.svg'], ['BreakfastLunch', 'Breakfast And Lunch', 'BL', 'breakfast-and-lunch.svg'],
+      ['BreakfastDinner', 'Breakfast And Dinner', 'BD', 'breakfast-and-dinner.svg'], ['LunchOnly', 'Lunch Only', 'LO', 'lunch.svg'],
+      ['DinnerOnly', 'Dinner Only', 'DO', 'dinner.svg'], ['LunchDinner', 'Lunch And Dinner', 'LD', 'lunch-and-dinner.svg'],
+      ['LunchOrDinner', 'Lunch Or Dinner', 'LOD', 'lunch-or-dinner.svg'], ['AllInclusiveSoft', 'All Inclusive', 'AI', 'all-inclusive-soft.svg'],
+      ['UltraAllInclusive', 'All Inclusive', 'AI', 'ultra-all-inclusive.svg'], ['PremiumAllInclusive', 'All Inclusive', 'AI','premium-all-inclusive.svg'],
+      ['SuperAllInclusive', 'All Inclusive', 'AI', 'super-all-inclusive.svg'], ['HalfBoardPlus', 'Half Board', 'HB', 'half-board-plus.svg'],
+      ['FullBoardPlus', 'Full Board', 'FB', 'full-board-plus.svg'], ['SelfCatering', 'Self Catering', 'SC', 'self-catering.svg'],
+      ['Iftar', 'Iftar', 'IR', 'iftar.svg'], ['Suhur', 'Suhur', 'SR', 'suhur.svg'],
+      ['IftarAndSuhur', 'Iftar And Suhur', 'IS', 'iftar-and-suhur.svg'], ['IftarOrSuhur', 'Iftar Or Suhur', 'IOS', 'iftar-and-suhur.svg']
+    ].map(([key, name, code, icon], _, all) => ({
+      key, name, code, icon,
+      // Unique label: the customer-facing name when only one meal uses it, otherwise the spaced-out key (e.g. Ultra All Inclusive).
+      displayName: all.filter(m => m[1] === name).length === 1 ? name : key.replace(/(?!^)([A-Z])/g, ' $1')
+    }));
+    const byKey = new Map(systemMeals.map(m => [m.key.toLowerCase(), m]));
+
+    // Supplier meals (map.supplier_meal_system_meal_mappings)
+    const seed = {
+      2: ['breakfast-buffet', 'continental-breakfast', 'american-breakfast', 'english-breakfast', 'breakfast-for-1', 'breakfast-for-2',
+          'half-board-with-drinks', 'full-board-with-drinks', 'soft-all-inclusive', 'ultra-all-inclusive', 'super-all-inclusive',
+          'premium-all-inclusive', 'nomeal-with-coffee', 'dinner-buffet', 'lunch-buffet', 'breakfast-and-afternoon-tea', 'brunch',
+          'asian-breakfast', 'halal-breakfast', 'vegetarian-breakfast', 'kosher-breakfast', 'buffet-dinner-for-2', 'iftar-buffet',
+          'suhoor-buffet', 'half-board-plus', 'full-board-plus', 'breakfast-and-snacks', 'light-breakfast', 'room-service-breakfast',
+          'early-breakfast', 'late-breakfast', 'breakfast-in-room', 'packed-lunch', 'set-dinner', 'a-la-carte-dinner',
+          'chef-tasting-menu', 'beach-lunch', 'afternoon-tea', 'evening-snacks', 'welcome-drink', 'minibar-included'],
+      1: ['BBK', 'CBF', 'ABF', 'HBD', 'FBD', 'AIS', 'UAI', 'SAI', 'LCH', 'DNR', 'BRU', 'TEA'],
+      3: ['17', '18', '19', '21', '22', '25'],
+      4: ['Breakfast Buffet', 'Continental Breakfast', 'Half Board With Drinks', 'Ultra All Inclusive', 'Soft All Inclusive',
+          'Breakfast For 2 Guests', 'Dinner Only Set Menu', 'Lunch Buffet', 'Iftar Buffet', 'Suhoor Meal']
+    };
+    const presetMapping = {
+      'breakfast-buffet': 'Breakfast', 'continental-breakfast': 'Breakfast', 'american-breakfast': 'Breakfast',
+      'soft-all-inclusive': 'AllInclusiveSoft', 'ultra-all-inclusive': 'UltraAllInclusive', 'half-board-plus': 'HalfBoardPlus',
+      'iftar-buffet': 'Iftar', 'CBF': 'Breakfast', 'UAI': 'UltraAllInclusive', 'Breakfast Buffet': 'Breakfast'
+    };
+    const titleOf = code => /^\d+$/.test(code) ? `Meal ${code}` : code.replace(/[-_]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    let nextId = 1001;
+    const rows = [];
+    Object.entries(seed).forEach(([apiRef, codes]) => {
+      const all = Number(apiRef) === 2 ? [...codes, ...codes.map(c => `${c}-rf`), ...codes.map(c => `${c}-nr`)] : codes;
+      all.forEach(code => {
+        const meal = byKey.get((presetMapping[code] || '').toLowerCase());
+        rows.push({ id: nextId++, apiRef: Number(apiRef), supplierMealCode: code, supplierMealTitle: titleOf(code),
+                    systemMealCode: meal ? meal.code : null, systemMealKey: meal ? meal.key : null });
+      });
+    });
+
+    // File translations (from the live Mapped Meal List; supplier per row is sample data)
+    const fileSeed = {
+      4: [['breakfast','Breakfast'],['American Breakfast','Breakfast'],['Breakfast Included','Breakfast'],['Buffet Breakfast','Breakfast'],
+          ['Continental Breakfast','Breakfast'],['English Breakfast','Breakfast'],['BED AND BREAKFAST','Breakfast'],['Breakfast-NF','Breakfast'],
+          ['Room Only','RoomOnly'],['Full Board','FullBoard'],['Half Board','HalfBoard'],['Room Rate and Dinner','DinnerOnly'],
+          ['Box Breakfast','Breakfast'],['Breakfast and Lunch','BreakfastLunch'],['Breakfast and Dinner','BreakfastDinner'],
+          ['Vegetarian Breakfast','Breakfast'],['Breakfast Lunch And Dinner','FullBoard'],['Iftar And Suhoor','IftarAndSuhur'],
+          ['Full Board with (preset drinks)','FullBoardPlus'],['Disney Dining Plan','FullBoardPlus'],['Breakfast For One','Breakfast'],
+          ['Breakfast For Two','Breakfast'],['Half Board For One','HalfBoard'],['Half Board For Two','HalfBoard'],['Full Board For One','FullBoard'],
+          ['All Inclusive','AllInclusive'],['All Inclusive For Two','AllInclusive'],['Lunch And Dinner','LunchDinner'],['Lunch','LunchOnly'],
+          ['Dinner','DinnerOnly'],['Buffet Dinner For Two','DinnerOnly'],['Iftar','Iftar'],['Suhoor','Suhur']],
+      2: [['all-inclusive','AllInclusive'],['american-breakfast','Breakfast'],['asian-breakfast','Breakfast'],['breakfast','Breakfast'],
+          ['breakfast-buffet','Breakfast'],['breakfast-for-1','Breakfast'],['breakfast-for-2','Breakfast'],['chinese-breakfast','Breakfast'],
+          ['continental-breakfast','Breakfast'],['dinner','DinnerOnly'],['english-breakfast','Breakfast'],['full-board','FullBoard'],
+          ['half-board','HalfBoard'],['half-board-dinner','BreakfastDinner'],['half-board-lunch','BreakfastLunch'],['lunch','LunchOnly'],
+          ['nomeal','RoomOnly'],['soft-all-inclusive','AllInclusiveSoft'],['super-all-inclusive','SuperAllInclusive'],['ultra-all-inclusive','UltraAllInclusive']],
+      3: [['1','RoomOnly'],['2','Breakfast'],['3','HalfBoardPlus'],['4','FullBoard'],['5','AllInclusive'],['6','DinnerOnly'],['7','BreakfastDinner'],
+          ['8','BreakfastLunch'],['9','LunchOnly'],['10','LunchDinner'],['11','LunchOrDinner'],['12','HalfBoard'],['13','Suhur'],['14','Iftar'],['15','IftarAndSuhur']]
+    };
+    const fileRows = [];
+    Object.entries(fileSeed).forEach(([apiRef, list]) => list.forEach(([code, key]) => {
+      const m = byKey.get(key.toLowerCase());
+      fileRows.push({ id: 0, apiRef: Number(apiRef), supplierMealCode: code, supplierMealTitle: null, systemMealCode: m.code, systemMealKey: m.key });
+    }));
+
+    const delay = (ms = 300) => new Promise(r => setTimeout(r, ms));
+    const ok = (data, message = null) => ({ statusCode: 200, isSuccess: true, message, errors: null, data });
+    const fail = (statusCode, message) => ({ statusCode, isSuccess: false, message, errors: null, data: null });
+    const eq = (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase();
+
+    function filterList(list, p) {
+      const q = (p.query || '').trim().toLowerCase();
+      if (p.apiRef) list = list.filter(r => r.apiRef === Number(p.apiRef));
+      if (q) list = list.filter(r => r.supplierMealCode.toLowerCase().includes(q) || (r.supplierMealTitle || '').toLowerCase().includes(q));
+      if (p.supplierMealCode) list = list.filter(r => eq(r.supplierMealCode, p.supplierMealCode.trim()));
+      if (p.systemMealCode) list = list.filter(r => eq(r.systemMealCode, p.systemMealCode.trim()));
+      if (p.systemMealKey) list = list.filter(r => eq(r.systemMealKey, p.systemMealKey.trim()));
+      if (p.isMapped === 'true') list = list.filter(r => r.systemMealKey);
+      if (p.isMapped === 'false') list = list.filter(r => !r.systemMealKey);
+      return list;
+    }
+    function page(list, p) {
+      const pageSize = Number(p.pageSize) || 20;
+      const totalRecord = list.length;
+      const totalPage = Math.max(1, Math.ceil(totalRecord / pageSize));
+      const pageNo = Math.min(Math.max(1, Number(p.pageNo) || 1), totalPage);
+      const content = list.slice((pageNo - 1) * pageSize, pageNo * pageSize).map(r => {
+        const meal = r.systemMealKey ? byKey.get(r.systemMealKey.toLowerCase()) : null;
+        return { ...r, systemMealName: meal ? meal.name : null, systemMealIcon: meal ? meal.icon : null };
+      });
+      return { pageNo, pageSize, totalPage, totalRecord, hasNextPage: pageNo < totalPage, hasPreviousPage: pageNo > 1, content };
+    }
+
+    return {
+      // fetch('api/meals/system/dropdown')
+      async getSystemMealDropdown() { await delay(120); return ok(systemMeals.map(m => ({ ...m }))); },
+
+      // fetch('api/meals/supplier?' + new URLSearchParams(params))
+      // apiRef is optional: omitted = all suppliers.
+      async getSupplierMeals(p) {
+        await delay();
+        const list = filterList(rows, p).sort((a, b) => SUPPLIERS[a.apiRef].localeCompare(SUPPLIERS[b.apiRef]) || a.supplierMealCode.localeCompare(b.supplierMealCode) || a.id - b.id);
+        return ok(page(list, p));
+      },
+
+      // fetch('.../supplier-meal/translation-maps?' + new URLSearchParams({ AsPage: true, PageNo, PageSize, ...filters }))
+      async getFileMappings(p) {
+        await delay();
+        return ok(page(filterList(fileRows, p), p));
+      },
+
+      // fetch('api/meals/supplier/map/multiple', { method: 'POST', body: JSON.stringify(body) })
+      async mapSupplierMeals(body) {
+        await delay(400);
+        const meal = byKey.get((body.systemMealKey || '').toLowerCase());
+        if (!meal) return fail(400, 'System meal not found.');
+        body.supplierMeals.forEach(s => {
+          let row = rows.find(r => r.apiRef === body.apiRef && eq(r.supplierMealCode, s.supplierMealCode));
+          if (!row) rows.push(row = { id: nextId++, apiRef: body.apiRef, supplierMealCode: s.supplierMealCode, supplierMealTitle: s.supplierMealTitle });
+          row.systemMealKey = meal.key;
+          row.systemMealCode = meal.code;
+        });
+        return ok(null, 'Supplier meals mapped successfully.');
+      },
+
+      // Endpoint not defined yet — assumed: fetch('api/meals/supplier/unmap', { method: 'POST', body: JSON.stringify(body) })
+      // body: { apiRef, supplierMealCodes: [code] }
+      async unmapSupplierMeals(body) {
+        await delay(400);
+        body.supplierMealCodes.forEach(code => {
+          const row = rows.find(r => r.apiRef === body.apiRef && eq(r.supplierMealCode, code));
+          if (row) { row.systemMealKey = null; row.systemMealCode = null; }
+        });
+        return ok(null, 'Supplier meal unmapped successfully.');
+      }
+    };
+  })();
+
+  // ======================================================================================
+  // Page state and rendering
+  // ======================================================================================
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const EMPTY_FILTERS = { isMapped: '', systemMealKey: '', systemMealCode: '' };
+
+  const state = {
+    tab: 'file',                  // 'file' = translation-maps (read-only), 'db' = supplier meals
+    apiRef: null,
+    applied: { ...EMPTY_FILTERS },
+    pageNo: 1,
+    pageSize: 50,
+    page: null,
+    selected: new Map(),
+    systemMeals: [],
+    requestId: 0
+  };
+
+  const isFile = () => state.tab === 'file';
+  const showSupplierCol = () => !state.apiRef;
+  // Supplier meal codes are only unique per supplier, so selection is keyed by both.
+  const rowKey = r => `${r.apiRef}:${r.supplierMealCode.toLowerCase()}`;
+  const rowOf = tr => state.page.content.find(r => rowKey(r) === tr.dataset.key);
+  // Meal icons live on S3; the API returns the file name (CommonIconNames.Meal_*), e.g. breakfast.svg.
+  const ICON_BASE = 'https://s3.ap-southeast-1.amazonaws.com/cdn.nztrip.co/Hotel/hotel-icon/';
+  const mealIcon = (file, size = 18) => file
+    ? `<img src="${ICON_BASE}${encodeURIComponent(file)}" width="${size}" height="${size}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
+    : '';
+  const systemMealByKey = key => state.systemMeals.find(m => m.key.toLowerCase() === (key || '').toLowerCase());
+
+  // Shared meal dropdown (meal code filter + map drawer): code badge, meal name, grey second line.
+  // The option text is what the dropdown search matches on.
+  const mealOption = (value, code, title, sub, extra, icon, selected = false) =>
+    `<option value="${esc(value)}" data-code="${esc(code)}" data-title="${esc(title)}" data-sub="${esc(sub)}" data-icon="${esc(icon)}" ${selected ? 'selected' : ''}>${esc(`${code} ${title} ${sub} ${extra}`)}</option>`;
+  const MEAL_DROPDOWN = {
+    panelClass: 'code-panel',
+    minPanelWidth: 320,
+    searchPlaceholder: 'Search code or meal name...',
+    // Same layout as the System Meal column: icon circle, name + code pill, grey customer-facing name.
+    renderOption: o => !o.value
+      ? `<span class="meal-icon all"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></span>
+         <span class="cell-main"><span class="cell-title">${esc(o.textContent)}</span></span>`
+      : `<span class="meal-icon">${mealIcon(o.dataset.icon)}</span>
+         <span class="cell-main"><span class="opt-title-row"><span class="cell-title opt-title" title="${esc(o.dataset.title)}">${esc(o.dataset.title)}</span><span class="code-pill">${esc(o.dataset.code)}</span></span>
+         <span class="cell-sub">${esc(o.dataset.sub)}</span></span>`,
+    renderLabel: o => o.value
+      ? `<span class="meal-icon sm">${mealIcon(o.dataset.icon, 14)}</span><span class="code-label-name">${esc(o.dataset.title)}</span><span class="code-pill">${esc(o.dataset.code)}</span>`
+      : esc(o.textContent)
+  };
+
+  function columns() {
+    if (isFile()) return [['col-serial', '#'], ...(showSupplierCol() ? [['col-supplier', 'Supplier']] : []), ['', 'Supplier Meal Code'], ['', 'System Meal']];
+    return [['col-serial', '#'], ['col-check', '<input type="checkbox" id="selectAll" aria-label="Select all unmapped on this page">'],
+            ...(showSupplierCol() ? [['col-supplier', 'Supplier']] : []), ['', 'Supplier Meal Code'], ['', 'System Meal'], ['col-status', 'Status'], ['col-action', 'Action']];
+  }
+
+  function renderHead() {
+    $('thead').innerHTML = `<tr>${columns().map(([c, h]) => `<th class="${c}">${h}</th>`).join('')}</tr>`;
+    $('selectAll')?.addEventListener('change', onSelectAll);
+  }
+
+  function systemMealCell(row) {
+    if (!row.systemMealKey) return '<span class="not-map-text">Not mapped</span>';
+    const meal = systemMealByKey(row.systemMealKey);
+    return `<div class="system-meal"><span class="meal-icon" title="${esc(row.systemMealIcon)}">${mealIcon(row.systemMealIcon)}</span>
+      <div class="cell-main"><div class="cell-title">${esc(meal ? meal.displayName : row.systemMealName)} <span class="code-pill">${esc(row.systemMealCode)}</span></div>
+      <div class="cell-sub">${esc(meal ? meal.name : row.systemMealName)}</div></div></div>`;
+  }
+
+  // Map = link icon (Unmap is the broken link).
+  const MAP_ICON = size => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>`;
+  // Serial continues across pages (page 2 of 50 starts at 51).
+  const serial = i => (state.page.pageNo - 1) * state.page.pageSize + i + 1;
+  const codeCell = r => `<span class="truncate-text blur-overflow" title="${esc(r.supplierMealCode)}">${esc(r.supplierMealCode)}</span>`;
+  function emptyRow(title, hint) {
+    return `<tr class="empty-row"><td colspan="${columns().length}"><div class="empty-state">
+      <div class="ei"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+      <div class="t">${title}</div><div class="h">${hint}</div></div></td></tr>`;
+  }
+
+  function renderRows() {
+    renderHead();
+    const body = $('rows');
+    const p = state.page;
+    if (!p || p.content.length === 0) {
+      body.innerHTML = emptyRow('No supplier meals found', 'Try a different search or filter.');
+    } else if (isFile()) {
+      body.innerHTML = p.content.map((r, i) => `<tr>
+        <td class="col-serial">${serial(i)}</td>
+        ${showSupplierCol() ? `<td class="col-supplier">${esc(SUPPLIERS[r.apiRef])}</td>` : ''}
+        <td>${codeCell(r)}</td>
+        <td>${systemMealCell(r)}</td>
+      </tr>`).join('');
+    } else {
+      body.innerHTML = p.content.map((r, i) => {
+        const sel = state.selected.has(rowKey(r));
+        const mapped = !!r.systemMealKey;
+        return `<tr class="${sel ? 'row-selected' : ''}" data-key="${esc(rowKey(r))}">
+          <td class="col-serial">${serial(i)}</td>
+          <td class="col-check">${mapped
+            ? `<span class="row-lock" title="Already mapped — use Change or Unmap" aria-label="Already mapped"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>`
+            : `<input type="checkbox" class="row-check" ${sel ? 'checked' : ''} aria-label="Select ${esc(r.supplierMealCode)}">`}</td>
+          ${showSupplierCol() ? `<td class="col-supplier">${esc(SUPPLIERS[r.apiRef])}</td>` : ''}
+          <td>${codeCell(r)}</td>
+          <td>${systemMealCell(r)}</td>
+          <td class="col-status"><span class="status-toggle ${mapped ? 'is-active' : ''}">${mapped ? 'Mapped' : 'Unmapped'}</span></td>
+          <td class="col-action">${mapped
+            ? `<button class="icon-action edit" title="Change system meal" aria-label="Change ${esc(r.supplierMealCode)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg></button><button class="icon-action danger unmap" title="Unmap" aria-label="Unmap ${esc(r.supplierMealCode)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 15l-1.5 1.5a3.5 3.5 0 0 1-5-5L5 9M15 9l1.5-1.5a3.5 3.5 0 0 1 5 5L19 15M8 2v3M2 8h3M16 22v-3M22 16h-3"/></svg></button>`
+            : `<button class="icon-action edit" title="Map to system meal" aria-label="Map ${esc(r.supplierMealCode)}">${MAP_ICON(14)}</button>`}</td>
+        </tr>`;
+      }).join('');
+    }
+    syncSelectAll();
+    renderSelection();
+  }
+
+  function renderPager() {
+    const p = state.page;
+    const total = p ? p.totalRecord : 0;
+    const from = total ? (p.pageNo - 1) * p.pageSize + 1 : 0;
+    const to = total ? from + p.content.length - 1 : 0;
+    $('showing').innerHTML = `<span>Showing</span><span class="pagination__range">${from}–${to}</span><span>of</span><strong>${total}</strong><span>results</span>`;
+    const cur = p ? p.pageNo : 1, last = p ? p.totalPage : 1;
+    const nums = new Set([1, last, cur - 1, cur, cur + 1, ...(cur <= 4 ? [2, 3, 4, 5] : []), ...(cur >= last - 3 ? [last - 4, last - 3, last - 2, last - 1] : [])]);
+    const list = [...nums].filter(n => n >= 1 && n <= last).sort((a, b) => a - b);
+    let html = `<button class="pagination__direction" data-page="${cur - 1}" ${p && p.hasPreviousPage ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Previous</button><div class="pagination__pages">`;
+    list.forEach((n, i) => {
+      if (i && n - list[i - 1] > 1) html += '<span class="pagination__ellipsis">…</span>';
+      html += `<button class="pagination__page ${n === cur ? 'pagination__page--active' : ''}" data-page="${n}">${n}</button>`;
+    });
+    html += `</div><button class="pagination__direction" data-page="${cur + 1}" ${p && p.hasNextPage ? '' : 'disabled'}>Next<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`;
+    $('pages').innerHTML = html;
+  }
+
+  const onPageKeys = () => new Set((state.page?.content || []).map(rowKey));
+
+  // Selection bar in the toolbar: how much is selected and where, plus the bulk Map action.
+  function renderSelection() {
+    const n = isFile() ? 0 : state.selected.size;
+    const off = [...state.selected.keys()].filter(k => !onPageKeys().has(k)).length;
+    $('selectionLine').hidden = n === 0;
+    $('selectionLine').innerHTML = n ? `${n} selected${off ? ` <span class="off">· ${off} not on this page</span>` : ''}
+      <button type="button" class="sel-map" id="selectionMap">${MAP_ICON(12)}Map</button>
+      <button type="button" id="clearSelection">Clear</button>` : '';
+  }
+
+  function renderTabs() {
+    document.querySelectorAll('.nav-link').forEach(t => {
+      const on = t.dataset.tab === state.tab;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', String(on));
+    });
+    document.querySelectorAll('[data-db-only]').forEach(el => { el.hidden = isFile(); });
+    document.querySelectorAll('[data-file-only]').forEach(el => { el.hidden = !isFile(); });
+    lockMealFilters();
+  }
+
+  // System Meal and Meal Code filters are either/or: picking one disables the other until it is cleared.
+  function lockMealFilters() {
+    [[$('fSystemMeal'), $('fMealCode'), 'meal code'], [$('fMealCode'), $('fSystemMeal'), 'system meal']].forEach(([el, other, otherName]) => {
+      const off = !!other.value;
+      el.disabled = off;
+      if (el._searchable) {
+        el._searchable.trigger.disabled = off;
+        el._searchable.trigger.title = off ? `Clear the ${otherName} filter to use this one` : '';
+      }
+    });
+  }
+
+  function syncSelectAll() {
+    const all = $('selectAll');
+    if (!all) return;
+    const checks = [...document.querySelectorAll('.row-check:not(:disabled)')];
+    const checked = checks.filter(c => c.checked).length;
+    all.disabled = checks.length === 0;
+    all.checked = checks.length > 0 && checked === checks.length;
+    all.indeterminate = checked > 0 && checked < checks.length;
+  }
+
+  function filterParams() {
+    const params = {};
+    // isMapped applies to the DB tab only.
+    Object.entries(state.applied).forEach(([k, v]) => { if (v && !(isFile() && k === 'isMapped')) params[k] = v; });
+    return params;
+  }
+
+  async function load() {
+    const id = ++state.requestId;
+    renderTabs();
+    renderSelection();
+    $('loading').classList.add('show');
+    const params = { ...filterParams(), pageNo: state.pageNo, pageSize: state.pageSize };
+    if (state.apiRef) params.apiRef = state.apiRef;
+    try {
+      const res = await (isFile() ? api.getFileMappings(params) : api.getSupplierMeals(params));
+      if (id !== state.requestId) return;
+      if (!res.isSuccess) { toast(res.message || 'Could not load meals.', 'error'); return; }
+      state.page = res.data;
+      state.pageNo = res.data.pageNo;
+      renderRows(); renderPager();
+    } catch (e) {
+      if (id === state.requestId) toast('Could not load meals.', 'error');
+    } finally {
+      if (id === state.requestId) $('loading').classList.remove('show');
+    }
+  }
+
+  // ---------- filters (all dropdowns: each applies as soon as it is picked) ----------
+  const FILTER_INPUTS = { isMapped: $('fStatus'), systemMealKey: $('fSystemMeal'), systemMealCode: $('fMealCode') };
+  const pendingFilters = () => Object.fromEntries(Object.entries(FILTER_INPUTS).map(([k, el]) => [k, el.value]));
+
+  function search() {
+    state.applied = pendingFilters();
+    state.pageNo = 1;
+    load();
+  }
+  Object.values(FILTER_INPUTS).forEach(el => el.addEventListener('change', search));
+
+  $('apiRef').addEventListener('change', e => {
+    state.apiRef = e.target.value ? Number(e.target.value) : null;
+    state.selected.clear();
+    state.pageNo = 1;
+    load();
+  });
+
+  $('resetBtn').addEventListener('click', () => {
+    Object.values(FILTER_INPUTS).forEach(el => { el.value = ''; });
+    state.applied = { ...EMPTY_FILTERS };
+    state.selected.clear();
+    state.pageNo = 1;
+    load();
+  });
+
+  $('pageSize').addEventListener('change', e => { state.pageSize = Number(e.target.value); state.pageNo = 1; load(); });
+  $('pages').addEventListener('click', e => {
+    const btn = e.target.closest('[data-page]');
+    if (!btn || btn.disabled) return;
+    state.pageNo = Number(btn.dataset.page);
+    load();
+  });
+
+  // ---------- tabs (each keeps its own supplier, filters, page and selection) ----------
+  const tabState = {};
+  document.querySelectorAll('.nav-link').forEach(t => t.addEventListener('click', () => {
+    if (state.tab === t.dataset.tab) return;
+    tabState[state.tab] = { apiRef: state.apiRef, applied: state.applied, inputs: pendingFilters(),
+                            pageNo: state.pageNo, pageSize: state.pageSize, selected: state.selected };
+    state.tab = t.dataset.tab;
+    const s = tabState[state.tab] || { apiRef: null, applied: { ...EMPTY_FILTERS }, inputs: { ...EMPTY_FILTERS }, pageNo: 1, pageSize: 50, selected: new Map() };
+    Object.assign(state, { apiRef: s.apiRef, applied: s.applied, pageNo: s.pageNo, pageSize: s.pageSize, selected: s.selected });
+    Object.entries(FILTER_INPUTS).forEach(([k, el]) => { el.value = s.inputs[k]; });
+    $('apiRef').value = state.apiRef ? String(state.apiRef) : '';
+    $('pageSize').value = String(state.pageSize);
+    state.page = null;
+    load();
+  }));
+
+  // ---------- selection ----------
+  $('rows').addEventListener('change', e => {
+    if (!e.target.classList.contains('row-check')) return;
+    const tr = e.target.closest('tr');
+    const row = rowOf(tr);
+    const key = rowKey(row);
+    e.target.checked ? state.selected.set(key, row) : state.selected.delete(key);
+    tr.classList.toggle('row-selected', e.target.checked);
+    renderSelection();
+    syncSelectAll();
+  });
+  function onSelectAll(e) {
+    (state.page?.content || []).filter(r => !r.systemMealKey).forEach(r => {
+      const key = rowKey(r);
+      e.target.checked ? state.selected.set(key, r) : state.selected.delete(key);
+    });
+    renderRows();
+    renderSelection();
+  }
+
+  // ---------- map drawer ----------
+  let drawerRows = [];
+  let lastFocus = null;
+
+  // Drawer lists each system meal (mapping needs the unique key); same look as the meal code filter.
+  // Grey line = name, what customers see in the frontend.
+  const systemMealOptions = selectedKey => '<option value="">Select a system meal</option>' + state.systemMeals.map(m =>
+    mealOption(m.key, m.code, m.displayName, m.name, m.key, m.icon, m.key === selectedKey)).join('');
+
+  const kv = (k, v, cls = '') => `<tr><td class="kv-key">${k}</td><td class="kv-colon">:</td><td class="kv-value ${cls}">${v}</td></tr>`;
+
+  function openDrawer(rowsToMap) {
+    drawerRows = rowsToMap;
+    const single = rowsToMap.length === 1 ? rowsToMap[0] : null;
+    const currentKey = single ? single.systemMealKey || '' : '';
+    const setTitle = () => { $('drawerTitle').innerHTML = single ? 'Map Supplier Meal' : `Map Supplier Meals <span class="muted">(${drawerRows.length})</span>`; };
+    setTitle();
+
+    $('drawerBody').innerHTML = (single ? `
+        <div class="kv-card"><table>
+          ${kv('Supplier', esc(SUPPLIERS[single.apiRef]))}
+          ${kv('Supplier Meal Code', esc(single.supplierMealCode))}
+          ${kv('Status', currentKey ? 'Mapped' : 'Unmapped', currentKey ? 'status-mapped' : 'status-unmapped')}
+          ${currentKey ? kv('Current System Meal', `<span class="kv-meal"><span class="meal-icon sm">${mealIcon(single.systemMealIcon || systemMealByKey(currentKey)?.icon, 14)}</span>${esc(systemMealByKey(currentKey)?.displayName || single.systemMealName)} <span class="code-pill">${esc(single.systemMealCode)}</span></span>`) : ''}
+        </table></div>`
+      : `
+        <div><div id="drawerChips"></div>
+          <p class="hint">All listed meals are mapped to the same system meal. Remove a meal with ×.
+            <span id="chipLegend" class="chip-legend" hidden><i></i> not on the current page</span></p></div>`)
+      + `
+        <div>
+          <label class="field-label" for="systemMealSelect">System Meal <span class="req">*</span></label>
+          <select class="filter-select" id="systemMealSelect">${systemMealOptions(currentKey)}</select>
+        </div>
+        <p class="error-text" id="drawerError" hidden></p>`;
+
+    if (!single) {
+      const renderChips = () => {
+        const here = onPageKeys();
+        // One group per supplier, in the order the meals were selected.
+        const apiRefs = [...new Set(drawerRows.map(r => r.apiRef))];
+        $('drawerChips').innerHTML = apiRefs.map(apiRef => `<div class="supplier-name">${esc(SUPPLIERS[apiRef])}</div>
+          <div class="meal-chip-list">${drawerRows.filter(r => r.apiRef === apiRef).map(r => {
+            const k = rowKey(r);
+            return `<span class="meal-chip ${here.has(k) ? '' : 'off-page'}">${esc(r.supplierMealCode)}<button type="button" data-remove="${esc(k)}" aria-label="Remove ${esc(r.supplierMealCode)}">×</button></span>`;
+          }).join('')}</div>`).join('');
+        $('chipLegend').hidden = drawerRows.every(r => here.has(rowKey(r)));
+        setTitle();
+      };
+      renderChips();
+      // Removing a meal here also unticks it in the table.
+      $('drawerChips').addEventListener('click', e => {
+        const btn = e.target.closest('[data-remove]');
+        if (!btn) return;
+        drawerRows = drawerRows.filter(r => rowKey(r) !== btn.dataset.remove);
+        state.selected.delete(btn.dataset.remove);
+        renderRows();
+        if (!drawerRows.length) { closeDrawer(); return; }
+        renderChips();
+      });
+    }
+
+    const select = $('systemMealSelect');
+    enhanceSearchableSelect(select, { ...MEAL_DROPDOWN, hideEmpty: true, searchPlaceholder: 'Search code or meal name...' });
+    const updateSave = () => {
+      $('drawerSave').disabled = !select.value || (single && select.value === currentKey);
+      $('drawerError').hidden = true;
+    };
+    select.addEventListener('change', updateSave);
+    updateSave();
+
+    lastFocus = document.activeElement;
+    $('overlay').classList.add('show');
+    $('drawer').classList.add('show');
+    $('drawer').setAttribute('aria-hidden', 'false');
+    select._searchable.trigger.focus();
+  }
+
+  function closeDrawer() {
+    $('systemMealSelect')?._searchable?.destroy();
+    $('overlay').classList.remove('show');
+    $('drawer').classList.remove('show');
+    $('drawer').setAttribute('aria-hidden', 'true');
+    drawerRows = [];
+    if (lastFocus) lastFocus.focus();
+  }
+
+  async function saveDrawer() {
+    const key = $('systemMealSelect').value;
+    if (!key) return;
+    const saveBtn = $('drawerSave');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+    // The endpoint maps one supplier at a time: one request per supplier in the selection.
+    const bodies = [...new Set(drawerRows.map(r => r.apiRef))].map(apiRef => ({ apiRef, systemMealKey: key,
+      supplierMeals: drawerRows.filter(r => r.apiRef === apiRef).map(r => ({ supplierMealCode: r.supplierMealCode, supplierMealTitle: r.supplierMealTitle })) }));
+    try {
+      const results = await Promise.all(bodies.map(b => api.mapSupplierMeals(b)));
+      const res = results.find(r => !r.isSuccess) || results[0];
+      if (!res.isSuccess) {
+        $('drawerError').textContent = res.message || 'Could not save the mapping.';
+        $('drawerError').hidden = false;
+        saveBtn.disabled = false;
+        return;
+      }
+      const count = drawerRows.length;
+      drawerRows.forEach(r => state.selected.delete(rowKey(r)));
+      closeDrawer();
+      toast(count === 1 ? 'Supplier meal mapped successfully.' : `${count} supplier meals mapped successfully.`, 'success');
+      load();
+    } catch (e) {
+      $('drawerError').textContent = 'Could not save the mapping.';
+      $('drawerError').hidden = false;
+      saveBtn.disabled = false;
+    } finally {
+      saveBtn.textContent = 'Save Changes';
+    }
+  }
+
+  $('rows').addEventListener('click', e => {
+    const btn = e.target.closest('.edit, .unmap');
+    if (!btn) return;
+    const row = rowOf(btn.closest('tr'));
+    btn.classList.contains('unmap') ? openUnmap(row) : openDrawer([row]);
+  });
+
+  // ---------- unmap confirmation ----------
+  let unmapRow = null;
+  function openUnmap(row) {
+    unmapRow = row;
+    const meal = systemMealByKey(row.systemMealKey);
+    $('unmapBody').innerHTML = `
+      <p class="remap-message">Remove the system meal from <span class="code-pill">${esc(row.supplierMealCode)}</span> (${esc(SUPPLIERS[row.apiRef])})?</p>
+      <div class="remap-compare">
+        <div class="remap-compare-box"><div class="remap-compare-label">Current</div>
+          <div class="remap-compare-value">${esc(meal ? meal.displayName : row.systemMealName)} <span class="code-pill">${esc(row.systemMealCode)}</span></div></div>
+        <svg class="remap-compare-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <div class="remap-compare-box will-unmap"><div class="remap-compare-label">After</div>
+          <div class="remap-compare-value not-map-text">Not mapped</div></div>
+      </div>
+      <p class="hint">The meal moves back to Unmapped and hotel responses stop showing a system meal for it until it is mapped again.</p>
+      <p class="error-text" id="unmapError" hidden></p>`;
+    $('unmapModal').classList.add('show');
+    $('unmapModal').setAttribute('aria-hidden', 'false');
+    $('unmapConfirm').focus();
+  }
+  function closeUnmap() {
+    $('unmapModal').classList.remove('show');
+    $('unmapModal').setAttribute('aria-hidden', 'true');
+    unmapRow = null;
+  }
+  async function confirmUnmap() {
+    const btn = $('unmapConfirm');
+    btn.disabled = true;
+    btn.textContent = 'Unmapping…';
+    try {
+      const res = await api.unmapSupplierMeals({ apiRef: unmapRow.apiRef, supplierMealCodes: [unmapRow.supplierMealCode] });
+      if (!res.isSuccess) { $('unmapError').textContent = res.message || 'Could not unmap.'; $('unmapError').hidden = false; return; }
+      closeUnmap();
+      toast('Supplier meal unmapped successfully.', 'success');
+      load();
+    } catch (e) {
+      $('unmapError').textContent = 'Could not unmap.';
+      $('unmapError').hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Unmap';
+    }
+  }
+  $('unmapCancel').addEventListener('click', closeUnmap);
+  $('unmapClose').addEventListener('click', closeUnmap);
+  $('unmapModal').addEventListener('click', e => { if (e.target === $('unmapModal')) closeUnmap(); });
+  $('unmapConfirm').addEventListener('click', confirmUnmap);
+  $('selectionLine').addEventListener('click', e => {
+    if (e.target.closest('#selectionMap')) { openDrawer([...state.selected.values()]); return; }
+    if (!e.target.closest('#clearSelection')) return;
+    state.selected.clear();
+    renderRows();
+    renderSelection();
+  });
+  $('drawerClose').addEventListener('click', closeDrawer);
+  $('drawerCancel').addEventListener('click', closeDrawer);
+  $('overlay').addEventListener('click', closeDrawer);
+  $('drawerSave').addEventListener('click', saveDrawer);
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('unmapModal').classList.contains('show')) closeUnmap();
+    else if ($('drawer').classList.contains('show')) closeDrawer();
+  });
+
+  // ---------- searchable select (native <select> stays the source of truth) ----------
+  const VALUE = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  // opts.renderOption(option) / opts.renderLabel(option) return HTML for a richer option row / trigger label.
+  function enhanceSearchableSelect(select, opts = {}) {
+    if (select._searchable) return;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'searchable-select';
+    select.parentNode.insertBefore(wrapper, select);
+    wrapper.appendChild(select);
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = `${select.className} searchable-select-trigger`;
+    trigger.innerHTML = '<span class="searchable-select-label"></span><svg class="searchable-select-caret" width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    if (select.id) {
+      document.querySelectorAll(`label[for="${select.id}"]`).forEach(l => l.setAttribute('for', `${select.id}Trigger`));
+      trigger.id = `${select.id}Trigger`;
+    }
+    if (select.getAttribute('aria-label')) trigger.setAttribute('aria-label', select.getAttribute('aria-label'));
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', 'false');
+    wrapper.appendChild(trigger);
+    select.classList.add('searchable-select-native');
+
+    const label = trigger.querySelector('.searchable-select-label');
+    const panel = document.createElement('div');
+    panel.className = `searchable-select-panel ${opts.panelClass || ''}`;
+    panel.innerHTML = `<input type="text" class="searchable-select-search" placeholder="${opts.searchPlaceholder || 'Search...'}" autocomplete="off"><div class="searchable-select-options" role="listbox"></div>`;
+    document.body.appendChild(panel);
+    const searchInput = panel.querySelector('.searchable-select-search');
+    const list = panel.querySelector('.searchable-select-options');
+    let visible = [], highlighted = -1;
+
+    function syncLabel() {
+      const opt = select.options[select.selectedIndex];
+      if (opts.renderLabel && opt) label.innerHTML = opts.renderLabel(opt);
+      else label.textContent = opt ? opt.textContent : '';
+      trigger.classList.toggle('placeholder', !opt || (!opt.value && select.id !== 'apiRef'));
+    }
+    Object.defineProperty(select, 'value', { configurable: true, get() { return VALUE.get.call(this); }, set(v) { VALUE.set.call(this, v); syncLabel(); } });
+    const observer = new MutationObserver(syncLabel);
+    observer.observe(select, { childList: true, subtree: true, characterData: true });
+
+    function renderOptions(text) {
+      const q = text.trim().toLowerCase();
+      const all = [...select.options].filter(o => !(opts.hideEmpty && !o.value));
+      visible = q ? all.filter(o => o.textContent.toLowerCase().includes(q)) : all;
+      list.innerHTML = visible.length
+        ? visible.map((o, i) => `<div class="searchable-select-option ${opts.renderOption ? 'rich' : ''} ${o.value === select.value ? 'selected' : ''}" role="option" data-index="${i}">${opts.renderOption ? opts.renderOption(o) : esc(o.textContent)}</div>`).join('')
+        : '<div class="searchable-select-empty">No matches found</div>';
+      highlighted = visible.findIndex(o => o.value === select.value);
+      updateHighlight();
+    }
+    function updateHighlight() {
+      list.querySelectorAll('.searchable-select-option').forEach((el, i) => el.classList.toggle('highlighted', i === highlighted));
+      list.children[highlighted]?.scrollIntoView({ block: 'nearest' });
+    }
+    function position() {
+      const r = trigger.getBoundingClientRect();
+      panel.style.left = `${r.left}px`;
+      panel.style.width = `${Math.max(r.width, opts.minPanelWidth || 200)}px`;
+      panel.style.top = `${r.bottom + 4}px`;
+      const h = panel.offsetHeight;
+      if (window.innerHeight - r.bottom < h + 8 && r.top > h + 8) panel.style.top = `${r.top - h - 4}px`;
+    }
+    function open() {
+      document.querySelectorAll('.searchable-select-panel.open').forEach(p => p !== panel && p._close());
+      panel.classList.add('open'); wrapper.classList.add('open');
+      trigger.setAttribute('aria-expanded', 'true');
+      searchInput.value = '';
+      renderOptions('');
+      position();
+      searchInput.focus();
+    }
+    function close() {
+      panel.classList.remove('open'); wrapper.classList.remove('open');
+      trigger.setAttribute('aria-expanded', 'false');
+    }
+    panel._close = close;
+    function choose(opt) {
+      const changed = opt.value !== select.value;
+      select.value = opt.value;
+      close();
+      trigger.focus();
+      if (changed) select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    trigger.addEventListener('click', () => (panel.classList.contains('open') ? close() : open()));
+    trigger.addEventListener('keydown', e => { if (['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) { e.preventDefault(); open(); } });
+    searchInput.addEventListener('input', () => renderOptions(searchInput.value));
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); highlighted = Math.min(highlighted + 1, visible.length - 1); updateHighlight(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); highlighted = Math.max(highlighted - 1, 0); updateHighlight(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (visible[highlighted]) choose(visible[highlighted]); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); trigger.focus(); }
+      else if (e.key === 'Tab') close();
+    });
+    list.addEventListener('mousedown', e => e.preventDefault());
+    list.addEventListener('click', e => {
+      const el = e.target.closest('.searchable-select-option');
+      if (el) choose(visible[Number(el.dataset.index)]);
+    });
+    const onOutside = e => { if (panel.classList.contains('open') && !panel.contains(e.target) && !wrapper.contains(e.target)) close(); };
+    const onMove = e => { if (panel.classList.contains('open') && !panel.contains(e.target)) close(); };
+    document.addEventListener('mousedown', onOutside);
+    window.addEventListener('resize', onMove);
+    window.addEventListener('scroll', onMove, true);
+    syncLabel();
+    select._searchable = {
+      trigger,
+      destroy() {
+        observer.disconnect();
+        document.removeEventListener('mousedown', onOutside);
+        window.removeEventListener('resize', onMove);
+        window.removeEventListener('scroll', onMove, true);
+        panel.remove();
+      }
+    };
+  }
+
+  // ---------- sidebar ----------
+  $('sidebarToggle').addEventListener('click', () => {
+    const app = $('app');
+    window.matchMedia('(max-width: 991px)').matches ? app.classList.toggle('sidebar-open') : app.classList.toggle('sidebar-collapsed');
+  });
+  document.querySelectorAll('.side-group > .side-item').forEach(btn => btn.addEventListener('click', () => btn.parentElement.classList.toggle('open')));
+
+  // ---------- toast ----------
+  let toastTimer;
+  function toast(message, type) {
+    const el = $('toast');
+    el.textContent = message;
+    el.className = `toast ${type} show`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  // ---------- init ----------
+  (async () => {
+    const res = await api.getSystemMealDropdown();
+    state.systemMeals = res.isSuccess ? res.data : [];
+    // Filter lists every system meal (filters by systemMealKey), same list as the map drawer plus "All".
+    $('fSystemMeal').innerHTML = '<option value="">All System Meals</option>' +
+      state.systemMeals.map(m => mealOption(m.key, m.code, m.displayName, m.name, m.key, m.icon)).join('');
+    enhanceSearchableSelect($('fSystemMeal'), MEAL_DROPDOWN);
+    // Code filter (filters by systemMealCode): one entry per distinct code, e.g. AI covers every All Inclusive variant.
+    // Name and icon come from the first meal with that code.
+    const byCode = new Map();
+    state.systemMeals.forEach(m => { if (!byCode.has(m.code)) byCode.set(m.code, m); });
+    $('fMealCode').innerHTML = '<option value="">All Meal Codes</option>' +
+      [...byCode].sort(([a], [b]) => a.localeCompare(b)).map(([code, m]) => mealOption(code, code, m.name, '', '', m.icon)).join('');
+    enhanceSearchableSelect($('fMealCode'), MEAL_DROPDOWN);
+    document.querySelectorAll('select.filter-select').forEach(s => enhanceSearchableSelect(s));
+    load();
+  })();
+})();
+</script>
+</body>
+</html>

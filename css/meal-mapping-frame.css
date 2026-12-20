@@ -1,0 +1,26 @@
+/* Meal Mapping (meal-mapping.html) inside the admin header + sidebar.
+   The page is copied unchanged from meal-supplier-mapping/output and keeps its own inline <style> and script.
+   Load order: the page's <style>, shell.css, this file.
+   This file only (1) fits the page's div.app into the shell's content column, (2) hides the page's own top bar and
+   sidebar (kept in the markup because the page script binds to them), and (3) undoes the shell.css rules that would
+   otherwise reach the page content (font, line-height) — in the page AND the drawer / popup / toast in <body>.
+   It never restyles the page. */
+
+/* the page's grid (304px sidebar + 64px top bar) becomes one block filling .shell-content */
+.app.shell-main { display: block; height: 100%; padding: 0; }   /* shell.css pads .shell-main */
+.app.shell-main > .topnav,
+.app.shell-main > .sidebar { display: none; }
+.app.shell-main > .main { height: 100%; }
+
+/* body = the page's body (shell.css adds line-height 1.5 and Poppins) */
+body:has(.app.shell-main) { line-height: normal; font-family: sans-serif; }
+.shell-header, .shell-sidebar { line-height: 1.5; }
+
+/* shell.css: * { font-family: Poppins } — page content inherits the page's sans-serif instead */
+:where(body:has(.app.shell-main) *:not(.shell-header, .shell-header *, .shell-sidebar, .shell-sidebar *)) { font-family: inherit; }
+
+/* the page's own top-bar rules share class names with our header (.search-box, .avatar-image) and its focus ring is
+   global: keep our header + sidebar exactly as on every other admin page */
+.shell-header .search-box { margin-left: 0; }
+.shell-header .avatar-image { background-color: transparent; }
+:where(.shell-header, .shell-sidebar) :focus-visible { outline: revert; outline-offset: revert; }

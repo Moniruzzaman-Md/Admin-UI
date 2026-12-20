@@ -36,6 +36,7 @@
       { label: 'System Hotel List', icon: 'list-alt', page: 'hotel-system', href: 'hotel-system.html' },
       { label: 'Supplier Hotel List', icon: 'list-alt', page: 'hotel-supplier', href: 'hotel-supplier.html' },
       { label: 'Hotel Mapping', icon: 'map', page: 'hotel-mapping', href: 'hotel-mapping.html' },
+      { label: 'Meal Mapping', icon: 'list-alt', page: 'meal-mapping', href: 'meal-mapping.html' },
     ] },
   ];
 
