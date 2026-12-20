@@ -1,0 +1,947 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Supplier City List · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+</head>
+<body data-page="city-supplier">
+<div class="app-shell shell-main">
+
+
+  <div class="app-body">
+
+
+    <!-- Main content -->
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">Supplier City List</h1>
+          <button class="info-icon-btn" data-info-target="#supplierCityInfo" data-info-title="Supplier City List" aria-label="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#supplierCityDevNotes" data-info-title="Developer Notes — Supplier City List" aria-label="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="supplierCityInfo">
+        <p>This page maps each <strong>supplier's own city list</strong> to the system's master city list, so bookings from different suppliers can be matched to the same city record. A supplier city can be mapped to <strong>several system cities at once</strong>, and the System City column lists every one of them. Pick a <strong>Supplier</strong> first — nothing else on this page works until one is chosen.</p>
+        <ul>
+          <li><strong>#</strong> — the row's position in the whole result, not just the page on screen, so row 11 is still 11 on page 2. It renumbers when a search changes what the list holds.</li>
+          <li>The list is fetched, so it shows placeholder rows for a moment whenever it is queried — picking a supplier, <strong>Search</strong>, <strong>Reset</strong>, and changing page or rows per page. Flipping a status updates the row in place without re-fetching.</li>
+          <li><strong>ID</strong> — this supplier's own identifier for the city, not editable.</li>
+          <li><strong>Map</strong> — go to City Mapping with this supplier city already pre-selected, ready to pin a system city and save. Unmapping happens there too, against the city pinned at the time: a supplier city can be mapped to several system cities, so removing a mapping means naming which one.</li>
+          <li><strong>Hotels</strong> — jump to this supplier's own Hotel List filtered to this supplier city, showing every hotel it carries.</li>
+          <li><strong>History</strong> — view every mapping made, changed, or removed, by whom and when.</li>
+          <li><strong>Active/Inactive toggle</strong> — controls whether this supplier city is available for booking. Changes immediately, no confirmation needed, and is logged to History.</li>
+          <li>Type a name and tick <strong>Fuzzy</strong> to match it loosely (forgiving of typos or skipped letters) instead of requiring an exact substring.</li>
+          <li>Nothing you type or pick filters the list right away — click <strong>Search</strong> (or press Enter in a search box) to apply it. Click <strong>Filters</strong> to reveal the rest, in three groups. <strong>Supplier</strong> — Supplier ID, Supplier Country, Supplier State: this row’s own identifier and location. <strong>System</strong> — System City ID, System Country, System State, System City: the system city this row is mapped to, matching if <em>any</em> of them does, since a row can be mapped to several. <strong>Other</strong> — Map/Unmap and Status. Every country option reads <strong>Name - ID</strong>, and the ID is the one that side actually keys the country by: the system’s own code under <strong>System</strong> (<em>United States - US</em>), this supplier’s own country ID under <strong>Supplier</strong> (<em>United States - AG-US-001</em>) — which is also why a supplier’s own name for a country shows there, not the system’s. Each location group loads in sequence, Country then State then City: the next picker stays greyed out until the one before it has been answered, because it is built from that answer. There's no separate Supplier City filter — since every row here already <em>is</em> a city, the Name search above (with Fuzzy) is how you narrow by city name. While collapsed, anything you've set shows as a removable chip — click a chip's × to clear just that one filter (still without touching the list until you search again). <strong>Reset</strong> clears every filter and shows the full list immediately, no Search needed — but it leaves the <strong>Supplier</strong> itself selected, since that is the one thing you would otherwise have to pick again from scratch (to clear it, choose the blank option in that dropdown). Switching to a different supplier keeps your <strong>Name</strong> search and the whole <strong>System</strong> group standing; only the supplier-side fields are cleared — an ID, country or state belonging to the supplier you just left means nothing under the new one.</li>
+        </ul>
+      </template>
+
+      <template id="supplierCityDevNotes">
+        <p>This maps each supplier's own city list to the system's master city list. The relationship is <strong>many-to-many</strong>: a supplier city can be mapped to several system cities at once, and a system city can have many supplier cities mapped to it. Nothing on this page works until a <strong>Supplier</strong> is picked — every row/filter/action below is scoped to that one supplier's own array.</p>
+        <ul>
+          <li><strong>The list is a query, and looks like one.</strong> Fetching it shows the placeholder table — the header stays put and the body fills with placeholder rows, the same loading state every list screen uses. Only the body is replaced: the columns never change, so redrawing the header would flicker the one part of the table that is genuinely ready. The pagination footer is emptied for the same reason — page numbers describing rows that aren't on screen are a lie — and comes back with the rows. It runs on <strong>picking a supplier, Search, Reset and any page or rows-per-page change</strong>, each a real query in a deployed system. A status flip does <em>not</em>: that row is already on screen and only its own value changed. With no supplier picked nothing is being fetched at all, so that state answers immediately rather than sitting behind a wait.</li>
+          <li><strong>#</strong> — the row's position in the whole result set, not within the page, so row 11 reads 11 on page 2. It is a position, not an identity: the ID is what identifies a row, and the number changes the moment a search narrows the list.</li>
+          <li><strong>ID</strong> — this supplier's own generated identifier (e.g. "AG-US-001"), permanent, never editable. Not the same value as that country's own id in the Supplier Country List, even though the two can look similar by coincidence of format.</li>
+          <li><strong>Map</strong> — opens City Mapping with this supplier already selected on the tab strip and this city pre-selected. There is deliberately <strong>no row-level Unmap here</strong>: a row can hold several mappings, so "unmap" is meaningless without naming which system city it targets — that belongs on the mapping screen, against the pinned city. Every map/unmap logs to <strong>two</strong> records in the same action: this supplier city's own history and that one system city's own.</li>
+          <li><strong>Hotels</strong> — opens this supplier's own Hotel List scoped to this row's own city, so it works whether or not the row is mapped to anything.</li>
+          <li><strong>History</strong> — every entry has an <strong>operation name</strong>, a <strong>description</strong> in that operation's fixed pattern, and <strong>who + when</strong>, logged the instant the change happens, newest first.
+            <p><strong>Written by this screen:</strong></p>
+            <ul>
+              <li><strong>Status Change</strong> — the Active/Inactive toggle. Description: <em>Status: {Active|Inactive} -&gt; {Active|Inactive}</em></li>
+            </ul>
+            <p><strong>Written on this row's own record by City Mapping</strong> (in the same action as the matching Map/Unmap entry on that system city's own record):</p>
+            <ul>
+              <li><strong>Map</strong> — this city became linked to a system city. Description: <em>{system city name}, {state}, {country code} (ID: {system city's identifier})</em></li>
+              <li><strong>Unmap</strong> — that link was removed. Description: <em>{system city name}, {state}, {country code} (ID: {system city's identifier}) -&gt; Not mapped</em></li>
+            </ul>
+          </li>
+          <li><strong>Active/Inactive toggle</strong> — applies immediately, no confirmation, logged to History as a Status Change.</li>
+          <li><strong>Filters</strong> — nothing in the toolbar re-queries the list on its own; every field only updates the pending state and the live Filters count pill / chip summary (visible once the panel is collapsed). The list itself only re-queries on <strong>Search</strong> (or Enter in the Name/ID search box) or <strong>Reset</strong> — same "wait for Search" convention as the System Hotel List. The panel is <strong>three labelled groups</strong> rather than one flat grid of eight controls: this page filters two different subjects that share field names, so a bare “Country” left the reader working out which side it belonged to. <strong>Supplier</strong> (Supplier ID / Country / State), <strong>System</strong> (System City ID / Country / State / City) and <strong>Other</strong> (Map/Unmap, Status). Each group keeps the same fixed field widths the flat panel used, so no control changed size; the panel is now a column of groups rather than one grid. <strong>System City ID</strong> matches the displayed identifier of <em>any</em> system city the row is mapped to, the same any-of rule the other System filters use. Two independent cascades live in the panel: <strong>Supplier</strong> Country → State (over this row's own country and state — no City here, since the row's name <em>is</em> the city and is already covered by the Name search box) and <strong>System</strong> Country → State → City (over the resolved mapped system city's own location) — picking a Supplier location filter never narrows the System location options or vice versa. Both are now a <strong>sequence, not just a dependency</strong>: State is disabled until its own Country is picked and System City until System Country is (State stays optional there — plenty of countries have none), and dropping a Country clears what came after it. Before, a State could be picked with no Country behind it, which read as a filter over nothing in particular. <strong>Picking a Supplier</strong> (the top-level selector) and <strong>Reset</strong> are the only 2 actions that bypass the wait-for-Search gate and re-render immediately, since the page is non-functional without a supplier and "start over" should show results right away. <strong>What each of them keeps is deliberate and they are not the same:</strong> switching supplier clears only the supplier-side fields (ID, Country, State) and keeps the Name search and the whole System group — carrying one system city across suppliers is the reason to switch, and re-picking Country/State/City each time was the tax on doing it; anything the new supplier has no rows for drops out on its own, since every option builder re-validates its own selection. <strong>Reset</strong> is the opposite: it clears every filter but leaves the Supplier dropdown alone, matching the Supplier Country List. It used to clear the supplier too, which is why it wiped the whole panel.</li>
+        </ul>
+        <p><strong>Everywhere:</strong> key every relationship by permanent id, never by an editable name, and resolve a mapped system city's country/state live (via its own record) rather than trusting a stale snapshot.</p>
+      </template>
+
+      <section class="content-card">
+        <div class="card-toolbar">
+          <div class="toolbar-controls">
+            <select class="filter-select" id="supplierFilter">
+              <option value="">Select Supplier</option>
+            </select>
+            <div class="toolbar-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="text" id="citySearch" placeholder="Search by city name..." disabled />
+            </div>
+            <label class="toggle-row" for="citySupplierFuzzyToggle" style="margin-bottom:0;">
+              <input type="checkbox" id="citySupplierFuzzyToggle" disabled />
+              Fuzzy
+            </label>
+            <button class="btn btn-primary" id="citySupplierSearchBtn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              Search
+            </button>
+            <button type="button" class="filters-toggle-btn" id="citySupplierFiltersToggleBtn" aria-expanded="false" aria-controls="citySupplierFiltersPanel" disabled>
+              Filters
+              <span class="pill info" id="citySupplierActiveFilterCount" style="display:none;">0</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn btn-danger" id="resetSupplierCityFilterBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reset
+            </button>
+          </div>
+
+          <!-- Shown only while the panel below is collapsed and at least one of
+               its fields is active — see updateFiltersSummary(). -->
+          <div class="filters-summary" id="citySupplierFiltersSummary" style="display:none;"></div>
+
+          <!-- Collapsed by default. Three groups, because this page filters
+               two different things that share field names: a row's own
+               supplier-side location, and the location of the system city it
+               is mapped to. A flat grid of eight controls made "Country"
+               ambiguous at a glance and left the reader matching each label
+               to a side. The caption says it once per group instead. -->
+          <div class="filters-panel filters-panel--grouped" id="citySupplierFiltersPanel" style="display:none;">
+            <div class="filter-group">
+              <p class="filter-group-title">Supplier</p>
+              <div class="filter-group-fields">
+                <div class="filter-field">
+                  <label for="citySupplierIdSearch">Supplier ID</label>
+                  <div class="toolbar-search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <input type="text" id="citySupplierIdSearch" placeholder="Search by ID..." />
+                  </div>
+                </div>
+                <div class="filter-field">
+                  <label for="countryFilter">Supplier Country</label>
+                  <select class="filter-select" id="countryFilter">
+                    <option value="">All Countries</option>
+                  </select>
+                </div>
+                <!-- Country -> State, and the State picker stays disabled
+                     until a country names it: the same load sequence the
+                     System group below follows. -->
+                <div class="filter-field">
+                  <label for="supplierStateFilter">Supplier State</label>
+                  <select class="filter-select" id="supplierStateFilter" disabled>
+                    <option value="">All States</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-group-title">System</p>
+              <div class="filter-group-fields">
+                <div class="filter-field">
+                  <label for="sysCityIdSearch">System City ID</label>
+                  <div class="toolbar-search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    <input type="text" id="sysCityIdSearch" placeholder="Search by system city ID..." />
+                  </div>
+                </div>
+                <!-- Country -> State -> City, in that order and in that
+                     sequence: each one loads from the one before it and
+                     stays disabled until it has something to load. -->
+                <div class="filter-field">
+                  <label for="sysCountryFilter">System Country</label>
+                  <select class="filter-select" id="sysCountryFilter">
+                    <option value="">All System Countries</option>
+                  </select>
+                </div>
+                <div class="filter-field">
+                  <label for="sysStateFilter">System State</label>
+                  <select class="filter-select" id="sysStateFilter" disabled>
+                    <option value="">All System States</option>
+                  </select>
+                </div>
+                <div class="filter-field">
+                  <label for="systemCityFilter">System City</label>
+                  <select class="filter-select" id="systemCityFilter" disabled>
+                    <option value="">All System Cities</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-group-title">Other</p>
+              <div class="filter-group-fields">
+                <div class="filter-field">
+                  <label for="mappedFilter">Map / Unmap</label>
+                  <select class="filter-select" id="mappedFilter">
+                    <option value="all">All</option>
+                    <option value="mapped">Mapped</option>
+                    <option value="unmapped">Unmapped</option>
+                  </select>
+                </div>
+                <div class="filter-field">
+                  <label for="statusFilter">Active / Inactive</label>
+                  <select class="filter-select" id="statusFilter">
+                    <option value="all">All</option>
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="supplierCityTable">
+            <thead>
+              <tr>
+                <th class="table-num">#</th>
+                <th style="width:10%">ID</th>
+                <th style="width:14%">Name</th>
+                <th style="width:11%">State</th>
+                <th style="width:15%">Country</th>
+                <th style="width:22%">System City</th>
+                <th style="width:9%">Status</th>
+                <th class="table-action" style="width:19%">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="8" class="empty-state">Select a supplier to view its city list</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer pagination-bar" id="paginationBar"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mapping History Modal (card design) -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Mapping History <span id="historyCityName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog: intentional exception to the sliding-drawer modal
+     convention — this is a real centered popup (fade + scale in place),
+     since a confirm/warning prompt reads better centered than as a drawer.
+     Mirrors the same #confirmModal pattern used in city-mapping.html. -->
+<div class="modal-overlay popup-overlay" id="confirmModal">
+  <div class="popup-box">
+    <div class="modal-header">
+      <h3>Please Confirm</h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="confirmMessage"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="confirmActionBtn">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell.js?v=41"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  const tbody = document.querySelector("#supplierCityTable tbody");
+  const paginationBar = document.getElementById("paginationBar");
+  const supplierFilter = document.getElementById("supplierFilter");
+  supplierFilter.insertAdjacentHTML(
+    "beforeend",
+    Object.keys(SUPPLIER_LABELS)
+      .map((key) => `<option value="${key}">${SUPPLIER_LABELS[key]}</option>`)
+      .join("")
+  );
+  const countryFilter = document.getElementById("countryFilter");
+  const supplierStateFilter = document.getElementById("supplierStateFilter");
+  const sysCountryFilter = document.getElementById("sysCountryFilter");
+  const sysStateFilter = document.getElementById("sysStateFilter");
+  const systemCityFilter = document.getElementById("systemCityFilter");
+  const mappedFilter = document.getElementById("mappedFilter");
+  const statusFilter = document.getElementById("statusFilter");
+  const citySearch = document.getElementById("citySearch");
+  const citySupplierFuzzyToggle = document.getElementById("citySupplierFuzzyToggle");
+  const citySupplierSearchBtn = document.getElementById("citySupplierSearchBtn");
+  const citySupplierIdSearch = document.getElementById("citySupplierIdSearch");
+  const sysCityIdSearch = document.getElementById("sysCityIdSearch");
+
+  let state = {
+    page: 1,
+    pageSize: 10,
+    supplier: "",
+    query: "",
+    fuzzy: false,
+    idQuery: "",
+    sysCityIdQuery: "",
+    supplierCountry: "",
+    supplierState: "",
+    sysCountry: "",
+    sysState: "",
+    sysCity: "",
+    mapped: "all",
+    status: "all",
+  };
+
+  function currentRows() {
+    return supplierCities[state.supplier] || [];
+  }
+
+  // Subsequence match: every character of the query must appear in the name
+  // in order, not necessarily contiguous — same convention as
+  // hotel-system.html's own Fuzzy search.
+  function fuzzyMatches(name, query) {
+    let i = 0;
+    for (let j = 0; j < name.length && i < query.length; j++) {
+      if (name[j] === query[i]) i++;
+    }
+    return i === query.length;
+  }
+
+  // Every system city a supplier city row is mapped to — an array, since a
+  // supplier city can belong to several system cities at once. The single
+  // source every System Country/State/City filter (and the System City
+  // column itself) reads from; an unmapped row gives an empty array.
+  function resolveSystemCities(row) {
+    return (row.systemCityIds || []).map((id) => SYSTEM_CITIES.find((c) => c.id === id)).filter(Boolean);
+  }
+
+  // Supplier State is a cascading facet over the current supplier's own
+  // rows (Country -> State), same pattern hotel-system.html's
+  // updateCityFilterOptions() uses. There's no equivalent City filter here —
+  // each row already *is* a city, so the Name search box above (with
+  // Fuzzy) is how you narrow by city name.
+  function updateSupplierStateOptions() {
+    let rows = currentRows();
+    if (state.supplierCountry) rows = rows.filter((r) => r.countryCode === state.supplierCountry);
+    const states = [...new Set(rows.map((r) => r.state).filter(Boolean))].sort();
+    const current = state.supplierState;
+    supplierStateFilter.innerHTML = `<option value="">All States</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    // Disabled until a country names it — the sequence is the point, not
+    // just the option list: a state picked with no country behind it is a
+    // filter over nothing in particular.
+    supplierStateFilter.disabled = !state.supplierCountry || states.length === 0;
+    if (!state.supplierCountry) state.supplierState = "";
+    if (states.includes(current)) {
+      supplierStateFilter.value = current;
+    } else {
+      state.supplierState = "";
+    }
+  }
+
+  // System Country/State/City is a second, independent cascading facet —
+  // over the mapped system city each row resolves to, not the row's own
+  // supplier-side location. Deliberately not narrowed by the Supplier
+  // Country/State/City selections above (or vice versa): the two location
+  // facets are orthogonal, same as hotel-system.html's Country/State/City
+  // never narrows Star Rating's own options.
+  function updateSysCountryOptions() {
+    const rows = currentRows();
+    const countryNames = [
+      ...new Set(
+        rows
+          .flatMap(resolveSystemCities)
+          .filter(Boolean)
+          .map((c) => getSystemCountryName(c.country.code) || c.country.name)
+      ),
+    ].sort();
+    const current = state.sysCountry;
+    sysCountryFilter.innerHTML =
+      `<option value="">All System Countries</option>` +
+      countryNames.map((n) => `<option value="${n}">${systemCountryOptionLabel(n)}</option>`).join("");
+    if (countryNames.includes(current)) {
+      sysCountryFilter.value = current;
+    } else {
+      state.sysCountry = "";
+    }
+  }
+
+  function updateSysStateOptions() {
+    let cities = currentRows().flatMap(resolveSystemCities);
+    if (state.sysCountry) cities = cities.filter((c) => (getSystemCountryName(c.country.code) || c.country.name) === state.sysCountry);
+    const states = [...new Set(cities.map((c) => c.state).filter(Boolean))].sort();
+    const current = state.sysState;
+    sysStateFilter.innerHTML = `<option value="">All System States</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    sysStateFilter.disabled = !state.sysCountry || states.length === 0;
+    if (!state.sysCountry) state.sysState = "";
+    if (states.includes(current)) {
+      sysStateFilter.value = current;
+    } else {
+      state.sysState = "";
+    }
+  }
+
+  // System City's own options are scoped to whatever this supplier has
+  // mapped, narrowed further by System Country/State (not Supplier
+  // Country/State — those are the other, independent facet) — never the
+  // full master city list.
+  function updateSystemCityFilterOptions() {
+    let cities = currentRows().flatMap(resolveSystemCities);
+    if (state.sysCountry) cities = cities.filter((c) => (getSystemCountryName(c.country.code) || c.country.name) === state.sysCountry);
+    if (state.sysState) cities = cities.filter((c) => c.state === state.sysState);
+    const uniqueCities = [...new Map(cities.map((c) => [c.id, c])).values()].sort((a, b) => a.name.localeCompare(b.name));
+    const current = state.sysCity;
+    systemCityFilter.innerHTML =
+      `<option value="">All System Cities</option>` + uniqueCities.map((c) => `<option value="${c.id}">${c.name}${c.state ? ` - ${c.state}` : ""}</option>`).join("");
+    // Third in the sequence, so it waits on the first: a country, with the
+    // state optional, since plenty of countries have no state to pick.
+    systemCityFilter.disabled = !state.sysCountry;
+    if (state.sysCountry && uniqueCities.some((c) => String(c.id) === current)) {
+      systemCityFilter.value = current;
+    } else {
+      state.sysCity = "";
+    }
+  }
+
+  function getFiltered() {
+    if (!state.supplier) return [];
+    let rows = currentRows();
+    const q = state.query.trim().toLowerCase();
+    if (q) rows = rows.filter((r) => (state.fuzzy ? fuzzyMatches(r.name.toLowerCase(), q) : r.name.toLowerCase().includes(q)));
+    const idQ = state.idQuery.trim().toLowerCase();
+    if (idQ) rows = rows.filter((r) => r.id.toLowerCase().includes(idQ));
+    // Matches the display ID of any system city this row is mapped to —
+    // "any", because a supplier city can be mapped to several at once, the
+    // same rule the System Country/State/City filters below follow.
+    const sysIdQ = state.sysCityIdQuery.trim().toLowerCase();
+    if (sysIdQ) rows = rows.filter((r) => resolveSystemCities(r).some((c) => getSystemCityDisplayId(c.id).toLowerCase().includes(sysIdQ)));
+    if (state.supplierCountry) rows = rows.filter((r) => r.countryCode === state.supplierCountry);
+    if (state.supplierState) rows = rows.filter((r) => r.state === state.supplierState);
+    if (state.sysCountry) rows = rows.filter((r) => resolveSystemCities(r).some((c) => (getSystemCountryName(c.country.code) || c.country.name) === state.sysCountry));
+    if (state.sysState) rows = rows.filter((r) => resolveSystemCities(r).some((c) => c.state === state.sysState));
+    if (state.sysCity) rows = rows.filter((r) => (r.systemCityIds || []).some((id) => String(id) === state.sysCity));
+    if (state.mapped === "mapped") rows = rows.filter((r) => (r.systemCityIds || []).length > 0);
+    if (state.mapped === "unmapped") rows = rows.filter((r) => !(r.systemCityIds || []).length);
+    if (state.status === "active") rows = rows.filter((r) => r.active);
+    if (state.status === "inactive") rows = rows.filter((r) => !r.active);
+    return rows;
+  }
+
+  // Every trip through the list is a query in a real deployment — the first
+  // load, a Search, a Reset, a page or page-size change — so each one shows
+  // the skeleton first (see withTableLoading in js/app.js). Saving an edit
+  // deliberately does NOT: the row is already on screen and only its own
+  // values changed, so replacing the whole table with placeholders would be
+  // describing a fetch the user didn't ask for.
+  //
+  // Only the body is skeletoned. The header is already on screen and its
+  // columns never change, so redrawing it would make the one part of the
+  // table that is genuinely ready flicker. The pagination footer is emptied
+  // for the same reason — page numbers describing rows that aren't on screen
+  // are a lie — and comes back with them.
+  const tableWrap = document.querySelector("#supplierCityTable").closest(".table-wrap");
+  const SUPPLIER_CITY_COLUMN_COUNT = document.querySelectorAll("#supplierCityTable thead th").length;
+
+  function render() {
+    // Nothing is fetched until a supplier is picked, so this case answers
+    // straight away rather than showing a skeleton for a query that will
+    // never run (see cancelTableLoading in js/app.js).
+    if (!state.supplier) {
+      cancelTableLoading(tbody);
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+      return;
+    }
+
+    tableWrap.classList.add("skeleton");
+    paginationBar.innerHTML = "";
+    withTableLoading(tbody, skeletonRowsHtml(SUPPLIER_CITY_COLUMN_COUNT), () => {
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+    });
+  }
+
+  function renderRows() {
+    if (!state.supplier) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Select a supplier to view its city list</td></tr>`;
+      paginationBar.innerHTML = "";
+      updateFiltersSummary();
+      return;
+    }
+
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const startIdx = (state.page - 1) * state.pageSize;
+    const pageItems = filtered.slice(startIdx, startIdx + state.pageSize);
+
+    tbody.innerHTML = pageItems.length
+      ? pageItems
+          .map((r, i) => {
+            // Every system city this row is mapped to, not just one — a
+            // supplier city can belong to several at once.
+            const systemCities = resolveSystemCities(r);
+            const systemCityCell = systemCities.length
+              ? systemCities
+                  .map(
+                    (c) => `<div style="font-weight:600;">${c.name}</div>
+                 <div style="font-size:12px; color:var(--text-muted); margin-top:2px; margin-bottom:6px;">${getSystemCityLabel(c.id)}</div>`
+                  )
+                  .join("")
+              : '<span class="text-not-mapped">Not mapped</span>';
+            return `
+      <tr>
+        <td class="table-num">${startIdx + i + 1}</td>
+        <td style="white-space:nowrap"><span class="code-badge">${r.id}</span></td>
+        <td>${r.name}</td>
+        <td>${r.state ? r.state : '<span style="color:var(--text-muted)">—</span>'}</td>
+        <td>
+          <div style="font-weight:600;">${getSupplierCountryName(state.supplier, r.countryCode)}</div>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">${getSupplierCountrySupplierId(state.supplier, r.countryCode)}</div>
+        </td>
+        <td>${systemCityCell}</td>
+        <td><span class="pill ${r.active ? "success" : "danger"}">${r.active ? "Active" : "Inactive"}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn" data-map-btn data-row-id="${r.id}" aria-label="Map ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17l-4.5 2V7L9 5m0 12l6 2m-6-2V5m6 14l4.5-2V5L15 7m0 12V7m0 0L9 5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-history-btn data-row-id="${r.id}" aria-label="View mapping history for ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <a class="action-btn" href="hotel-supplier.html?supplier=${state.supplier}&supplierCityId=${encodeURIComponent(r.id)}" target="_blank" rel="noopener" aria-label="View hotels in ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4 21V10l8-5 8 5v11" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 21v-6h6v6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h.01M15 12h.01M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </a>
+            <button class="action-btn" data-toggle-active-btn data-row-id="${r.id}" aria-label="${r.active ? "Deactivate" : "Activate"} ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 5a8 8 0 106.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="8" class="empty-state">No cities match this filter</td></tr>`;
+
+    renderPagination(paginationBar, {
+      total: filtered.length,
+      page: state.page,
+      pageSize: state.pageSize,
+      onChange: ({ page, pageSize }) => {
+        state.page = page;
+        state.pageSize = pageSize;
+        render();
+      },
+    });
+
+    updateFiltersSummary();
+  }
+
+  // Human-readable label + clear-handler for every pending search/filter
+  // value, keyed the same way they're read in getFiltered() above — used
+  // to build the live summary chips (which track *pending* selections, not
+  // necessarily what the table is currently showing — see runSearchNow())
+  // and to let each chip clear just its own field.
+  const citySupplierFiltersToggleBtn = document.getElementById("citySupplierFiltersToggleBtn");
+  const citySupplierFiltersPanel = document.getElementById("citySupplierFiltersPanel");
+  const citySupplierFiltersSummary = document.getElementById("citySupplierFiltersSummary");
+  const citySupplierActiveFilterCount = document.getElementById("citySupplierActiveFilterCount");
+
+  function activeFilterEntries() {
+    const entries = [];
+    if (state.query.trim()) entries.push({ key: "query", label: state.fuzzy ? "Name (fuzzy)" : "Name", value: state.query.trim() });
+    if (state.idQuery.trim()) entries.push({ key: "idQuery", label: "Supplier ID", value: state.idQuery.trim() });
+    if (state.sysCityIdQuery.trim()) entries.push({ key: "sysCityIdQuery", label: "System City ID", value: state.sysCityIdQuery.trim() });
+    if (state.supplierCountry) entries.push({ key: "supplierCountry", label: "Supplier Country", value: getSupplierCountryName(state.supplier, state.supplierCountry) });
+    if (state.supplierState) entries.push({ key: "supplierState", label: "Supplier State", value: state.supplierState });
+    if (state.sysCountry) entries.push({ key: "sysCountry", label: "System Country", value: state.sysCountry });
+    if (state.sysState) entries.push({ key: "sysState", label: "System State", value: state.sysState });
+    if (state.sysCity) entries.push({ key: "sysCity", label: "System City", value: SYSTEM_CITIES.find((c) => String(c.id) === state.sysCity)?.name || state.sysCity });
+    if (state.mapped !== "all") entries.push({ key: "mapped", label: "Map/Unmap", value: state.mapped === "mapped" ? "Mapped" : "Unmapped" });
+    if (state.status !== "all") entries.push({ key: "status", label: "Active / Inactive", value: state.status === "active" ? "Active" : "Inactive" });
+    return entries;
+  }
+
+  // Clearing any chip only ever updates `state` + the summary itself, same
+  // as typing/selecting does elsewhere on this page — it never touches the
+  // table directly, so clearing a chip is consistent with every other
+  // pending change (Search/Enter/Reset/picking a Supplier are still the
+  // only things that actually re-query). Select-backed filters reuse that
+  // select's own existing change handler (cascading option resets, etc.)
+  // by resetting its value and dispatching a real "change" event, instead
+  // of duplicating that logic here.
+  const FILTER_CLEARERS = {
+    query: () => {
+      state.query = "";
+      citySearch.value = "";
+      updateFiltersSummary();
+    },
+    idQuery: () => {
+      state.idQuery = "";
+      citySupplierIdSearch.value = "";
+      updateFiltersSummary();
+    },
+    sysCityIdQuery: () => {
+      state.sysCityIdQuery = "";
+      sysCityIdSearch.value = "";
+      updateFiltersSummary();
+    },
+    supplierCountry: () => {
+      countryFilter.value = "";
+      countryFilter.dispatchEvent(new Event("change"));
+    },
+    supplierState: () => {
+      supplierStateFilter.value = "";
+      supplierStateFilter.dispatchEvent(new Event("change"));
+    },
+    sysCountry: () => {
+      sysCountryFilter.value = "";
+      sysCountryFilter.dispatchEvent(new Event("change"));
+    },
+    sysState: () => {
+      sysStateFilter.value = "";
+      sysStateFilter.dispatchEvent(new Event("change"));
+    },
+    sysCity: () => {
+      systemCityFilter.value = "";
+      systemCityFilter.dispatchEvent(new Event("change"));
+    },
+    mapped: () => {
+      mappedFilter.value = "all";
+      mappedFilter.dispatchEvent(new Event("change"));
+    },
+    status: () => {
+      statusFilter.value = "all";
+      statusFilter.dispatchEvent(new Event("change"));
+    },
+  };
+
+  citySupplierFiltersSummary.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear-filter]");
+    if (btn) FILTER_CLEARERS[btn.dataset.clearFilter]?.();
+  });
+
+  // Called from every field's own change/input handler (so the count pill
+  // and, while collapsed, the summary chips update live) and also once at
+  // the end of render() (so a Search/Reset/Supplier change that updates
+  // `state` in bulk stays in sync too).
+  function updateFiltersSummary() {
+    const entries = activeFilterEntries();
+
+    citySupplierActiveFilterCount.textContent = String(entries.length);
+    citySupplierActiveFilterCount.style.display = entries.length ? "" : "none";
+
+    const isOpen = citySupplierFiltersPanel.style.display !== "none";
+    if (isOpen || !entries.length) {
+      citySupplierFiltersSummary.style.display = "none";
+      citySupplierFiltersSummary.innerHTML = "";
+    } else {
+      citySupplierFiltersSummary.style.display = "";
+      citySupplierFiltersSummary.innerHTML = entries
+        .map(
+          (e) =>
+            `<span class="filter-chip">${e.label}: ${e.value}<button type="button" data-clear-filter="${e.key}" aria-label="Clear ${e.label} filter">×</button></span>`
+        )
+        .join("");
+    }
+  }
+
+  function setFiltersPanelOpen(open) {
+    citySupplierFiltersPanel.style.display = open ? "flex" : "none";
+    citySupplierFiltersToggleBtn.classList.toggle("open", open);
+    citySupplierFiltersToggleBtn.setAttribute("aria-expanded", String(open));
+    updateFiltersSummary();
+  }
+
+  citySupplierFiltersToggleBtn.addEventListener("click", () => {
+    setFiltersPanelOpen(citySupplierFiltersPanel.style.display === "none");
+  });
+
+  // Picking a Supplier is the one thing (besides Reset) that still renders
+  // immediately, bypassing the "wait for Search" gate below — the table is
+  // entirely non-functional without one, so showing *something* right away
+  // matters more than staying consistent with the deferred convention here.
+  supplierFilter.addEventListener("change", () => {
+    state.supplier = supplierFilter.value;
+    state.page = 1;
+    citySearch.disabled = !state.supplier;
+    citySupplierFuzzyToggle.disabled = !state.supplier;
+    citySupplierSearchBtn.disabled = !state.supplier;
+    citySupplierFiltersToggleBtn.disabled = !state.supplier;
+    // Supplier-side filters go: an ID, a country and a state belonging to
+    // the supplier just left mean nothing under the new one. The
+    // system-side ones stay, along with the name search — comparing the
+    // same system city across suppliers is the whole reason to switch, and
+    // re-picking Country/State/City every time was the tax on doing it.
+    // Anything the new supplier has no rows for drops out by itself, since
+    // each builder re-validates its own selection against the new list.
+    state.idQuery = "";
+    citySupplierIdSearch.value = "";
+    state.supplierCountry = "";
+    state.supplierState = "";
+
+    if (state.supplier) {
+      const codes = [...new Set(currentRows().map((r) => r.countryCode))];
+      countryFilter.innerHTML =
+        `<option value="">All Countries</option>` +
+        codes
+          .map((code) => `<option value="${code}">${supplierCountryOptionLabel(state.supplier, code)}</option>`)
+          .join("");
+      updateSupplierStateOptions();
+      updateSysCountryOptions();
+      updateSysStateOptions();
+      updateSystemCityFilterOptions();
+    } else {
+      countryFilter.innerHTML = `<option value="">All Countries</option>`;
+      supplierStateFilter.innerHTML = `<option value="">All States</option>`;
+      sysCountryFilter.innerHTML = `<option value="">All System Countries</option>`;
+      sysStateFilter.innerHTML = `<option value="">All System States</option>`;
+      systemCityFilter.innerHTML = `<option value="">All System Cities</option>`;
+      state.query = "";
+      state.fuzzy = false;
+      state.idQuery = "";
+      state.mapped = "all";
+      state.status = "all";
+      citySearch.value = "";
+      citySupplierFuzzyToggle.checked = false;
+      citySupplierIdSearch.value = "";
+      mappedFilter.value = "all";
+      statusFilter.value = "all";
+      setFiltersPanelOpen(false);
+    }
+    render();
+  });
+
+  // Everything below only updates `state` + the live Filters badge/chip
+  // summary (updateFiltersSummary()) — never render() directly. The table
+  // only ever re-queries via runSearchNow() (Search button / Enter in a
+  // search box) or Reset (see below), same convention as hotel-system.html.
+  // Cascading option population (Country -> State -> City, for both the
+  // Supplier and System location facets) still happens live here, since
+  // that's populating the pickers themselves, not filtering the table.
+
+  countryFilter.addEventListener("change", () => {
+    state.supplierCountry = countryFilter.value;
+    updateSupplierStateOptions();
+    updateFiltersSummary();
+  });
+
+  supplierStateFilter.addEventListener("change", () => {
+    state.supplierState = supplierStateFilter.value;
+    updateFiltersSummary();
+  });
+
+  sysCountryFilter.addEventListener("change", () => {
+    state.sysCountry = sysCountryFilter.value;
+    updateSysStateOptions();
+    updateSystemCityFilterOptions();
+    updateFiltersSummary();
+  });
+
+  sysStateFilter.addEventListener("change", () => {
+    state.sysState = sysStateFilter.value;
+    updateSystemCityFilterOptions();
+    updateFiltersSummary();
+  });
+
+  systemCityFilter.addEventListener("change", () => {
+    state.sysCity = systemCityFilter.value;
+    updateFiltersSummary();
+  });
+
+  mappedFilter.addEventListener("change", () => {
+    state.mapped = mappedFilter.value;
+    updateFiltersSummary();
+  });
+
+  statusFilter.addEventListener("change", () => {
+    state.status = statusFilter.value;
+    updateFiltersSummary();
+  });
+
+  citySearch.addEventListener("input", () => {
+    state.query = citySearch.value;
+    updateFiltersSummary();
+  });
+
+  citySupplierFuzzyToggle.addEventListener("change", () => {
+    state.fuzzy = citySupplierFuzzyToggle.checked;
+    updateFiltersSummary();
+  });
+
+  citySupplierIdSearch.addEventListener("input", () => {
+    state.idQuery = citySupplierIdSearch.value;
+    updateFiltersSummary();
+  });
+
+  sysCityIdSearch.addEventListener("input", () => {
+    state.sysCityIdQuery = sysCityIdSearch.value;
+    updateFiltersSummary();
+  });
+
+  function runSearchNow() {
+    state.page = 1;
+    setFiltersPanelOpen(false);
+    render();
+  }
+
+  citySupplierSearchBtn.addEventListener("click", runSearchNow);
+
+  function onEnterKey(input, handler) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handler();
+    });
+  }
+  onEnterKey(citySearch, runSearchNow);
+  onEnterKey(citySupplierIdSearch, runSearchNow);
+  onEnterKey(sysCityIdSearch, runSearchNow);
+
+  // Reset is the other action (besides Search/Enter/picking a Supplier)
+  // that touches the table immediately — "start over" should show the
+  // supplier's unfiltered list right away, not leave stale results shown.
+  //
+  // It clears every filter but deliberately leaves the Supplier dropdown
+  // alone: the supplier is the one thing you would otherwise have to
+  // re-pick from scratch, and country-supplier.html’s Reset already works
+  // this way. Clearing the supplier is what the blank option in that
+  // dropdown is for.
+  document.getElementById("resetSupplierCityFilterBtn").addEventListener("click", () => {
+    state = {
+      ...state,
+      page: 1,
+      query: "",
+      fuzzy: false,
+      idQuery: "",
+      sysCityIdQuery: "",
+      supplierCountry: "",
+      supplierState: "",
+      sysCountry: "",
+      sysState: "",
+      sysCity: "",
+      mapped: "all",
+      status: "all",
+    };
+    citySearch.value = "";
+    citySupplierFuzzyToggle.checked = false;
+    citySupplierIdSearch.value = "";
+    sysCityIdSearch.value = "";
+    countryFilter.value = "";
+    sysCountryFilter.value = "";
+    mappedFilter.value = "all";
+    statusFilter.value = "all";
+    if (state.supplier) {
+      updateSupplierStateOptions();
+      updateSysCountryOptions();
+      updateSysStateOptions();
+      updateSystemCityFilterOptions();
+    }
+    setFiltersPanelOpen(false);
+    render();
+  });
+
+  document.addEventListener("click", (e) => {
+    const mapBtn = e.target.closest("[data-map-btn]");
+    if (mapBtn) {
+      const row = currentRows().find((r) => String(r.id) === mapBtn.dataset.rowId);
+      if (!row) return;
+      const params = new URLSearchParams({ supplier: state.supplier, country: row.countryCode, supplierCityId: String(row.id) });
+      if (row.state) params.set("state", row.state);
+      window.open(`city-mapping.html?${params.toString()}`, "_blank", "noopener");
+      return;
+    }
+
+    const historyBtn = e.target.closest("[data-history-btn]");
+    if (historyBtn) {
+      const record = currentRows().find((r) => String(r.id) === historyBtn.dataset.rowId);
+      if (!record) return;
+      const supplierLabel = SUPPLIER_LABELS[state.supplier] || state.supplier;
+      document.getElementById("historyCityName").textContent = `— ${supplierLabel} / ${record.name} (ID: ${record.id})`;
+      showHistoryList(record.history, "No mapping history yet");
+      openModal(document.getElementById("historyModal"));
+      return;
+    }
+
+    // No row-level Unmap any more: a supplier city can be mapped to several
+    // system cities, so "unmap" is meaningless without naming which one.
+    // Unmapping happens on the mapping screen, against the city pinned
+    // there — the Map action above deep-links straight to it.
+
+    const toggleBtn = e.target.closest("[data-toggle-active-btn]");
+    if (toggleBtn) {
+      const record = currentRows().find((r) => String(r.id) === toggleBtn.dataset.rowId);
+      if (!record) return;
+      const wasActive = record.active;
+      record.active = !record.active;
+      record.history.push({
+        operation: "Status Change",
+        status: record.active,
+        description: `Status: ${wasActive ? "Active" : "Inactive"} -> ${record.active ? "Active" : "Inactive"}`,
+        userName: CURRENT_USER.name,
+        userEmail: CURRENT_USER.email,
+        timestamp: new Date(),
+      });
+      saveToStorage("supplierCities", supplierCities);
+      renderRows();
+      showToast(`${record.name} marked ${record.active ? "Active" : "Inactive"}`);
+    }
+  });
+
+  // ---------- Confirm dialog (generic, mirrors city-mapping.html) ----------
+
+  let pendingConfirmAction = null;
+
+  function showConfirm(html, onConfirm) {
+    document.getElementById("confirmMessage").innerHTML = html;
+    pendingConfirmAction = onConfirm;
+    openModal(document.getElementById("confirmModal"));
+  }
+
+  document.getElementById("confirmActionBtn").addEventListener("click", () => {
+    const action = pendingConfirmAction;
+    pendingConfirmAction = null;
+    closeModal(document.getElementById("confirmModal"));
+    if (action) action();
+  });
+
+  // Pre-select supplier/country when arriving from a deep link, e.g.
+  // city-supplier.html?supplier=agoda&country=US (used by the "View Cities"
+  // action on the Supplier Country List page).
+  const urlParams = new URLSearchParams(location.search);
+  const linkedSupplier = urlParams.get("supplier");
+  const linkedCountry = urlParams.get("country");
+
+  if (linkedSupplier && supplierFilter.querySelector(`option[value="${linkedSupplier}"]`)) {
+    supplierFilter.value = linkedSupplier;
+    supplierFilter.dispatchEvent(new Event("change"));
+
+    if (linkedCountry) {
+      // The dropdown only lists countries that already have city rows for
+      // this supplier, but the deep link can point at one that has none yet
+      // (e.g. not mapped in supplierCities). Add it so the filter still
+      // narrows to that country instead of silently falling back to all.
+      if (!countryFilter.querySelector(`option[value="${linkedCountry}"]`)) {
+        countryFilter.insertAdjacentHTML(
+          "beforeend",
+          `<option value="${linkedCountry}">${getSupplierCountryName(linkedSupplier, linkedCountry)}</option>`
+        );
+      }
+      countryFilter.value = linkedCountry;
+      countryFilter.dispatchEvent(new Event("change"));
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>

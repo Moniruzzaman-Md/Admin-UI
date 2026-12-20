@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hotel Mapping · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+</head>
+<body data-page="hotel-mapping">
+<div class="app-shell shell-main">
+
+
+  <div class="app-body">
+
+
+
+    <!-- Main content -->
+    <main class="main-content" id="hotelMappingMain">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">Hotel Mapping</h1>
+          <button class="info-icon-btn" data-info-target="#hotelMappingInfo" data-info-title="Hotel Mapping" aria-label="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#hotelMappingDevNotes" data-info-title="Developer Notes — Hotel Mapping" aria-label="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="hotelMappingInfo">
+        <p>Pin a <strong>system city</strong> in the panel header, then select <strong>system hotels</strong> to map into it. The pin and the hotel selection work independently, in either order, and only need each other at save time.</p>
+        <ul>
+          <li>The panel is split into two halves, each with its own picker at the top and its own list below. <strong>Hide fields</strong> at the top right folds <em>both</em> pickers away, giving the two lists that height; each heading then names the pinned city and any filter still narrowing the list, including the search. On the left, <strong>1. Map hotels into this city</strong> is a <strong>Country &rarr; State &rarr; City</strong> cascade: a country is picked first, State narrows the city list and is optional, and the City select is the pin. Clearing it unpins. Every system city can be pinned, whether it came from the original master list or was added on the City List page.</li>
+          <li>Changing the pinned city clears everything queued against the old one.</li>
+          <li>On the right, <strong>2. Find hotels in</strong> is where to look for the hotels themselves — the <em>hotel's</em> own State and City, both optional. A hotel in one city can be mapped into another. There is one country on this screen: the right half runs inside the System Country picked on the left and shows it in its heading. The list stays empty until a city is pinned — whether a hotel counts as mapped is a question about the pinned city, so there is nothing to show before there is one.</li>
+          <li>A hotel can be mapped to <strong>several system cities at once</strong>. Everything on this screen is about the pinned city only: a hotel counts as mapped here when it is mapped to the pinned city, checking one adds that mapping, unchecking one removes it. Mappings to other cities are not touched. There is no remap.</li>
+          <li>One of a hotel's cities is its <strong>primary city</strong> — the one the hotel's own record names. <strong>Already Mapped</strong> lists both kinds and tags the row <strong>Primary</strong> when the pinned city is that hotel's primary — and those rows <strong>cannot be unmapped here</strong>: they carry no Unmap button at all, and on the right the checkbox is replaced by a small padlock. A primary is moved on the hotel's own record, not from a screen about one city. The checklist carries the same <strong>Primary</strong> tag for the same reason.</li>
+          <li>The checklist loads 50 hotels at a time — scroll to the bottom of the list to load more of the current filter/search results. Each row shows the hotel's star rating and its <strong>MTC</strong> count (Mapped To Cities — how many system cities that hotel is in, its own city included) beside its name, and its location underneath, and its left edge is green for an Active hotel, red for Inactive.</li>
+          <li>Tick <strong>Fuzzy</strong> to match a hotel name loosely, forgiving of typos or skipped letters, instead of an exact substring match. It applies to the <strong>Hotel name</strong> box in the right-hand picker, this page's one search.</li>
+          <li>On the left, <strong>Already Mapped</strong> lists the hotels currently mapped to the pinned city. Its <strong>Unmap</strong> button — the broken-link icon at the row's right, matching the icon button New Selection removes a row with — queues a removal without the row disappearing. A queued row says so on the row itself: struck-out name, faint red wash, and the icon becomes an undo arrow, reversible right up until Save. Its rows carry the same <strong>MTC</strong> count as the checklist; once a row is queued for unmap the count shows the pending arithmetic instead — <strong>MTC - (3 - 1)</strong>. It loads 50 at a time and has no search of its own — to find a particular hotel, search the checklist on the right, which holds the same hotels. It does have a scope filter, though: <strong>All</strong> / <strong>Primary</strong> / <strong>Secondary</strong> tabs above the rows, each carrying its own count, so a city whose thousands of primary hotels bury its handful of hand-made mappings can be narrowed to just those. The count in the section header stays the total either way. <strong>New Selection</strong> lists fresh picks from the checklist on the right, and its rows show the same pending arithmetic the other way up — <strong>MTC - (2 + 1)</strong>. The two are an accordion: opening one collapses the other, so whichever section you are working in gets the column's full height.</li>
+          <li>Tick <strong>"Unmapped"</strong> above the list to hide the hotels already mapped to the pinned city. Their count is on the left, as <strong>Already Mapped</strong>'s own count.</li>
+          <li><strong>Save</strong> (top right, floating beside Full Screen) opens a preview before anything is applied — the pinned city it is all going into, then <strong>Previously Saved</strong>, <strong>New Map</strong> and <strong>Unmap</strong> — and logs a Map/Unmap entry on both the hotel's and the pinned city's History. Hotels cannot be ticked until a city is pinned. After a save the pinned city and the hotel filters stay as they are.</li>
+          <li><strong>"Full Screen"</strong> (top-right) hides the page title and the app's top bar, collapses the sidebar and puts the browser into full screen, the same as pressing F11 — the panel then fills the display edge to edge, with only the floating buttons above it. The sidebar returns to whatever state it was in when full screen ends. Press it again, or press Esc or F11, to leave full screen.</li>
+        </ul>
+      </template>
+
+      <template id="hotelMappingDevNotes">
+        <p>This screen links <strong>system hotels</strong> to a system city — any system city, since city types were retired and none of them is a special case. No supplier is involved anywhere on this page: both sides of the relationship are the system's own records. The relationship is <strong>many-to-many</strong> — one hotel can belong to several cities and a city to many hotels — so there is no "remap" concept here, only additive map/unmap. The pin (which city) and the hotel selection (which hotels) work fully independently, in either order, and only need to agree with each other once Save actually runs.</p>
+        <ul>
+          <li><strong>The checklist is a query, and looks like one.</strong> Pinning a city, changing its State/City filters, toggling Unmapped only or fuzzy, and searching all fetch a different set of rows, so each one shows the checklist that is coming first: six placeholder rows in the real row shape, through the same loading state every list screen uses, so the wait is the project's one wait. Ticking a checkbox, taking a hotel back out of the queue and saving all skip it — they rearrange rows that are already here. Unpinned there is no query to make, so that state answers immediately. Separate from the scroll-triggered <em>load more</em> spinner further down this list, which appends to rows already on screen.</li>
+          <li><strong>Pinning a system city</strong> — every system city is a valid target; there is no eligibility rule and no city type to exclude. The picker sits at the top of the panel's left half, above the list of that city's hotels: a compact Country &rarr; State &rarr; City cascade, where Country is required before the city picker loads and State is always an optional narrowing filter, never part of the gate. The City select itself is the pin — there is no separate pinned-city summary card, no mapped-count badge and no history entry point on this screen (a city's own history belongs to the City List, which owns that record); clearing that select unpins. Same header and same rules as the City Mapping screen's pin, deliberately: the two mapping screens differ in <em>what</em> is mapped into a city, never in how the city is chosen.</li>
+          <li><strong>One country, two locations</strong> — the screen works inside a single system country, chosen once. The candidate list must never offer a country control of its own: a second one would always have to name the same country, and letting the two disagree would let a user assemble a hotel and a city that belong to different countries. Below that country there are still two distinct locations, and they must stay independent: one State/City pair narrows the <em>pin's own city picker</em>, the other narrows <em>where to look for hotels</em>. Each pair belongs at the top of the half it governs, directly above that half's list, so a picker and what it changes are never in separate places. They carry identical field labels, so each pair needs its own heading naming what it selects, and the headings are numbered because the second pair can find nothing until the first has named a country. Both fold away together behind one control, never one at a time: they share the layout's first row, so a picker collapsed on its own would free no height at all while the other holds that row open — and collapsed, each heading has to carry what its own fields held, or the panel stops saying what it is working on. That summary lists only what is actually set — a filter, a toggle or a search still narrowing the list from out of sight — never the defaults, which would push the parts that matter off a line that truncates. The control itself is labelled rather than a bare chevron: a lone glyph in a panel corner reads as decoration, and this one reshapes the whole panel. Binding the second pair to the first would quietly rule out the case this screen exists for — a hotel that sits in one city being mapped into another is the entire point of a many-to-many hotel-city model. Changing the pinned city therefore leaves the hotel filters alone; changing the country resets them, since they only ever describe places inside it.</li>
+          <li><strong>Which hotels count as mapped</strong> — a hotel's system cities are held in two places: the city its own record names, and its additional mappings. Both are the same relationship, so "is this hotel in the pinned city" must ask both. Answering from the additional mappings alone lists every one of a city's own hotels as unmapped, which is exactly the bug this screen shipped with. The city a hotel's own record names is its <strong>primary city</strong>, and the rules follow from that: a hotel with no city at all takes the first city mapped to it as its primary; mapping a further city leaves the existing primary alone; and unmapping the primary would promote another of that hotel's cities — which is exactly why <strong>this screen no longer offers to unmap a primary at all</strong>: that promotion is a second write to a record the screen is not about, decided from a list that cannot show what it would do. Moving a primary belongs to the hotel's own record. Both places that could queue it are closed rather than one, since either alone would leave the other as a way around it. Neither is closed by <em>disabling</em> a control, though: the control is <strong>removed</strong>. Already Mapped's primary rows render no Unmap button, and the checklist swaps the checkbox for a padlock in the same slot. A greyed-out control still asserts "this is a thing you do to this row, just not yet", and sends the reader looking for the state that would enable it — there isn't one, so the honest render is absence. Neither row is left mute: both carry the <strong>Primary</strong> tag beside the name, and the padlock says the rest on hover. Both keep their alignment rather than reflowing — the padlock fills the checkbox's slot, and the row keeps the width the button used to hold, so a row that lost its control still ends on the column its neighbours end on. Already Mapped must mark which rows are primary here — that row cannot be unmapped at all, so it cannot look identical to the rest. A consequence of all this: <strong>no save from this screen can ever leave a hotel with no city</strong> — every mapped hotel has a primary, and the primary is the one row this screen will not unmap.</li>
+          <li><strong>Loading the list</strong> — the hotel checklist must not query or render anything until a city is pinned. Every row in it answers a question about the pinned city — is this hotel mapped to it, what would this save do to its city count — and unpinned there is no answer to give, only rows that look mapped to nothing in particular. It also keeps the old guarantee that nothing is ever scanned with zero filters (a real hotel table runs into the millions): pinning a city requires a country, since the pin's own city picker does not load without one. The checklist's own State and City are optional narrowing filters on top of the pin, never a requirement of their own, and its search and "Unmapped" toggle are disabled until the pin, having nothing to act on before it. The pending-changes line reports queued changes only — it is never used to explain the disabled state, since a status line that sometimes carries instructions instead of status has to be read twice to find out which it is doing.</li>
+          <li><strong>Keeping a large result set from hanging the screen</strong> — even after a Country is picked, a big market can still match thousands of hotels, and rendering all of them at once is what actually freezes the page, not the filtering itself. The list loads and displays results in bounded pages of 50 at a time, never the whole matching set in one go. Reaching the bottom of the currently-loaded rows must trigger loading the next page automatically, with a brief loading indicator while it fetches — the newly loaded rows must be appended below the existing ones without disturbing the checklist's current scroll position or re-rendering rows already on screen, since jumping the scroll position or reshuffling existing rows could shift a checkbox out from under someone who's about to click it. Once every matching hotel has been loaded, the bottom of the list must show a clear "end of list" state and stop trying to load further. Picking anything already checked on an earlier page stays checked as later pages load in. Both the Country/State/City filters and the name search apply to the full matching set before that page split happens, so a search finds a match anywhere in the result set, not just among rows already loaded — and starts back at the first page, same as picking a new filter does.</li>
+          <li><strong>What a candidate row shows</strong> — name with its star rating beside it, and the resolved location underneath, since a hotel name alone is rarely enough to tell two properties apart before ticking one. The rating is the count followed by a single star, not that many stars repeated: five glyphs sitting against the name compete with the name itself, and every row here is a hotel so the unit needs no spelling out. Next on the name line is the hotel's <strong>MTC</strong> count (Mapped To Cities, with the full wording on hover) — how many system cities the hotel is in, its primary counted the same as any additional mapping, since they are one relationship. It is shown even when it is 0, unlike the rating: "in no city yet" is exactly what the number is there to say. Once a row has a change queued, the count shows the arithmetic rather than the answer, because the change is queued, not written: <em>MTC - (3 + 1)</em> on a New Selection row, <em>MTC - (3 - 1)</em> on an Already Mapped row queued for unmap. Active/Inactive is a colored bar on the row's left edge (green for Active, red for Inactive), not the text pill used everywhere else in the project — a pill would have shifted the row's checkbox/name/address content, so this checklist uses a border color instead.</li>
+          <li><strong>Fuzzy</strong> — governs how the page's one search, the candidate list's, matches: when off, it matches hotel names by plain substring. When on, it matches loosely — every typed character has to appear in the hotel name in the same order, but not necessarily next to each other, so a shortened or slightly misspelled query can still find the right hotel. Toggling it re-applies immediately to whatever is currently typed. The search is debounced (150ms) rather than re-querying on every keystroke, and typing a new query while an earlier search is still in flight must not let that stale response overwrite the newer one.</li>
+          <li><strong>Already Mapped / New Selection</strong> — Already Mapped must reflect the hotels mapped to the pinned city as of when that city was pinned; its Unmap button (a broken-link icon at the row's right, the same small icon button New Selection removes a row with) queues an unmap without removing the row from view until Save actually runs. The queued state lives on the row, not in the button's label — struck name, tinted wash — and the icon becomes an undo arrow that takes the row back. It's paginated the same way the main checklist is — its own scroll box, bounded pages of 50, scroll-triggered loading, "end of list" state. It deliberately has <em>no</em> search of its own: the only reason to hunt through it is to unmap a particular hotel, and the checklist on the right already searches the same records, so a second search field would be a second way to do one thing. It does carry a <strong>Primary/Secondary scope filter</strong>, and that is not the same call: a hotel is in this list either because its own record names the pinned city or because someone mapped it here on top of a primary elsewhere, and the second kind is the manual work — the reason anyone opens this section. Nothing else on the screen can ask for that split, the checklist's own filters having no such axis, so this is not a second route to an existing capability the way a search box would have been. The tabs must show the count for each scope, since "412 primary, 18 secondary" is itself the answer to how much of this city was mapped by hand and should not require selecting anything to read. They default to All — a section called Already Mapped that opens with rows hidden is a trap — and, being a view preference rather than part of the batch, they survive pin changes and saves like the checklist's filters do. The filter applies to the whole mapped set before the page split, resets paging to the first page, and never touches the header's total; queued unmaps are held by id, not by what is rendered, so a row queued under one tab stays queued and still counted while another tab is showing. New Selection must only ever show hotels newly checked this session, not the full mapped set, and isn't paginated. There is deliberately no second "Mapped: n/x" stat anywhere on this screen: Already Mapped's own count answers the same question about the same pinned city, and two places showing it is one place too many — same call as on the City Mapping screen.</li>
+          <li><strong>Changing the pin discards queued picks</strong> — every pick asserts "map this hotel into the pinned city", so once that target moves the picks assert something the user never chose. Clearing the pin does the same. The baseline is recomputed from the newly pinned city's own mappings, never carried over.</li>
+          <li><strong>Save</strong> — floats in the page's own button cluster rather than sitting over either list, since it commits both halves at once and has to stay reachable however far either list is scrolled. It requires a pinned city, and must always show a review step first, naming the pinned city every group is measured against and splitting the batch into three: hotels staying mapped, hotels being newly mapped, and hotels being unmapped. The review drops the MTC count: by then the question is what is being written, not how many cities each hotel is in. The city has to be named there — the rows carry their own locations, and nothing else in the review says which city they are being mapped into. Nothing is written until this review is explicitly confirmed. If nothing changed, saving must be blocked with a clear message rather than silently succeeding. After a successful save the pinned city and the checklist's own filters must be left alone — mapping is rarely one hotel and done, and clearing them would make the next task begin by re-picking what the user just had; only the queued selections are dropped, and the baseline is recomputed so the saved rows move into Already Mapped.</li>
+          <li><strong>History</strong> — every entry has an <strong>operation name</strong>, a <strong>description</strong> in that operation's fixed pattern, and <strong>who + when</strong>, logged the instant the change happens, newest first. Every map/unmap always writes to <strong>two</strong> records — the hotel's own history AND the pinned city's own history — in the same action, whether it's one hotel or a whole batch from one Save.
+            <p><strong>On the hotel's own record:</strong></p>
+            <ul>
+              <li><strong>Map</strong> — this hotel became linked to a city it wasn't linked to before. Description: <em>{city name}, {state}, {country code} (ID: {city's identifier})</em></li>
+              <li><strong>Unmap</strong> — an existing link to a city was removed. Description: <em>{city name}, {state}, {country code} (ID: {city's identifier})</em></li>
+            </ul>
+            <p><strong>On the city's own record</strong> (the matching entry for the same event, from its side):</p>
+            <ul>
+              <li><strong>Map</strong> — a hotel became linked to this city. Description: <em>{hotel name}, {city}, {state}, {country code} (ID: {hotel's identifier})</em></li>
+              <li><strong>Unmap</strong> — a hotel's link to this city was removed. Description: <em>{hotel name}, {city}, {state}, {country code} (ID: {hotel's identifier})</em></li>
+            </ul>
+            <p>When one Save maps or unmaps several hotels against the same pinned city in one action, every resulting entry on the city's own record must share one batch identifier so its history can display them together as a single grouped event, not as unrelated single entries.</p>
+          </li>
+        </ul>
+        <p><strong>Everywhere:</strong> save immediately with clear success/error feedback, never let a checkbox change silently fail to be reflected in both the Already Mapped/New Selection lists and the pending-changes summary, and key every relationship by permanent identifier, never by an editable name.</p>
+      </template>
+
+      <!-- Save sits in this floating cluster rather than over the hotel
+           list: it commits the whole session — the picks queued on the right
+           and the unmaps queued on the left — so it belongs to the page, not
+           to one of the two columns. It also stays reachable without
+           scrolling either list back up. Last in the row, so the committing
+           action is the one in the corner. -->
+      <div class="mapping-nav-fabs">
+        <button type="button" class="mapping-nav-fab mapping-chrome-toggle" id="hotelMappingChromeToggleBtn" aria-label="Full screen: hide page title and fill the display">
+          <svg class="icon-expand" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="icon-collapse" width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Full Screen</span>
+        </button>
+        <button type="button" class="mapping-nav-fab mapping-save-fab" id="saveHotelMappingBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Save</span>
+        </button>
+      </div>
+
+      <div class="mapping-page-layout">
+
+        <!-- The page's only section, same shape as city-mapping.html's: the
+             system-city pin is a compact cascade in this header, and the
+             city's existing mappings are the panel's own "Already Mapped"
+             list rather than a second panel showing the same relationships
+             twice. What used to sit here — a read-only pinned-city card fed
+             by a ?cityId= link, with the page unusable without one — is
+             gone: the city is chosen here now. -->
+        <section class="mapping-panel mapping-work-panel">
+          <div class="mapping-panel-body" id="hotelMappingBody">
+            <div id="rightPanelContent">
+
+              <!-- One 2x2 grid, not a header row above two columns: each
+                   side of this screen is a self-contained question — which
+                   city am I mapping into (left), and which hotels am I
+                   looking at (right) — so each column carries its own
+                   picker at the top and its own list below, divided by a
+                   rule that runs the panel's full height. The two pickers
+                   share the grid's first row, which is what keeps their
+                   bottom rules on one line however tall either grows.
+
+                   The pickers carry identical field labels (State, City)
+                   and would otherwise read as one five-field cascade — the
+                   headings and their step numbers are what tell the two
+                   apart, so neither is optional decoration. The Country
+                   belongs to the left picker alone and governs both: the
+                   right one echoes it in its heading rather than offering a
+                   second identical dropdown. -->
+              <div class="mapping-layout mapping-layout-bottom mapping-split">
+
+                <div class="mapping-split-header">
+                  <div class="mapping-scope-group">
+                    <p class="mapping-scope-title">
+                      <span class="mapping-scope-step">1</span>Map hotels into this city
+                      <!-- Stands in for the fields while they are collapsed,
+                           so a collapsed picker still says what it holds. -->
+                      <span class="mapping-scope-summary" id="pinScopeSummary"></span>
+                    </p>
+                    <div class="mapping-pin-fields">
+                      <div class="form-group">
+                        <label for="pinCountry">System Country</label>
+                        <select id="pinCountry" class="filter-select">
+                          <option value="">Select country</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="pinState">State (optional)</label>
+                        <select id="pinState" class="filter-select" disabled>
+                          <option value="">Select country first</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="pinCity">City</label>
+                        <select id="pinCity" class="filter-select" disabled>
+                          <option value="">Select country first</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mapping-split-header">
+                  <!-- Everything that decides which hotels the list shows
+                       lives in this picker: the two location filters, the
+                       name search, and the two toggles that modify them.
+                       The list below is left with only what acts on the
+                       selection (the pending-changes line and Save). -->
+                  <div class="mapping-scope-group">
+                    <div class="mapping-scope-titlerow">
+                      <p class="mapping-scope-title">
+                        <span class="mapping-scope-step">2</span>Find hotels in
+                        <!-- The shared country, filled at runtime. Separate
+                             element so the heading keeps reading as a heading
+                             when no country is picked yet. -->
+                        <span class="mapping-scope-country is-empty" id="hotelScopeCountry">— pick a System Country first</span>
+                      </p>
+                      <!-- One control for both pickers, not one each: they
+                           share the grid's first row, so a picker collapsed
+                           on its own would free no height — the other still
+                           holds the row open. Labelled, not a bare chevron:
+                           an unlabelled glyph in a panel corner reads as
+                           decoration. -->
+                      <button type="button" class="picker-collapse-toggle" id="pickerCollapseToggle" aria-expanded="true">
+                        <span id="pickerCollapseLabel">Hide fields</span>
+                        <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </button>
+                      <!-- Below the heading and the button rather than
+                           inside the heading, so its rule spans the whole
+                           half instead of stopping short at the button. -->
+                      <span class="mapping-scope-summary" id="hotelScopeSummary"></span>
+                    </div>
+                    <div class="mapping-scope-fields">
+                      <div class="form-group">
+                        <label for="hotelMapStateFilter">State (optional)</label>
+                        <select class="filter-select" id="hotelMapStateFilter" disabled>
+                          <option value="">All States</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="hotelMapCityFilter">City (optional)</label>
+                        <select class="filter-select" id="hotelMapCityFilter" disabled>
+                          <option value="">All Cities</option>
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label for="hotelMapSearch">Hotel name</label>
+                        <div class="toolbar-search">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                          <input type="text" id="hotelMapSearch" placeholder="Search by hotel name..." disabled />
+                        </div>
+                      </div>
+                      <!-- Two modifiers rather than filters of their own —
+                           one hides rows the list would otherwise show, the
+                           other changes how the search beside them matches —
+                           so they take a cell here rather than a labelled
+                           field column of their own. -->
+                      <div class="form-group mapping-scope-toggles">
+                        <label class="toggle-row mapping-inline-toggle" for="hotelMapUnmappedOnlyToggle">
+                          <input type="checkbox" id="hotelMapUnmappedOnlyToggle" />
+                          Unmapped
+                        </label>
+                        <label class="toggle-row mapping-inline-toggle" for="hotelMapFuzzyToggle">
+                          <input type="checkbox" id="hotelMapFuzzyToggle" />
+                          Fuzzy
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Left: Already Mapped / New Selection for the pinned
+                     city. Both are scoped to the pin alone — nothing on the
+                     right narrows them. -->
+                <div class="mapping-bottom-col">
+                  <div class="form-group mapping-list-group">
+                    <!-- No "Selected Hotels" label: the picker heading above
+                         this column already names what the column is, and
+                         the two sections inside carry their own headers.
+
+                         The two share one name="", which makes them an
+                         exclusive accordion: opening one closes the other.
+                         They sit in one column of fixed height, so two open
+                         sections were splitting that height between them and
+                         each got a list too short to work in. Whichever one
+                         is open now gets all of it. The browser enforces
+                         this off the name alone — no JS, and it holds even
+                         when a section is opened from script. -->
+                    <div class="merge-list">
+                      <details class="mapping-collapsible-inline" name="hotelMappingLeftSection" id="alreadyMappedSection">
+                        <summary class="mapping-collapsible-header mapping-collapsible-header--warning">
+                          <span>Already Mapped (<span id="hotelAlreadyMappedCount">0</span>)</span>
+                          <!-- The pending-changes line rides this header,
+                               right-aligned before the chevron: it counts
+                               the queued maps and unmaps, which are the rows
+                               of this column's two sections. -->
+                          <span class="mapping-save-summary" id="hotelMapSelectionSummary">No pending changes</span>
+                          <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <!-- Scope filter: which of this city's mapped
+                             hotels to list. Not inside the list div -- that
+                             one is the scroll/pagination root, so the tabs
+                             would scroll away with the rows (see
+                             .list-scope-tabs in styles.css). Sitting inside
+                             the <details> rather than on the <summary> is
+                             deliberate too: a button on a <summary> fights
+                             the accordion, since clicking it would toggle
+                             the section as well. -->
+                        <div class="list-scope-tabs" id="hotelAlreadyMappedScope" role="group" aria-label="Filter mapped hotels by primary or secondary">
+                          <button type="button" class="list-scope-tab is-active" data-scope="all">All <span class="list-scope-count">0</span></button>
+                          <button type="button" class="list-scope-tab" data-scope="primary">Primary <span class="list-scope-count">0</span></button>
+                          <button type="button" class="list-scope-tab" data-scope="secondary">Secondary <span class="list-scope-count">0</span></button>
+                        </div>
+                        <div id="hotelAlreadyMappedList"></div>
+                      </details>
+                      <details class="mapping-collapsible-inline" name="hotelMappingLeftSection" id="newSelectionSection" open>
+                        <summary class="mapping-collapsible-header mapping-collapsible-header--info">
+                          <span>New Selection (<span id="hotelNewSelectionCount">0</span>)</span>
+                          <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </summary>
+                        <div id="hotelNewSelectionList"></div>
+                      </details>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right: the candidate checklist, under the "Find hotels
+                     in" picker that filters it. -->
+                <div class="mapping-bottom-col">
+                  <div class="form-group mapping-list-group">
+                    <div class="merge-list" id="hotelMapList"></div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Save preview: 3 sections (no Remap bucket — a hotel can map to many
+     cities, so every new pick is unambiguously "New," never a reassignment).
+     Reuses the same .popup-box-lg + #previewSections layout
+     city-mapping.html's own Save preview uses, minus its per-supplier tab
+     strip: there is no supplier on this screen to split the review by. -->
+<div class="modal-overlay popup-overlay" id="hotelMappingPreviewModal">
+  <div class="popup-box popup-box-lg">
+    <div class="modal-header">
+      <!-- Which city all three buckets are about, under the title: the
+           review is read as "these hotels, into that city", and the city is
+           the half the rows themselves never carry. -->
+      <div class="modal-title-block">
+        <h3>Review Hotel Mapping Changes</h3>
+        <p class="preview-scope-line" id="previewScopeLine"></p>
+      </div>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="previewSections"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="hotelPreviewConfirmBtn">Confirm &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Where a refused save reports back — its own popup, on top of the review
+     it was launched from (later in the DOM, so it stacks over it; every
+     .modal-overlay shares one z-index). Nothing here is predicted while the
+     Unmap list is being built: the rule belongs to the records, so it is
+     answered on the write. Its one action edits the batch and returns to the
+     review — the save still only happens on Confirm & Save. -->
+<div class="modal-overlay popup-overlay" id="hotelUnmapRefusalModal">
+  <div class="popup-box popup-box-md">
+    <div class="modal-header">
+      <h3 id="hotelUnmapRefusalTitle">Can't unmap this hotel</h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="preview-reject-line" id="hotelUnmapRefusalLine"></p>
+      <div class="merge-list preview-reject-list" id="hotelUnmapRefusalList"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Back to review</button>
+      <button class="btn btn-primary" id="hotelUnmapRefusalKeepBtn">Keep them mapped</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell.js?v=41"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  // ---------- Compact pin (in this page's only panel header) ----------
+  // Same component, same rules and very nearly the same code as
+  // city-mapping.html's pin: what differs between the two mapping screens
+  // is what gets mapped into the city, never how the city is chosen. This
+  // page used to have no picker at all — it read a ?cityId= link and showed
+  // an error without one.
+
+  const pinCountry = document.getElementById("pinCountry");
+  const pinState = document.getElementById("pinState");
+  const pinCity = document.getElementById("pinCity");
+
+  pinCountry.insertAdjacentHTML(
+    "beforeend",
+    SYSTEM_COUNTRIES.map((c) => `<option value="${c.name}">${systemCountryOptionLabel(c.name)}</option>`).join("")
+  );
+
+  // Every system city is a valid mapping target — cities carry no type or
+  // status that could exclude one, whether it shipped in the seed data or
+  // was added via Add City.
+  function mappableSystemCities() {
+    return SYSTEM_CITIES;
+  }
+
+  let pinnedCityId = null;
+
+  pinCountry.addEventListener("change", () => {
+    const meta = SYSTEM_COUNTRIES.find((c) => c.name === pinCountry.value);
+    const states = meta ? getStatesForCountryCode(meta.code) : [];
+    if (states.length) {
+      pinState.disabled = false;
+      pinState.innerHTML = `<option value="">All states</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    } else {
+      pinState.disabled = true;
+      pinState.innerHTML = `<option value="">${meta ? "No state required" : "Select country first"}</option>`;
+    }
+    // The checklist works inside this same country — it is the one country
+    // on the screen, not a second one to pick — so its own State/City
+    // filters are rebuilt for it here before the pin cascade re-renders.
+    syncHotelScope();
+    populatePinCitySelect();
+  });
+
+  pinState.addEventListener("change", populatePinCitySelect);
+
+  function populatePinCitySelect() {
+    const countryName = pinCountry.value;
+    if (!countryName) {
+      pinCity.disabled = true;
+      pinCity.innerHTML = `<option value="">Select country first</option>`;
+      selectPinnedCity(null);
+      return;
+    }
+    // Matches by code (stable) rather than the passed-in name, so a city
+    // whose country.name snapshot predates a rename on country-system.html
+    // is still correctly matched against the country's current name.
+    const countryMeta = SYSTEM_COUNTRIES.find((c) => c.name === countryName);
+    let candidates = countryMeta ? mappableSystemCities().filter((c) => c.country.code === countryMeta.code) : [];
+    if (!pinState.disabled && pinState.value) {
+      candidates = candidates.filter((c) => c.state === pinState.value);
+    }
+    pinCity.disabled = candidates.length === 0;
+    pinCity.innerHTML = candidates.length
+      ? `<option value="">Select city</option>` + candidates.map((c) => `<option value="${c.id}">${c.name}${c.state ? ` - ${c.state}` : ""}</option>`).join("")
+      : `<option value="">No prepopulated cities here</option>`;
+    selectPinnedCity(null);
+  }
+
+  pinCity.addEventListener("change", () => {
+    selectPinnedCity(pinCity.value === "" ? null : Number(pinCity.value));
+    updateScopeSummaries();
+  });
+
+  // The City select is the whole pin: there is no pinned-city card, no
+  // mapped-count pill and no History entry point on this screen (a city's
+  // own history belongs to the City List, which owns that record), so
+  // picking or clearing a city here is the only thing that moves the pin.
+  function selectPinnedCity(id) {
+    pinnedCityId = id;
+    resyncBaselineOnPinChange();
+  }
+
+  function pinnedCity() {
+    return pinnedCityId === null ? null : SYSTEM_CITIES.find((c) => c.id === pinnedCityId) || null;
+  }
+
+  // ---------- Collapsing both pickers ----------
+  // Collapsed, each heading carries what its own fields hold, so the panel
+  // still says what it is working on with every field hidden.
+
+  const mappingSplit = document.querySelector(".mapping-split");
+  const pickerCollapseToggle = document.getElementById("pickerCollapseToggle");
+  const pinScopeSummary = document.getElementById("pinScopeSummary");
+  const hotelScopeSummary = document.getElementById("hotelScopeSummary");
+
+  // Each hidden control reads back as "what it is: what it holds" — a bare
+  // list of values ("Illinois, Chicago") leaves the reader matching values
+  // to fields they can no longer see.
+  function scopePart(key, value) {
+    const safe = String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<span class="scope-key">${key}:</span> ${safe}`;
+  }
+
+  function updateScopeSummaries() {
+    pinScopeSummary.innerHTML = scopePart("City", pinnedCityLabel() || "none pinned");
+    // Every control in this picker collapses away, so anything actually
+    // narrowing the list has to show up here — a filter working from out of
+    // sight is worse than no filter. State and City always show, since
+    // "All" is as much an answer as a value; the rest only when set.
+    const parts = [scopePart("State", stateFilterSelect.value || "All"), scopePart("City", cityFilterSelect.value || "All")];
+    if (searchInput.value.trim()) parts.push(scopePart("Search", `"${searchInput.value.trim()}"`));
+    if (unmappedOnlyToggle.checked) parts.push(scopePart("Unmapped", "On"));
+    if (fuzzyToggle.checked) parts.push(scopePart("Fuzzy", "On"));
+    hotelScopeSummary.innerHTML = parts.join(" · ");
+  }
+
+  pickerCollapseToggle.addEventListener("click", () => {
+    const collapsed = mappingSplit.classList.toggle("pickers-collapsed");
+    pickerCollapseToggle.setAttribute("aria-expanded", String(!collapsed));
+    document.getElementById("pickerCollapseLabel").textContent = collapsed ? "Show fields" : "Hide fields";
+    updateScopeSummaries();
+  });
+
+  // ---------- Right column: the hotel checklist ----------
+
+  const hotelScopeCountry = document.getElementById("hotelScopeCountry");
+  const stateFilterSelect = document.getElementById("hotelMapStateFilter");
+  const cityFilterSelect = document.getElementById("hotelMapCityFilter");
+  const unmappedOnlyToggle = document.getElementById("hotelMapUnmappedOnlyToggle");
+  const fuzzyToggle = document.getElementById("hotelMapFuzzyToggle");
+  const searchInput = document.getElementById("hotelMapSearch");
+  const hotelMapList = document.getElementById("hotelMapList");
+  const alreadyMappedList = document.getElementById("hotelAlreadyMappedList");
+  const alreadyMappedCount = document.getElementById("hotelAlreadyMappedCount");
+  const alreadyMappedScopeTabs = [...document.querySelectorAll("#hotelAlreadyMappedScope .list-scope-tab")];
+  const newSelectionList = document.getElementById("hotelNewSelectionList");
+  const newSelectionCount = document.getElementById("hotelNewSelectionCount");
+  const selectionSummary = document.getElementById("hotelMapSelectionSummary");
+
+  // Bounded page size for the hotel checklist — a country-wide result can
+  // run into the thousands, so only one page renders at a time; scrolling
+  // to the bottom of the list loads the next page, see renderHotelList/
+  // loadMoreHotelRows below.
+  const HOTEL_PAGE_SIZE = 50;
+  const state = { country: "", hotelState: "", city: "", query: "", fuzzy: false, visibleCount: HOTEL_PAGE_SIZE };
+  let hotelScrollObserver = null;
+  let isLoadingMoreHotels = false;
+
+  // The baseline (what the pinned city already has) and this session's
+  // queued state. Both are only ever meaningful for the currently pinned
+  // city, so both are rebuilt whenever the pin moves — see
+  // resyncBaselineOnPinChange.
+  let initialMappedIds = new Set();
+  let pendingChecked = new Set();
+
+  // Subsequence match: every character of the query must appear in the
+  // name in order, not necessarily contiguous (e.g. "grpz" matches "Grand
+  // Plaza"). Loose on purpose — "fuzzy" here means forgiving of typos/
+  // skipped letters, not a ranked/scored match.
+  function fuzzyMatches(name, query) {
+    let i = 0;
+    for (let j = 0; j < name.length && i < query.length; j++) {
+      if (name[j] === query[i]) i++;
+    }
+    return i === query.length;
+  }
+
+  // Called whenever the pin changes (set, cleared, or swapped to a different
+  // city). Every queued pick is discarded: a selection means "map this hotel
+  // into the pinned city", so once the target changes those picks assert
+  // something the user never chose. The baseline is recomputed from the
+  // newly pinned city rather than carried over. The checklist's own
+  // Country/State/City filters are deliberately untouched — they describe
+  // where the hotels are, which the pin has no bearing on.
+  function resyncBaselineOnPinChange() {
+    initialMappedIds = pinnedCityId === null ? new Set() : mappedHotelIdsFor(pinnedCityId);
+    pendingChecked = new Set(initialMappedIds);
+    queryHotelList();
+    renderSelectedHotelsList();
+    updateSelectionSummary();
+  }
+
+  // Which hotels a system city already holds — the baseline every diff on
+  // this screen is measured against. It asks isHotelMappedToCity() (both of
+  // the fields a hotel's cities live in), not mappedCityIds alone: a city's
+  // own hotels are attached through the hotel's primary city, and reading
+  // only the additional-mappings field listed every one of them as unmapped.
+  function mappedHotelIdsFor(cityId) {
+    return new Set(SYSTEM_HOTELS.filter((h) => isHotelMappedToCity(h, cityId)).map((h) => h.id));
+  }
+
+  function hotelMetaSub(h) {
+    const loc = resolveHotelLocation(h);
+    const address = [loc.state, getSystemCountryName(loc.country.code) || loc.country.name].filter(Boolean).join(", ");
+    return `${loc.city}${address ? `, ${address}` : ""}`;
+  }
+
+  // Sits on the name line, as the count plus one star rather than a row of
+  // repeated stars: five glyphs beside a hotel name compete with the name
+  // itself, and every row in this list is a hotel so the unit is obvious.
+  // The rule carries inside this function rather than sitting in the row
+  // templates so it can never be left behind on a hotel with no rating,
+  // where it would divide the name from nothing.
+  function hotelStarsHtml(h) {
+    return h.starRating ? `<span class="hotel-star-rating"><span class="name-line-sep">|</span>${h.starRating}⭐</span>` : "";
+  }
+
+  // How many system cities this hotel is in already — hotelCityIds(), so
+  // the hotel's own primary city counts the same as an additional mapping;
+  // they are one relationship (see the dev notes on this page). Shown even
+  // when it is 0, unlike the star rating: "in no city yet" is exactly the
+  // kind of thing this number is here to say. Abbreviated because it rides
+  // the name line, which is the row's tightest space, with the full wording
+  // on hover.
+  //
+  // pending — the change this row has queued but not saved: "unmap" for an
+  // Already Mapped row the user clicked Unmap on, "map" for a New Selection
+  // row. The count then has to say what saving would do to it, and it says
+  // so as the arithmetic rather than the answer: the change is queued, not
+  // written, so the row keeps showing the number the rest of the screen
+  // shows and puts the pending "- 1" or "+ 1" next to it. An unmap that
+  // lands on zero is the one save this page refuses outright — called out
+  // as Orphan rather than left as a bare 0 for the user to work out on
+  // their own. Mapping can never do that, so there is no counterpart flag.
+  const MTC_ABBR = `<abbr title="Mapped To Cities">MTC</abbr>`;
+
+  function hotelMappedCountHtml(h, pending = "") {
+    const count = hotelCityIds(h).length;
+    if (pending === "map") return `<span class="hotel-mtc">${MTC_ABBR} - (${count} + 1)</span>`;
+    if (pending !== "unmap") return `<span class="hotel-mtc">${MTC_ABBR} - ${count}</span>`;
+    const orphan = count === 1 ? ` <span class="hotel-mtc-orphan">Orphan</span>` : "";
+    return `<span class="hotel-mtc">${MTC_ABBR} - (${count} - 1)${orphan}</span>`;
+  }
+
+  // The country is the header's System Country — this screen has exactly
+  // one country, and picking it twice was picking the same value twice.
+  function syncHotelScope() {
+    state.country = pinCountry.value;
+    state.hotelState = "";
+    state.city = "";
+    // Echoed into the group's own heading, which is where this screen says
+    // "these hotels come from the same country as the pin".
+    hotelScopeCountry.textContent = state.country ? state.country : "— pick a System Country first";
+    hotelScopeCountry.classList.toggle("is-empty", !state.country);
+    updateStateFilterOptions();
+    updateCityFilterOptions();
+    updateScopeSummaries();
+  }
+
+  function candidatesForFilters() {
+    let rows = SYSTEM_HOTELS;
+    if (state.country)
+      rows = rows.filter((h) => (getSystemCountryName(resolveHotelLocation(h).country.code) || resolveHotelLocation(h).country.name) === state.country);
+    if (state.hotelState) rows = rows.filter((h) => resolveHotelLocation(h).state === state.hotelState);
+    if (state.city) rows = rows.filter((h) => resolveHotelLocation(h).city === state.city);
+    return rows;
+  }
+
+  function updateStateFilterOptions() {
+    let candidates = SYSTEM_HOTELS;
+    if (state.country)
+      candidates = candidates.filter((h) => (getSystemCountryName(resolveHotelLocation(h).country.code) || resolveHotelLocation(h).country.name) === state.country);
+    const states = [...new Set(candidates.map((h) => resolveHotelLocation(h).state).filter(Boolean))].sort();
+    stateFilterSelect.innerHTML = `<option value="">All States</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    stateFilterSelect.disabled = !state.country || states.length === 0;
+  }
+
+  function updateCityFilterOptions() {
+    const candidates = candidatesForFilters();
+    const stateByCity = new Map();
+    candidates.forEach((h) => {
+      const loc = resolveHotelLocation(h);
+      if (!stateByCity.has(loc.city)) stateByCity.set(loc.city, loc.state);
+    });
+    const cities = [...stateByCity.keys()].sort();
+    cityFilterSelect.innerHTML =
+      `<option value="">All Cities</option>` +
+      cities.map((c) => `<option value="${c}">${stateByCity.get(c) ? `${c} - ${stateByCity.get(c)}` : c}</option>`).join("");
+    cityFilterSelect.disabled = !state.country || cities.length === 0;
+  }
+
+  // The hotel checklist only ever renders once a city is pinned (see
+  // renderHotelList) — its State and City stay optional, further-narrowing
+  // filters on top of that, never a requirement of their own (same
+  // "state/city never gate the load" convention as city-mapping.html).
+  // Search and "Unmapped Only" are disabled until the pin too, since there's
+  // nothing yet for them to act on. Fuzzy is NOT gated the same way: it only
+  // describes how a query would match, which is a setting the user can make
+  // in advance.
+  unmappedOnlyToggle.disabled = true;
+  searchInput.disabled = true;
+
+  // Combines every active filter (country/state/city + search + "Unmapped
+  // Only") into the one matching set — shared by the initial render and by
+  // loadMoreHotelRows below, so a scroll-triggered load pages through
+  // exactly the same result set the list is already showing.
+  function getMatchingHotelRows() {
+    let rows = candidatesForFilters();
+    const q = state.query.trim().toLowerCase();
+    if (q) rows = rows.filter((h) => (state.fuzzy ? fuzzyMatches(h.name.toLowerCase(), q) : h.name.toLowerCase().includes(q)));
+    // Hide only rows that are "previously saved and still mapped" — a
+    // freshly-checked hotel (pending New Map) or one just unchecked
+    // (pending Unmap) must stay visible, since hiding it here would make
+    // it impossible to review or undo that pending change from this list.
+    if (unmappedOnlyToggle.checked) rows = rows.filter((h) => !(initialMappedIds.has(h.id) && pendingChecked.has(h.id)));
+    return rows;
+  }
+
+  // The one rule the whole screen asks: this city is the hotel's primary, so
+  // there is nothing here to take away. Unmapping a primary used to be
+  // offered and handled by promoting one of the hotel's other cities in its
+  // place — a write nobody asked for, made from a screen that is about one
+  // city and cannot show what it would do to the hotel's own record. Moving
+  // a primary is now the hotel record's own job. Note this is a *different*
+  // rule from the orphan refusal, which still stands: a hotel whose record
+  // names no primary at all can still be mapped here and reach its last
+  // city, and that save is still refused on the write.
+  function isPrimaryHere(h) {
+    return pinnedCityId !== null && isHotelPrimaryCity(h, pinnedCityId);
+  }
+
+  // Stands in for the checkbox on a primary row, holding its 16px slot so
+  // every name in the list still starts on the same column. A padlock, not
+  // a ticked-and-greyed box: a check mark sitting in a checkbox's place
+  // invites the click it exists to refuse, and the true thing to say about
+  // this row is not "on" but "not yours to change from here".
+  const ICON_PRIMARY_LOCK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+  function hotelRowHtml(h) {
+    // A primary row has no checkbox at all — absent, not disabled, because
+    // there is no question being put to the user about it. It is also not a
+    // <label>: a label wrapping no control is a click target that silently
+    // does nothing, which is exactly the dead interaction the checkbox was
+    // removed to avoid. The Primary tag beside the name carries the reason,
+    // the same tag Already Mapped puts on the same hotels.
+    const primaryHere = isPrimaryHere(h);
+    const tag = primaryHere ? "div" : "label";
+    const status = h.active ? "Active" : "Inactive";
+    return `
+      <${tag} class="merge-list-item ${h.active ? "merge-list-item--hotel-active" : "merge-list-item--hotel-inactive"}${primaryHere ? " merge-list-item--no-checkbox" : ""}" title="${primaryHere ? `${status} — this city is the hotel's primary city` : status}">
+        ${
+          primaryHere
+            ? `<span class="row-lock" title="Mapped as this hotel's primary city — change it on the hotel's own record">${ICON_PRIMARY_LOCK}</span>`
+            : `<input type="checkbox" data-hotel-id="${h.id}" ${pendingChecked.has(h.id) ? "checked" : ""} ${pinnedCityId === null ? "disabled" : ""} />`
+        }
+        <span class="meta">
+          <span class="merge-list-name" title="${h.name}"><span class="merge-list-name-text">${h.name}</span> ${hotelStarsHtml(h)} ${hotelMappedCountHtml(h)}${primaryHere ? ` <span class="pill neutral pill-tag">Primary</span>` : ""}</span>
+          <span class="sub">${hotelMetaSub(h)}</span>
+        </span>
+      </${tag}>`;
+  }
+
+  // Guarded by data-wired so this is safe to call on the same checkbox
+  // twice — renderHotelList and loadMoreHotelRows both call it after
+  // touching the DOM, and only the latter's newly-inserted rows actually
+  // need binding.
+  function wireHotelCheckbox(checkbox) {
+    if (checkbox.dataset.wired) return;
+    checkbox.dataset.wired = "1";
+    checkbox.addEventListener("change", () => {
+      const id = Number(checkbox.dataset.hotelId);
+      if (checkbox.checked) pendingChecked.add(id);
+      else pendingChecked.delete(id);
+      renderSelectedHotelsList();
+      updateSelectionSummary();
+    });
+  }
+
+  // Trailing status row inside a scrollable checklist: blank/invisible
+  // (just a small trigger buffer) until scrolled into view, at which
+  // point the relevant loadMore*Rows function shows the spinner in it.
+  // Only rendered at all when more rows remain past the current page.
+  // id-parametrized so both #hotelMapList and #hotelAlreadyMappedList
+  // can share this instead of near-duplicating it.
+  function scrollStatusHtml(id) {
+    return `<div class="hotel-list-scroll-status" id="${id}"><span class="scroll-status-spinner"></span><span class="scroll-status-label"></span></div>`;
+  }
+
+  function endOfListHtml() {
+    return `<div class="hotel-list-scroll-status hotel-list-scroll-status--end">You've reached the end of the list</div>`;
+  }
+
+  // Scoped to #hotelMapList itself as the intersection root — that's the
+  // element that actually scrolls here (.mapping-list-group .merge-list
+  // is flex:1/max-height:none, so the checklist box scrolls internally
+  // rather than the page around it). rows/sentinel are captured in this
+  // closure so a stale observer from a since-replaced render can never
+  // append onto the wrong (currently-rendered) list — see
+  // loadMoreHotelRows's isConnected guard for the other half of that.
+  function observeHotelScrollStatus(rows) {
+    const sentinel = document.getElementById("hotelMapScrollStatus");
+    if (!sentinel) return;
+    hotelScrollObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMoreHotelRows(sentinel, rows);
+      },
+      { root: hotelMapList, rootMargin: "0px 0px 60px 0px", threshold: 0 }
+    );
+    hotelScrollObserver.observe(sentinel);
+  }
+
+  function loadMoreHotelRows(sentinel, rows) {
+    if (isLoadingMoreHotels) return;
+    isLoadingMoreHotels = true;
+    sentinel.classList.add("is-loading");
+    sentinel.querySelector(".scroll-status-label").textContent = "Loading more hotels…";
+    // Brief, deliberate pause so the loading state is actually
+    // perceivable — this mock already holds every hotel in memory, so
+    // without it the spinner would flash for under a frame.
+    setTimeout(() => {
+      isLoadingMoreHotels = false;
+      // A filter/search change already replaced the whole list while this
+      // was in flight — that render started its own fresh observer, so
+      // this stale one must not touch the (now different) live list.
+      if (!sentinel.isConnected) return;
+
+      const nextRows = rows.slice(state.visibleCount, state.visibleCount + HOTEL_PAGE_SIZE);
+      state.visibleCount += HOTEL_PAGE_SIZE;
+      sentinel.insertAdjacentHTML("beforebegin", nextRows.map(hotelRowHtml).join(""));
+      hotelMapList.querySelectorAll("[data-hotel-id]").forEach(wireHotelCheckbox);
+
+      if (state.visibleCount < rows.length) {
+        sentinel.classList.remove("is-loading");
+        sentinel.querySelector(".scroll-status-label").textContent = "";
+      } else {
+        sentinel.outerHTML = endOfListHtml();
+        if (hotelScrollObserver) {
+          hotelScrollObserver.disconnect();
+          hotelScrollObserver = null;
+        }
+      }
+    }, 450);
+  }
+
+  // Pinning a city, filtering it or searching it is a fetch — these rows
+  // come back from the server, not from anything already on screen — so
+  // each one shows the checklist that is coming first, through the same
+  // withTableLoading() every list page uses. Ticking a checkbox, taking a
+  // row back out of the queue and saving all skip it: those rearrange rows
+  // that are already here, and a placeholder would be describing a fetch
+  // nobody asked for.
+  function queryHotelList() {
+    // The unpinned (and supplier-less) states answer without a query at
+    // all, so they say so immediately rather than sitting behind a wait
+    // for something that will never be fetched.
+    if (pinnedCityId === null) {
+      cancelTableLoading(hotelMapList);
+      hotelMapList.classList.remove("skeleton");
+      renderHotelList();
+      return;
+    }
+
+    hotelMapList.classList.add("skeleton");
+    withTableLoading(hotelMapList, skeletonListRowsHtml(), () => {
+      hotelMapList.classList.remove("skeleton");
+      renderHotelList();
+    });
+  }
+
+  function renderHotelList() {
+    // Nothing loads until a city is pinned. Every hotel row here answers a
+    // question about the pinned city — is it mapped to it, what would this
+    // save do to its city count — and unpinned there is no answer to give,
+    // only rows that look mapped to nothing in particular. The country
+    // requirement it replaces is still enforced, one step earlier: the pin's
+    // own city picker does not load until a country is named, so a pinned
+    // city already means a country was picked. (A real hotel table runs into
+    // the millions; nothing is scanned with zero filters either way.)
+    const pinned = pinnedCityId !== null;
+    unmappedOnlyToggle.disabled = !pinned;
+    searchInput.disabled = !pinned;
+    if (hotelScrollObserver) {
+      hotelScrollObserver.disconnect();
+      hotelScrollObserver = null;
+    }
+    isLoadingMoreHotels = false;
+    if (!pinned) {
+      hotelMapList.innerHTML = `<div class="empty-state">Pin a system city on the left to see hotels — whether a hotel counts as mapped is a question about that city, so there is nothing to show until one is pinned.</div>`;
+      return;
+    }
+    const rows = getMatchingHotelRows();
+    state.visibleCount = HOTEL_PAGE_SIZE;
+    const visibleRows = rows.slice(0, state.visibleCount);
+
+    hotelMapList.innerHTML = visibleRows.length
+      ? visibleRows.map(hotelRowHtml).join("") +
+        (rows.length > visibleRows.length ? scrollStatusHtml("hotelMapScrollStatus") : "")
+      : `<div class="empty-state">No hotels match this filter</div>`;
+
+    hotelMapList.querySelectorAll("[data-hotel-id]").forEach(wireHotelCheckbox);
+
+    if (visibleRows.length && rows.length > visibleRows.length) observeHotelScrollStatus(rows);
+  }
+
+  // ---------- Left column: Already Mapped / New Selection ----------
+  // Already Mapped gets the same bounded-pages-of-50, scroll-triggered
+  // loading as the main checklist above (its own state/functions,
+  // mirroring hotelScrollObserver/loadMoreHotelRows exactly) — a city with
+  // a lot of hotels already mapped to it can easily exceed what fits on
+  // screen. No search of its own: see renderAlreadyMappedSection.
+
+  const ALREADY_MAPPED_PAGE_SIZE = 50;
+  // Which slice of the pinned city's mapped hotels the list shows: "all",
+  // "primary" (this city is the one the hotel's own record names) or
+  // "secondary" (mapped here on top of a primary somewhere else). Sticky
+  // across pin changes and saves, like the checklist's own filters — it is a
+  // view preference, not part of what is queued, and re-picking it after
+  // every save is work the screen can spare the user.
+  let alreadyMappedScope = "all";
+  let alreadyMappedVisibleCount = ALREADY_MAPPED_PAGE_SIZE;
+  let alreadyMappedScrollObserver = null;
+  let isLoadingMoreAlreadyMapped = false;
+
+  function renderSelectedHotelsList() {
+    const alreadyMappedRows = [...initialMappedIds].map((id) => SYSTEM_HOTELS.find((h) => h.id === id)).filter(Boolean);
+    const newSelectionRows = [...pendingChecked]
+      .filter((id) => !initialMappedIds.has(id))
+      .map((id) => SYSTEM_HOTELS.find((h) => h.id === id))
+      .filter(Boolean);
+
+    renderAlreadyMappedSection(alreadyMappedRows);
+    renderNewSelectionSection(newSelectionRows);
+  }
+
+  // A chain with its middle link broken (unmap) and an undo arrow (the
+  // queued row's way back). Kept as constants rather than inline so the two
+  // states of one button are read side by side.
+  const ICON_UNLINK = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9.5 7H7.5a5 5 0 0 0 0 10h2M14.5 7h2a5 5 0 0 1 0 10h-2M7.5 12h2.5M14 12h2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const ICON_UNDO = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M4.5 11h9a4.5 4.5 0 0 1 0 9H9M8.5 6.5L4 11l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+  function alreadyMappedRowHtml(h) {
+    // Still checked = still mapped (offer Unmap); unchecked here means
+    // the user already queued it for unmap this session (offer Undo
+    // instead) — reversible without the row ever leaving the list, same
+    // pattern as city-mapping.html.
+    // A hotel's primary city is the one its own record names, and this
+    // screen does not unmap those (see isPrimaryHere). Such a row carries no
+    // action at all — not a disabled one. A greyed button still says "this
+    // is a thing you do to this row, just not now", which invites hunting
+    // for the state that would enable it; there isn't one. The Primary tag
+    // beside the name is the whole answer.
+    const primaryHere = isPrimaryHere(h);
+    // Never queued, because the button that queues it is never rendered —
+    // stated as a condition rather than assumed, so a primary row can't
+    // render in the struck-through "queued" state if it ever slips in.
+    const queuedForUnmap = !primaryHere && !pendingChecked.has(h.id);
+    // Icon, not a word: the same "take this row out" action one section
+    // below (New Selection's ✕) is already a 32px .action-btn, and this
+    // column is the page's narrowest. A different glyph though — a broken
+    // link, not an ✕ — because this one queues a change to a saved record
+    // while New Selection's only discards an unsaved pick. What the word
+    // used to carry, "is this row queued or not", is on the row itself now
+    // (see .merge-list-item--queued-unmap): struck name, tinted row.
+    // title="" as well as aria-label, and here that is deliberate rather than
+    // a workaround. The project-wide styled tooltip (.action-btn[aria-label]
+    // ::after) is drawn above the button, and a row in this list sits under
+    // five nested overflow-clipped ancestors, so the bubble is cut off before
+    // it can be read. A native title is painted outside the page's clipping
+    // entirely. The stylesheet suppresses the styled bubble whenever a title
+    // is present, so exactly one tooltip ever shows. Elsewhere — the list
+    // tables, the page headers — the styled bubble reaches fine and no title
+    // is set. The aria-label stays longer than the title because it names the
+    // row, which a screen reader has no other way to hear.
+    const unmapButton = primaryHere
+      ? ""
+      : `
+        <div class="row-actions">
+          <button class="action-btn" data-toggle-unmap-id="${h.id}"
+            title="${queuedForUnmap ? "Undo — keep this hotel mapped" : "Unmap from this city"}"
+            aria-label="${queuedForUnmap ? `Undo — keep ${h.name} mapped` : `Unmap ${h.name} from this city`}">
+            ${queuedForUnmap ? ICON_UNDO : ICON_UNLINK}
+          </button>
+        </div>`;
+    return `
+      <div class="merge-list-item${queuedForUnmap ? " merge-list-item--queued-unmap" : ""}${primaryHere ? " merge-list-item--no-actions" : ""}">
+        <span class="meta">
+          <span class="merge-list-name" title="${h.name}"><span class="merge-list-name-text">${h.name}</span> ${hotelStarsHtml(h)} ${hotelMappedCountHtml(h, queuedForUnmap ? "unmap" : "")}${primaryHere ? ` <span class="pill neutral pill-tag">Primary</span>` : ""}</span>
+          <span class="sub">${hotelMetaSub(h)}</span>
+        </span>${unmapButton}
+      </div>`;
+  }
+
+  function wireAlreadyMappedUnmapButton(btn) {
+    if (btn.dataset.wired) return;
+    btn.dataset.wired = "1";
+    btn.addEventListener("click", () => {
+      const id = Number(btn.dataset.toggleUnmapId);
+      if (pendingChecked.has(id)) pendingChecked.delete(id);
+      else pendingChecked.add(id);
+      renderHotelList();
+      renderSelectedHotelsList();
+      updateSelectionSummary();
+    });
+  }
+
+  function observeAlreadyMappedScrollStatus(rows) {
+    const sentinel = document.getElementById("hotelAlreadyMappedScrollStatus");
+    if (!sentinel) return;
+    alreadyMappedScrollObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMoreAlreadyMappedRows(sentinel, rows);
+      },
+      { root: alreadyMappedList, rootMargin: "0px 0px 60px 0px", threshold: 0 }
+    );
+    alreadyMappedScrollObserver.observe(sentinel);
+  }
+
+  function loadMoreAlreadyMappedRows(sentinel, rows) {
+    if (isLoadingMoreAlreadyMapped) return;
+    isLoadingMoreAlreadyMapped = true;
+    sentinel.classList.add("is-loading");
+    sentinel.querySelector(".scroll-status-label").textContent = "Loading more hotels…";
+    setTimeout(() => {
+      isLoadingMoreAlreadyMapped = false;
+      if (!sentinel.isConnected) return;
+
+      const nextRows = rows.slice(alreadyMappedVisibleCount, alreadyMappedVisibleCount + ALREADY_MAPPED_PAGE_SIZE);
+      alreadyMappedVisibleCount += ALREADY_MAPPED_PAGE_SIZE;
+      sentinel.insertAdjacentHTML("beforebegin", nextRows.map(alreadyMappedRowHtml).join(""));
+      alreadyMappedList.querySelectorAll("[data-toggle-unmap-id]").forEach(wireAlreadyMappedUnmapButton);
+
+      if (alreadyMappedVisibleCount < rows.length) {
+        sentinel.classList.remove("is-loading");
+        sentinel.querySelector(".scroll-status-label").textContent = "";
+      } else {
+        sentinel.outerHTML = endOfListHtml();
+        if (alreadyMappedScrollObserver) {
+          alreadyMappedScrollObserver.disconnect();
+          alreadyMappedScrollObserver = null;
+        }
+      }
+    }, 450);
+  }
+
+  function renderAlreadyMappedSection(rows) {
+    // Stays the total, never the filtered count. This number is the
+    // section's identity — every hotel mapped to the pinned city — and one
+    // that moved with the scope tabs would make a filtered view look like a
+    // smaller mapping. The tabs carry the breakdown instead.
+    alreadyMappedCount.textContent = rows.length;
+
+    // No search of its own: this list is one pinned city's hotels, and the
+    // only reason to hunt through it is to unmap one — which the checklist
+    // on the right already does, searchably, against the same records. The
+    // Primary/Secondary tabs are not a second route to that same thing: the
+    // checklist filters by country/state/city, name and Unmapped and has no
+    // primary/secondary axis at all, so this is the only place on the screen
+    // that split can be asked for.
+    const primaryRows = rows.filter((h) => isHotelPrimaryCity(h, pinnedCityId));
+    const secondaryRows = rows.filter((h) => !isHotelPrimaryCity(h, pinnedCityId));
+    renderAlreadyMappedScopeTabs(rows.length, primaryRows.length, secondaryRows.length);
+    // The scope applies to the whole mapped set before the page split, not
+    // to the 50 rows currently loaded — the same rule the checklist's own
+    // filters follow — and the reset below puts paging back to page one.
+    const matchingRows =
+      alreadyMappedScope === "primary" ? primaryRows : alreadyMappedScope === "secondary" ? secondaryRows : rows;
+
+    if (alreadyMappedScrollObserver) {
+      alreadyMappedScrollObserver.disconnect();
+      alreadyMappedScrollObserver = null;
+    }
+    isLoadingMoreAlreadyMapped = false;
+    alreadyMappedVisibleCount = ALREADY_MAPPED_PAGE_SIZE;
+    const visibleRows = matchingRows.slice(0, alreadyMappedVisibleCount);
+
+    alreadyMappedList.innerHTML = visibleRows.length
+      ? visibleRows.map(alreadyMappedRowHtml).join("") +
+        (matchingRows.length > visibleRows.length ? scrollStatusHtml("hotelAlreadyMappedScrollStatus") : "")
+      : `<div class="empty-state">${alreadyMappedEmptyText(rows.length)}</div>`;
+
+    alreadyMappedList.querySelectorAll("[data-toggle-unmap-id]").forEach(wireAlreadyMappedUnmapButton);
+
+    if (visibleRows.length && matchingRows.length > visibleRows.length) observeAlreadyMappedScrollStatus(matchingRows);
+  }
+
+  // Three ways this list comes up empty and they are not the same problem:
+  // nothing pinned, nothing mapped to the pinned city at all, or a scope the
+  // city happens to have no rows for. The third has to name the scope — the
+  // fix is to switch tabs, and "No hotels mapped yet" under a city with 400
+  // of them is simply false.
+  function alreadyMappedEmptyText(totalRows) {
+    if (pinnedCityId === null) return "Pin a system city to see its mapped hotels";
+    if (!totalRows) return "No hotels mapped yet";
+    if (alreadyMappedScope === "primary") return "No hotels have this city as their primary";
+    if (alreadyMappedScope === "secondary") return "No hotels are mapped here as a secondary city";
+    return "No hotels mapped yet";
+  }
+
+  // Counts ride the tabs rather than a line above them: "412 primary, 18
+  // secondary" answers how much of this city's mapping was done by hand, and
+  // that is worth reading without having to select anything first. Disabled
+  // with no pin, like the checklist's own search and Unmapped toggle — there
+  // is nothing to scope before a city is pinned.
+  function renderAlreadyMappedScopeTabs(allCount, primaryCount, secondaryCount) {
+    const counts = { all: allCount, primary: primaryCount, secondary: secondaryCount };
+    alreadyMappedScopeTabs.forEach((tab) => {
+      tab.querySelector(".list-scope-count").textContent = counts[tab.dataset.scope];
+      tab.classList.toggle("is-active", tab.dataset.scope === alreadyMappedScope);
+      tab.disabled = pinnedCityId === null;
+    });
+  }
+
+  // Wired once, at load: the tabs are static markup that
+  // renderAlreadyMappedScopeTabs only updates in place, so re-binding per
+  // render would stack listeners. Re-renders the whole section rather than
+  // hiding rows already on screen — that is what restarts paging at page one
+  // and rebuilds the scroll observer against the newly scoped set. Queued
+  // unmaps live in pendingChecked, not in the DOM, so a row queued under one
+  // tab stays queued (and still counted in the pending-changes line) while a
+  // different tab is showing.
+  alreadyMappedScopeTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      if (alreadyMappedScope === tab.dataset.scope) return;
+      alreadyMappedScope = tab.dataset.scope;
+      renderSelectedHotelsList();
+      // Back to the top, and only here — not in renderAlreadyMappedSection,
+      // which also runs on every unmap toggle, where yanking the list to the
+      // top would shift a row out from under the next click. A new scope is
+      // a new list, so the old offset is meaningless: the browser keeps
+      // scrollTop across the innerHTML swap (clamping it to the shorter
+      // page), which drops the user midway down rows they have not seen and
+      // leaves the trailing sentinel sitting in view at the bottom of the
+      // fresh 50 — which then pages in a second batch nobody asked for.
+      // Synchronous, so it lands before the new observer's first callback.
+      alreadyMappedList.scrollTop = 0;
+    });
+  });
+
+  function renderNewSelectionSection(rows) {
+    newSelectionCount.textContent = rows.length;
+    newSelectionList.innerHTML = rows.length
+      ? rows
+          .map(
+            (h) => `
+      <div class="merge-list-item">
+        <span class="meta">
+          <span class="merge-list-name" title="${h.name}"><span class="merge-list-name-text">${h.name}</span> ${hotelStarsHtml(h)} ${hotelMappedCountHtml(h, "map")}</span>
+          <span class="sub">${hotelMetaSub(h)}</span>
+        </span>
+        <div class="row-actions">
+          <button class="action-btn" data-deselect-hotel-id="${h.id}" aria-label="Remove ${h.name} from selection">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>`
+          )
+          .join("")
+      : `<div class="empty-state">No new hotels selected yet</div>`;
+
+    newSelectionList.querySelectorAll("[data-deselect-hotel-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        pendingChecked.delete(Number(btn.dataset.deselectHotelId));
+        renderHotelList();
+        renderSelectedHotelsList();
+        updateSelectionSummary();
+      });
+    });
+  }
+
+  // Reports the queued changes and nothing else. With no city pinned there
+  // are none, so it reads "No pending changes" like any other empty state —
+  // the checklist's own "pin a system city"
+  // message already account for why nothing can be picked yet.
+  function updateSelectionSummary() {
+    const added = [...pendingChecked].filter((id) => !initialMappedIds.has(id)).length;
+    const removed = [...initialMappedIds].filter((id) => !pendingChecked.has(id)).length;
+    const parts = [];
+    if (added) parts.push(`${added} to map`);
+    if (removed) parts.push(`${removed} to unmap`);
+    selectionSummary.textContent = parts.length ? parts.join(", ") : "No pending changes";
+  }
+
+  stateFilterSelect.addEventListener("change", () => {
+    state.hotelState = stateFilterSelect.value;
+    updateScopeSummaries();
+    state.city = "";
+    updateCityFilterOptions();
+    queryHotelList();
+  });
+
+  cityFilterSelect.addEventListener("change", () => {
+    state.city = cityFilterSelect.value;
+    updateScopeSummaries();
+    queryHotelList();
+  });
+
+  unmappedOnlyToggle.addEventListener("change", () => {
+    queryHotelList();
+    updateScopeSummaries();
+  });
+
+  // Governs the one search on this page, the checklist's — Already Mapped
+  // has no search of its own any more.
+  fuzzyToggle.addEventListener("change", () => {
+    state.fuzzy = fuzzyToggle.checked;
+    queryHotelList();
+    updateScopeSummaries();
+  });
+
+  // Debounced so a full list re-render + per-row listener rebind doesn't
+  // fire on every single keystroke — only once typing pauses.
+  let searchDebounceTimer;
+  searchInput.addEventListener("input", () => {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      state.query = searchInput.value;
+      queryHotelList();
+      updateScopeSummaries();
+    }, 150);
+  });
+
+  // ---------- Save preview (3 buckets: Previously Saved / New Map / Unmap) ----------
+  // No Remap bucket — a hotel isn't limited to one city, so a freshly-checked
+  // hotel is always a plain New Map, never a reassignment.
+
+  // The review carries the Orphan flag but not the count it comes from: by
+  // this point the question is no longer how many cities each hotel is in,
+  // it is which of these rows the write will be refused for — and every row
+  // wearing a count would bury the one row that matters among rows nothing
+  // is wrong with. Only an Unmap row can earn it; nothing else here can
+  // leave a hotel city-less.
+  function previewOrphanFlagHtml(h, pending) {
+    if (pending !== "unmap" || hotelCityIds(h).length !== 1) return "";
+    return `<span class="hotel-mtc hotel-mtc-orphan">Orphan</span>`;
+  }
+
+  function previewRowHtml(h, pending = "") {
+    return `
+      <div class="merge-list-item">
+        <span class="meta">
+          <span class="merge-list-name" title="${h.name}"><span class="merge-list-name-text">${h.name}</span> ${hotelStarsHtml(h)} ${previewOrphanFlagHtml(h, pending)}</span>
+          <span class="sub">${hotelMetaSub(h)}</span>
+        </span>
+      </div>`;
+  }
+
+  function previewSectionHtml(title, rows, bodyHtml) {
+    return `
+      <div class="preview-section">
+        <div class="preview-section-title">${title} (${rows.length})</div>
+        ${rows.length ? bodyHtml : `<div class="empty-state">None</div>`}
+      </div>`;
+  }
+
+  function buildHotelPreviewSectionsHtml({ keptRows, newMapRows, removedRows }) {
+    return (
+      previewSectionHtml("Previously Saved", keptRows, `<div class="merge-list">${keptRows.map((h) => previewRowHtml(h)).join("")}</div>`) +
+      previewSectionHtml("New Map", newMapRows, `<div class="merge-list">${newMapRows.map((h) => previewRowHtml(h, "map")).join("")}</div>`) +
+      previewSectionHtml("Unmap", removedRows, `<div class="merge-list">${removedRows.map((h) => previewRowHtml(h, "unmap")).join("")}</div>`)
+    );
+  }
+
+  let pendingPreviewConfirm = null;
+
+  const refusalModal = document.getElementById("hotelUnmapRefusalModal");
+
+  // The three buckets, read from live state rather than captured when the
+  // review opened — the refusal below lets the Unmap list be edited from
+  // inside the review, so the preview has to be able to rebuild itself.
+  function previewBuckets() {
+    const byId = (id) => SYSTEM_HOTELS.find((h) => h.id === id);
+    return {
+      keptRows: [...initialMappedIds].filter((id) => pendingChecked.has(id)).map(byId).filter(Boolean),
+      newMapRows: [...pendingChecked].filter((id) => !initialMappedIds.has(id)).map(byId).filter(Boolean),
+      removedRows: [...initialMappedIds].filter((id) => !pendingChecked.has(id)).map(byId).filter(Boolean),
+    };
+  }
+
+  // Same shape as a hotel row's own location line, so the city reads the
+  // same way here as it does under every hotel name in the buckets.
+  function pinnedCityLabel() {
+    const city = pinnedCity();
+    if (!city) return "";
+    return [city.name, city.state, getSystemCountryName(city.country.code) || city.country.name].filter(Boolean).join(", ");
+  }
+
+  function renderPreviewSections() {
+    const label = pinnedCityLabel();
+    const scopeLine = document.getElementById("previewScopeLine");
+    scopeLine.textContent = label;
+    // Hidden rather than emptied when there is no city: the divider is drawn
+    // by CSS, so an empty line would still show a stray rule.
+    scopeLine.hidden = !label;
+    document.getElementById("previewSections").innerHTML = buildHotelPreviewSectionsHtml(previewBuckets());
+  }
+
+  // What the save came back refused for, in its own popup over the review.
+  // The refused hotels are listed as rows, not counted: the fix is about
+  // specific hotels, and they are the same rows the Unmap bucket shows.
+  let refusedHotels = [];
+
+  function showPreviewRejection(hotels) {
+    const one = hotels.length === 1;
+    refusedHotels = hotels;
+    document.getElementById("hotelUnmapRefusalTitle").textContent = `Can't unmap ${one ? "this hotel" : `these ${hotels.length} hotels`}`;
+    document.getElementById("hotelUnmapRefusalLine").textContent = `This is the only city ${one ? "it is" : "each of them is"} mapped to, and a hotel must always keep at least one. Nothing was saved.`;
+    document.getElementById("hotelUnmapRefusalList").innerHTML = hotels.map((h) => previewRowHtml(h, "unmap")).join("");
+    document.getElementById("hotelUnmapRefusalKeepBtn").textContent = `Keep ${one ? "it" : "them"} mapped`;
+    openModal(refusalModal);
+  }
+
+  // Takes the refused hotels back out of the Unmap list — the only way past
+  // the refusal — and hands the user back to the review, rebuilt around what
+  // is left. It writes nothing: the save still happens only on Confirm &
+  // Save, from a review that now matches what would be written.
+  function keepHotelsMapped(hotels) {
+    hotels.forEach((h) => pendingChecked.add(h.id));
+    renderHotelList();
+    renderSelectedHotelsList();
+    updateSelectionSummary();
+    closeModal(refusalModal);
+    // Nothing is written here, not even when this empties the batch: the
+    // review is what the user is answering, so it is handed back rebuilt
+    // and the save still waits for Confirm & Save.
+    renderPreviewSections();
+  }
+
+  document.getElementById("hotelUnmapRefusalKeepBtn").addEventListener("click", () => keepHotelsMapped(refusedHotels));
+
+  function openHotelMappingPreview(onConfirm) {
+    closeModal(refusalModal);
+    renderPreviewSections();
+    pendingPreviewConfirm = onConfirm;
+    openModal(document.getElementById("hotelMappingPreviewModal"));
+  }
+
+  document.getElementById("hotelPreviewConfirmBtn").addEventListener("click", () => {
+    const action = pendingPreviewConfirm;
+    if (!action) return;
+    // A confirm action returning false means the save was refused — the
+    // review stays open, now carrying the reason, so the offending rows can
+    // be taken out and the save retried without rebuilding the whole batch.
+    if (action() === false) return;
+    pendingPreviewConfirm = null;
+    closeModal(document.getElementById("hotelMappingPreviewModal"));
+  });
+
+  document.getElementById("saveHotelMappingBtn").addEventListener("click", () => {
+    const city = pinnedCity();
+    if (!city) {
+      showToast("Pin a system city to save", "error");
+      return;
+    }
+
+    if (!previewBuckets().newMapRows.length && !previewBuckets().removedRows.length) {
+      showToast("No changes to save", "error");
+      return;
+    }
+
+    function doApply() {
+      // Re-read at apply time: a refusal can have sent hotels back out of
+      // the Unmap list since this review opened.
+      const { newMapRows: addedRows, removedRows } = previewBuckets();
+
+      // The whole save is validated before any of it is written, and one
+      // refusal rejects the lot: applying the rest would leave the user
+      // guessing which half went through.
+      const refused = hotelUnmapRefusals(removedRows, city.id);
+      if (refused.length) {
+        showPreviewRejection(refused);
+        return false;
+      }
+
+      // Keeping the refused hotels mapped can empty the batch; the review
+      // stays open saying so rather than reporting a save of nothing.
+      if (!addedRows.length && !removedRows.length) {
+        showToast("No changes to save", "error");
+        return false;
+      }
+
+      // One shared group id for every hotel this Save touches (always the
+      // same pinned city) so its own history can show the whole batch as
+      // one grouped card instead of one entry per hotel — same convention
+      // as city-mapping.html's own doApply().
+      const groupId = generateHistoryGroupId();
+      addedRows.forEach((h) => applyHotelCityMap(h, city, true, groupId));
+      removedRows.forEach((h) => applyHotelCityMap(h, city, false, groupId));
+
+      // The pin and the checklist's own filters stay exactly as they were:
+      // mapping is rarely one hotel and done. Only the queued selections are
+      // dropped — they've been applied, so the baseline is recomputed from
+      // the saved data and the saved rows move into Already Mapped.
+      initialMappedIds = mappedHotelIdsFor(city.id);
+      pendingChecked = new Set(initialMappedIds);
+      renderHotelList();
+      renderSelectedHotelsList();
+      updateSelectionSummary();
+
+      const parts = [];
+      if (addedRows.length) parts.push(`${addedRows.length} mapped`);
+      if (removedRows.length) parts.push(`${removedRows.length} unmapped`);
+      showToast(parts.join(", "));
+    }
+
+    // Always preview before applying, same as city-mapping.html — even a
+    // single plain new map still gets the same one consistent confirm step.
+    openHotelMappingPreview(doApply);
+  });
+
+  // ---------- Deep link pre-fill, e.g. hotel-mapping.html?cityId=5 ----------
+  // Same param and same behaviour as city-mapping.html's: it now pre-fills
+  // the cascade rather than being the only way this page can work at all.
+
+  const linkedCityId = new URLSearchParams(location.search).get("cityId");
+
+  if (linkedCityId !== null) {
+    const linkedCity = mappableSystemCities().find((c) => String(c.id) === linkedCityId);
+    if (linkedCity) {
+      pinCountry.value = getSystemCountryName(linkedCity.country.code) || linkedCity.country.name;
+      pinCountry.dispatchEvent(new Event("change"));
+
+      if (linkedCity.state && !pinState.disabled) {
+        pinState.value = linkedCity.state;
+        pinState.dispatchEvent(new Event("change"));
+      }
+
+      pinCity.value = String(linkedCity.id);
+      pinCity.dispatchEvent(new Event("change"));
+    }
+  }
+
+  // "Full Screen" toggle — hides the title/divider so the panel can claim
+  // that space, and puts the browser into real fullscreen at the same time
+  // (see initFullScreenToggle() in js/app.js). Scoped to #hotelMappingMain
+  // (this page's own <main> id) so it can't leak into any other page. No
+  // onChange: this page has one panel already sized by plain flex:1, so
+  // there's no section height to recompute after the title disappears.
+  initFullScreenToggle(document.getElementById("hotelMappingMain"), document.getElementById("hotelMappingChromeToggleBtn"), {
+    ariaOn: "Exit full screen and show page title",
+    ariaOff: "Full screen: hide page title and fill the display",
+  });
+
+  updateStateFilterOptions();
+  updateCityFilterOptions();
+  updateScopeSummaries();
+  queryHotelList();
+  renderSelectedHotelsList();
+  updateSelectionSummary();
+</script>
+</body>
+</html>

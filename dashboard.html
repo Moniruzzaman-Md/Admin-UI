@@ -1,0 +1,1354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hotel Map Dashboard · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+</head>
+<body data-page="dashboard">
+<div class="app-shell shell-main">
+
+
+  <div class="app-body">
+
+
+    <!-- Main content -->
+    <main class="main-content" id="dashboardMain">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">Dashboard</h1>
+          <button class="info-icon-btn" data-info-target="#dashboardInfo" data-info-title="Dashboard" aria-label="About this page" title="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#dashboardDevNotes" data-info-title="Developer Notes — Dashboard" aria-label="Developer notes for this page" title="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="dashboardInfo">
+        <p>A snapshot of the whole system, arranged as one question answered four times over, from the widest view down to the individual supplier. Every count and label doubles as a shortcut straight into the screen behind it — there's no separate links section to hunt through.</p>
+        <ul>
+          <li><strong>Mapping Coverage</strong> — the headline: what share of all supplier records are linked to a system record, and a bar showing how the suppliers themselves divide into good, fair and poor coverage. This is the number to read first. The Country/City/Hotel-match rows beside it are the split that number is made of.</li>
+          <li><strong>System</strong> — total counts for Countries, Cities, and Hotels, plus how many countries have a Nationality set. These aren't mapped to anything themselves — they're what suppliers map into. Each tile's sub-line says how many supplier records of that kind exist for comparison. Click a tile's title to open that list; Cities also has a direct link to add a new one.</li>
+          <li><strong>Suppliers</strong> — one row per supplier, with an overall mapped percentage and a Country/City/Hotel meter each. Search by name and sort by coverage or size — <em>Lowest coverage first</em> turns the list into a work queue, worst supplier at the top. A supplier that has no records of a given kind reads <em>No records</em> rather than 0% — there's nothing there to map. Every label opens that supplier's own list, already scoped to them, and <strong>Map cities →</strong> opens City Mapping with that supplier already selected. <em>Hotel match</em> is named apart from the other two because it isn't mapped by hand — it's whether the supplier's Provider ID resolves to a hotel the system already holds.</li>
+          <li><strong>Mapping screens</strong> — there are two, and each is linked from the thing it acts on rather than from a list of links. <strong>City Mapping</strong> opens from any supplier row, already scoped to that supplier. <strong>Hotel Mapping</strong> opens from the System Hotels tile, because it maps system hotels into system cities and never touches a supplier record. There is no country mapping screen — supplier countries are mapped on the Supplier Country List itself, which is where the Country label already goes.</li>
+          <li><strong>Hotel Star Ratings</strong> — how the system's hotels divide across the 1–5 star scale, plus SC (no formal star rating), as one stacked bar with the exact counts below it.</li>
+        </ul>
+      </template>
+
+      <template id="dashboardDevNotes">
+        <p>Every number on this screen is computed fresh on page load, directly from the live in-memory data — nothing here is cached or precomputed, so it always reflects whatever is currently in storage. Navigation is attached directly to the stat it belongs to instead of living in a separate links block. The three entity types — what each is called, where its rows come from, what counts as a mapped row, and which screen it opens — are declared once; the hero and the supplier rows both read from that one declaration rather than each repeating a Country/City/Hotel triple of their own.</p>
+        <ul>
+          <li><strong>Every card loads on its own.</strong> The four cards here stand in for four separate endpoints: each holds a skeleton of the block that is coming and reveals itself the moment its own data lands, so a slow supplier list never keeps the coverage ring off the screen and there is no all-or-nothing blank while the slowest call finishes. Each placeholder reuses the real layout of the block it replaces rather than inventing its own boxes, so nothing shifts when the numbers arrive — including a stand-in pager under the supplier rows, which is the only reason that card doesn't jump at the end. Each card's render is called from its own response, never from a combined one. The Suppliers search and sort start disabled in the markup — there is nothing to search until that card's own data is here — and the runaway Next button's 30-second timer starts when its card renders, not on page load.</li>
+          <li><strong>Mapping Coverage hero</strong> — supplier records summed across all suppliers and all three entity types: mapped over total. The ring is a single arc, drawn from 0 on the first frame so it sweeps up on load. <strong>Supplier coverage split</strong> buckets every supplier by its own overall percentage using the tiers below, so it re-shapes itself as coverage changes. Every row in the breakdown is supplier-side — the three the ring totals — so the card stays one subject throughout. Note that the system hotel ↔ system city graph the Hotel Mapping screen edits (a hotel's primary city and its additional cities) is deliberately <em>not</em> summarised here; nothing on this dashboard moves when that screen is used.</li>
+          <li><strong>System tiles</strong> — plain lengths of the system Country/City/Hotel lists. <strong>Nationality Set</strong> counts system countries whose Nationality field is non-null. Each tile's title links to that entity's System list; the Cities tile additionally links to Add City. The sub-lines describe <em>supplier</em> row counts, so they lead with the word "Suppliers" — the value above them is a system count and the two were previously easy to read as one number.</li>
+          <li><strong>Mapping coverage color tiers</strong> — the exact percentage cutoffs behind every coverage bar, the supplier row's percentage pill and the hero's split bar (all read from one shared function, so this is a single rule, not three): <strong>green</strong> (success) at <strong>80% or higher</strong>, <strong>amber</strong> (warning) from <strong>50% up to 79%</strong>, <strong>red</strong> (danger) <strong>below 50%</strong>. It is the only tier rule on this page; an earlier Needs Attention card carried a second, unrelated one for inactive hotels, and both that card and that rule are gone.</li>
+                    <li><strong>Empty entities are not failures.</strong> A supplier with zero rows of some kind (in this data, 50 of the 54 suppliers have no hotel records at all) has nothing to map, so 0 of 0 is rendered as a hatched grey rail reading <em>No records</em> and is excluded from every ranking. The old screen scored it 0%, painted it red, and let a since-removed Needs Attention card fill up with suppliers that had done nothing wrong.</li>
+          <li><strong>Mapping screens</strong> — there are two, and each is linked from the thing it acts on rather than from a list of links. <strong>City Mapping</strong> opens from any supplier row, already scoped to that supplier. <strong>Hotel Mapping</strong> opens from the System Hotels tile, because it maps system hotels into system cities and never touches a supplier record. There is no country mapping screen — supplier countries are mapped on the Supplier Country List itself, which is where the Country label already goes.</li>
+          <li><strong>Hotel Star Ratings</strong> — every system hotel's star rating, bucketed 5 down to 1 plus a 0 bucket labeled <strong>SC</strong> (a real classification for hotels with no formal star rating, e.g. serviced apartments — not "unrated data"). Drawn as one stacked bar over a legend. This is a plain magnitude distribution, not a coverage metric, so it uses an ordinal navy-to-pale ramp rather than the good/bad tier scale above; SC sits off the ramp in grey because it isn't a point on the 1–5 scale. Empty buckets keep their legend row (so the full scale's shape stays visible) but contribute no bar segment.</li>
+          <li><strong>Supplier rows</strong> — one per supplier, with an overall percentage (mapped records summed across all three types, divided by their combined total) colored by the tiers above. Three meters follow: <strong>Country</strong> (mapped when a system country is assigned), <strong>City</strong> (mapped when a system city is assigned), <strong>Hotel match</strong> (its provider identifier resolves to a real system hotel). That third one is deliberately not called "Hotel": Country and City are both mapped by hand, while this is derived from the feed — the Supplier Hotel List carries no Map or Unmap action anywhere in it, so nothing on this row can be acted on directly. Sitting unlabelled beside the other two it claimed a parallel it does not have. It still earns its place: a low match rate means the system is missing hotels the suppliers already know about. Search filters by supplier name; sort defaults to <em>Name (A–Z)</em>, which interleaves the coverage tiers so the meters and pills carry information on first paint rather than showing page after page of red. <em>Lowest coverage first</em> is one click away, and it is the whole reason the Needs Attention card could be deleted: that card ranked supplier×entity pairs worst-first, and every item it ever surfaced came from a supplier already in this list's own worst five. It re-drew the top of this card and called it a second panel. Every link carries this supplier along so the destination opens with that supplier already selected, not an empty "pick a supplier" state. The row previously carried six links to three destinations — each meter label plus an identical "View" beside it — so the duplicates are gone; the row-level link that replaced them duplicated the Hotel label exactly, and now points at <strong>City Mapping</strong> instead, scoped to this supplier. That is the only destination on the row that its own labels don't already reach, and the screen where a supplier's unmapped cities actually get resolved. The list is paginated independently of everything else on this page.</li>
+          <li><strong>The Next button</strong> on the supplier pager runs away from the cursor. That is deliberate and lives only here. Keyboard and screen-reader access are untouched.</li>
+        </ul>
+      </template>
+
+      <div class="dashboard-layout">
+
+        <!-- Hero: the one question this screen exists to answer, before any
+             list of anything. -->
+        <section class="content-card dash-card" id="coverageCard">
+          <div class="dash-head">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M9 17l-4.5 2V7L9 5m0 12l6 2m-6-2V5m6 14l4.5-2V5L15 7m0 12V7m0 0L9 5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <h2>Mapping Coverage</h2>
+            <span class="dash-head-note">Across all suppliers</span>
+          </div>
+          <!-- Waiting on this card's own endpoint. The same grid the real
+               hero uses, so the ring, the three rows and the split bar land
+               exactly where their placeholders stood. -->
+          <div class="dash-hero dash-skel skeleton" aria-hidden="true">
+            <div class="hero-ring-wrap">
+              <div class="skel-ring">
+                <span class="skeleton-bar" style="width:62px; height:26px"></span>
+                <span class="skeleton-bar" style="width:44px; height:9px"></span>
+              </div>
+            </div>
+            <div class="hero-breakdown">
+              <div class="hero-metric">
+                <span class="skeleton-bar" style="width:62%"></span>
+                <span class="coverage-meter-track"></span>
+                <span class="skeleton-bar" style="width:118px"></span>
+              </div>
+              <div class="hero-metric">
+                <span class="skeleton-bar" style="width:48%"></span>
+                <span class="coverage-meter-track"></span>
+                <span class="skeleton-bar" style="width:104px"></span>
+              </div>
+              <div class="hero-metric">
+                <span class="skeleton-bar" style="width:80%"></span>
+                <span class="coverage-meter-track"></span>
+                <span class="skeleton-bar" style="width:126px"></span>
+              </div>
+            </div>
+            <div class="hero-health">
+              <p class="hero-health-title"><span class="skeleton-bar" style="width:126px; height:9px"></span></p>
+              <div class="health-stack"></div>
+              <div class="health-legend">
+                <span class="health-legend-item"><i class="skeleton-dot" style="width:9px; height:9px"></i><span class="skeleton-bar" style="width:118px; height:9px"></span></span>
+                <span class="health-legend-item"><i class="skeleton-dot" style="width:9px; height:9px"></i><span class="skeleton-bar" style="width:132px; height:9px"></span></span>
+                <span class="health-legend-item"><i class="skeleton-dot" style="width:9px; height:9px"></i><span class="skeleton-bar" style="width:104px; height:9px"></span></span>
+              </div>
+            </div>
+            <p class="hero-caption"><span class="skeleton-bar" style="width:54%"></span></p>
+          </div>
+          <div class="dash-hero" data-loads hidden>
+            <div class="hero-ring-wrap">
+              <div class="hero-ring">
+                <svg viewBox="0 0 160 160" aria-hidden="true">
+                  <circle class="hero-ring-track" cx="80" cy="80" r="68" fill="none" stroke-width="14" />
+                  <circle class="hero-ring-fill" id="heroRingFill" cx="80" cy="80" r="68" fill="none" stroke-width="14" stroke-dasharray="0 427.26" />
+                </svg>
+                <div class="hero-ring-center">
+                  <span class="hero-ring-pct" id="heroPct">--</span>
+                  <span class="hero-ring-unit">Mapped</span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-breakdown" id="heroBreakdown"></div>
+            <div class="hero-health" id="heroHealth"></div>
+            <!-- Spans the whole card rather than sitting under the ring: it
+                 is the sentence form of everything above it, not a caption
+                 for the dial alone, and squeezed into the ring's own column
+                 it broke across three lines for no reason. -->
+            <p class="hero-caption" id="heroCaption"></p>
+          </div>
+        </section>
+
+        <!-- System: what exists to be mapped into — its counts, and the shape
+             of its hotels. Star Ratings sits here rather than beside the
+             Suppliers list below: it describes SYSTEM_HOTELS, so this is the
+             card it belongs to, and the pairing gives the row two columns of
+             near-equal height instead of leaving a short panel stranded
+             against a tall one. -->
+        <div class="dash-grid">
+        <section class="content-card dash-card" id="systemCard">
+          <div class="dash-head">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+            <h2>System</h2>
+            <span class="dash-head-note">The records suppliers map into</span>
+          </div>
+          <!-- Four tiles in the real 2x2 grid, with the accent rail greyed:
+               a coloured rail on an empty tile reads as a live category. -->
+          <div class="stat-tile-row dash-skel skeleton" aria-hidden="true">
+            <div class="stat-tile" style="--tile-accent:#e3e5f0">
+              <div class="stat-tile-content">
+                <span class="skeleton-bar" style="width:64%"></span>
+                <div class="stat-tile-value-row">
+                  <span class="skeleton-square" style="width:34px; height:34px; border-radius:8px"></span>
+                  <span class="skeleton-bar" style="width:52px; height:20px"></span>
+                </div>
+                <span class="skeleton-bar" style="width:82%; height:9px"></span>
+              </div>
+            </div>
+            <div class="stat-tile" style="--tile-accent:#e3e5f0">
+              <div class="stat-tile-content">
+                <span class="skeleton-bar" style="width:56%"></span>
+                <div class="stat-tile-value-row">
+                  <span class="skeleton-square" style="width:34px; height:34px; border-radius:8px"></span>
+                  <span class="skeleton-bar" style="width:44px; height:20px"></span>
+                </div>
+                <span class="skeleton-bar" style="width:74%; height:9px"></span>
+              </div>
+            </div>
+            <div class="stat-tile" style="--tile-accent:#e3e5f0">
+              <div class="stat-tile-content">
+                <span class="skeleton-bar" style="width:60%"></span>
+                <div class="stat-tile-value-row">
+                  <span class="skeleton-square" style="width:34px; height:34px; border-radius:8px"></span>
+                  <span class="skeleton-bar" style="width:58px; height:20px"></span>
+                </div>
+                <span class="skeleton-bar" style="width:78%; height:9px"></span>
+              </div>
+            </div>
+            <div class="stat-tile" style="--tile-accent:#e3e5f0">
+              <div class="stat-tile-content">
+                <span class="skeleton-bar" style="width:52%"></span>
+                <div class="stat-tile-value-row">
+                  <span class="skeleton-square" style="width:34px; height:34px; border-radius:8px"></span>
+                  <span class="skeleton-bar" style="width:48px; height:20px"></span>
+                </div>
+                <span class="skeleton-bar" style="width:70%; height:9px"></span>
+                <span class="stat-tile-bar"><i style="width:0%"></i></span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-tile-row" data-loads hidden>
+            <div class="stat-tile stat-tile-icon--blue">
+              <div class="stat-tile-content">
+                <div class="stat-tile-header">
+                  <a class="stat-tile-label" href="country-system.html" title="View System Country List">System Countries</a>
+                </div>
+                <div class="stat-tile-value-row">
+                  <div class="stat-tile-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9s1.3-6.4 3.8-9z" stroke="currentColor" stroke-width="1.6"/></svg>
+                  </div>
+                  <span class="stat-tile-value" id="statSystemCountries">--</span>
+                </div>
+                <span class="stat-tile-sub" id="statSupplierCountries"></span>
+              </div>
+            </div>
+            <div class="stat-tile stat-tile-icon--cyan">
+              <div class="stat-tile-content">
+                <div class="stat-tile-header">
+                  <a class="stat-tile-label" href="city-system.html" title="View System City List">System Cities</a>
+                  <a class="stat-tile-action" href="city-system.html?add=1" title="Add a new city">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                    Add
+                  </a>
+                </div>
+                <div class="stat-tile-value-row">
+                  <div class="stat-tile-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 21V8l6-4 6 4v13" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 21v-9l4 2v7" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 11h1M8 14h1M8 17h1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  </div>
+                  <span class="stat-tile-value" id="statSystemCities">--</span>
+                </div>
+                <span class="stat-tile-sub" id="statSupplierCities"></span>
+              </div>
+            </div>
+            <div class="stat-tile stat-tile-icon--navy">
+              <div class="stat-tile-content">
+                <div class="stat-tile-header">
+                  <a class="stat-tile-label" href="hotel-system.html" title="View System Hotel List">System Hotels</a>
+                  <!-- Hotel Mapping's home on this screen. It maps system
+                       hotels into system cities, so it belongs to this tile
+                       rather than to any of the supplier coverage rows in
+                       the hero — those are all about supplier records, and
+                       this screen never touches one. Same action-chip
+                       pattern the Cities tile uses for Add. -->
+                  <a class="stat-tile-action" href="hotel-mapping.html" title="Open Hotel Mapping">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M9 17l-4.5 2V7L9 5m0 12l6 2m-6-2V5m6 14l4.5-2V5L15 7m0 12V7m0 0L9 5" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                    Map
+                  </a>
+                </div>
+                <div class="stat-tile-value-row">
+                  <div class="stat-tile-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 21V6a1 1 0 011-1h9a1 1 0 011 1v15" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 11h4a1 1 0 011 1v9" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7 8.5h2M7 12h2M7 15.5h2M11 8.5h1M11 12h1M11 15.5h1M2 21h20" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  </div>
+                  <span class="stat-tile-value" id="statSystemHotels">--</span>
+                </div>
+                <span class="stat-tile-sub" id="statSupplierHotels"></span>
+              </div>
+            </div>
+            <div class="stat-tile stat-tile-icon--green">
+              <div class="stat-tile-content">
+                <div class="stat-tile-header">
+                  <a class="stat-tile-label" href="country-system.html" title="View System Country List">Nationality Set</a>
+                </div>
+                <div class="stat-tile-value-row">
+                  <div class="stat-tile-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="12" r="2.2" stroke="currentColor" stroke-width="1.4"/><path d="M14 10h4M14 14h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+                  </div>
+                  <span class="stat-tile-value" id="statNationalitySet">--</span>
+                </div>
+                <span class="stat-tile-sub" id="statNationalitySub"></span>
+                <span class="stat-tile-bar"><i id="statNationalityBar" style="width:0%"></i></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+          <section class="content-card dash-card star-rating-card" id="starCard">
+            <div class="dash-head">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 3l2.5 5.5L21 9.5l-4.7 4.3L17.5 21 12 17.5 6.5 21l1.2-7.2L3 9.5l6.5-1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <h2>Hotel Star Ratings</h2>
+            </div>
+            <!-- The empty stack rail plus all six legend rows: the scale has
+                 a fixed shape (5 down to 1, then SC), so the placeholder is
+                 the exact list that is coming. -->
+            <div class="dash-skel skeleton star-skel" aria-hidden="true">
+              <div class="star-stack"></div>
+              <div class="star-rating-list">
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:52px; height:9px"></span><span class="skeleton-bar" style="width:70px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:52px; height:9px"></span><span class="skeleton-bar" style="width:64px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:52px; height:9px"></span><span class="skeleton-bar" style="width:72px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:52px; height:9px"></span><span class="skeleton-bar" style="width:60px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:52px; height:9px"></span><span class="skeleton-bar" style="width:68px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+                <div class="star-rating-row"><span class="skeleton-square" style="width:10px; height:10px"></span><span class="skeleton-bar" style="width:34px; height:9px"></span><span class="skeleton-bar" style="width:62px; height:9px"></span><span class="skeleton-bar" style="width:30px; height:9px"></span></div>
+              </div>
+            </div>
+            <div class="star-stack" id="starStack" data-loads hidden></div>
+            <div class="star-rating-list" id="starRatingList" data-loads hidden></div>
+          </section>
+        </div>
+
+        <!-- Suppliers takes the full width now that nothing sits beside it.
+             Needs Attention used to: it ranked supplier x entity pairs
+             worst-first, which turned out to be the top of this very list
+             re-drawn — every item it surfaced came from a supplier already
+             in the worst five overall, and the data holds no entity-level
+             outlier hiding inside a well-ranked supplier for it to catch.
+             One click on this card's own sort says the same thing, with the
+             counts attached. -->
+        <section class="content-card dash-card supplier-section" id="supplierCard">
+            <div class="dash-head">
+              <!-- Boxes, not the globe the System Countries tile uses: in
+                   this project a globe already means "country". -->
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M3 8.5L12 4l9 4.5-9 4.5-9-4.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 12.5L12 17l9-4.5M3 16.5L12 21l9-4.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+              <h2>Suppliers</h2>
+              <span class="dash-head-spacer"></span>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="supplierSearch" placeholder="Search suppliers..." disabled />
+              </div>
+              <select class="filter-select" id="supplierSort" aria-label="Sort suppliers" disabled>
+                <option value="name">Name (A–Z)</option>
+                <option value="worst">Lowest coverage first</option>
+                <option value="best">Highest coverage first</option>
+                <option value="size">Most records</option>
+              </select>
+            </div>
+          <!-- One page's worth of rows (the pager's own page size), plus a
+               stand-in footer, so the card is already the height it will be
+               when the rows land. -->
+          <div class="supplier-summary-list dash-skel skeleton" aria-hidden="true">
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:150px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:118px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:176px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:132px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:160px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+            <div class="supplier-summary-card">
+              <div class="supplier-summary-header">
+                <span class="skeleton-dot" style="width:28px; height:28px"></span>
+                <span class="skeleton-bar" style="width:126px"></span>
+              </div>
+              <div class="supplier-summary-right">
+                <span class="skeleton-bar" style="width:88px; height:20px"></span>
+              </div>
+              <div class="supplier-summary-metrics">
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:56px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:78px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:40px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:86px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+                <div class="metric-chip">
+                  <div class="metric-chip-top">
+                    <span class="skeleton-bar" style="width:80px; height:9px"></span>
+                    <span class="skeleton-bar" style="width:70px; height:9px"></span>
+                  </div>
+                  <span class="coverage-meter-track"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="table-footer pagination-bar dash-skel skeleton" aria-hidden="true">
+            <div class="pagination-info"><span class="skeleton-bar" style="width:180px; height:10px"></span></div>
+            <div class="pagination-controls">
+              <span class="skeleton-bar" style="width:82px; height:28px"></span>
+              <span class="skeleton-bar" style="width:28px; height:28px"></span>
+              <span class="skeleton-bar" style="width:28px; height:28px"></span>
+              <span class="skeleton-bar" style="width:28px; height:28px"></span>
+              <span class="skeleton-bar" style="width:66px; height:28px"></span>
+            </div>
+          </div>
+          <div class="supplier-summary-list" id="supplierSummaryList" data-loads hidden></div>
+          <div class="table-footer pagination-bar" id="supplierPaginationBar" data-loads hidden></div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="js/shell.js?v=41"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  const supplierCount = Object.keys(SUPPLIER_LABELS).length;
+
+  // The three entity types declared once — label, where a supplier's rows
+  // live, what counts as "mapped" for that type, and which screen owns it.
+  // The hero, the supplier rows and Needs Attention all read this table, so
+  // adding a fourth entity is one entry here rather than a Country/City/
+  // Hotel triple repeated in three places (which is what this file used to
+  // carry, three times over, per link).
+  const ENTITIES = [
+    {
+      key: "country",
+      label: "Country",
+      noun: "country",
+      page: "country-supplier.html",
+      rowsFor: (k) => supplierCountries[k] || [],
+      isMapped: (r) => r.systemCountry != null,
+    },
+    {
+      key: "city",
+      label: "City",
+      noun: "city",
+      page: "city-supplier.html",
+      rowsFor: (k) => supplierCities[k] || [],
+      isMapped: (r) => (r.systemCityIds || []).length > 0,
+    },
+    {
+      key: "hotel",
+      // Not "Hotel". Sitting in a row with Country and City, that name
+      // claimed a parallel this metric does not have: Country and City are
+      // both things somebody maps by hand, while this one is derived from
+      // the feed — hotel-supplier.html has no Map or Unmap action anywhere
+      // in it, and nothing on this row can be acted on directly. What it
+      // does say is worth saying: a low match rate means the system is
+      // missing hotels the suppliers already know about.
+      label: "Hotel match",
+      noun: "hotel",
+      page: "hotel-supplier.html",
+      hint: "Supplier hotel rows whose Provider ID resolves to a system hotel — derived from the feed, never mapped by hand",
+      rowsFor: (k) => supplierHotels[k] || [],
+      isMapped: (r) => Boolean(findSystemHotelByProviderId(r.providerId)),
+    },
+  ];
+
+  function coverageTierClass(pct) {
+    if (pct >= 80) return "tier-good";
+    if (pct >= 50) return "tier-warn";
+    return "tier-low";
+  }
+
+  const TIER_PILL = { "tier-good": "success", "tier-warn": "warning", "tier-low": "danger" };
+
+  // A supplier that has no rows of some kind has nothing to map, so `empty`
+  // is tracked separately from a genuine 0%. Everything downstream — the
+  // meter, the wording, and whether the pair is eligible for the Needs
+  // Attention ranking at all — keys off this flag rather than off pct === 0.
+  // In this data 50 of the 54 suppliers have no hotel records whatsoever;
+  // scoring them 0% is what used to fill the whole panel with blameless
+  // suppliers and paint half the screen red.
+  function coverage(rows, isMapped) {
+    const total = rows.length;
+    const mapped = rows.filter(isMapped).length;
+    return { total, mapped, unmapped: total - mapped, empty: total === 0, pct: total ? Math.round((mapped / total) * 100) : 0 };
+  }
+
+  function meterHtml(c) {
+    if (c.empty) return `<span class="coverage-meter-track is-empty"></span>`;
+    const tier = coverageTierClass(c.pct);
+    return `<span class="coverage-meter-track"><span class="coverage-meter-fill ${tier}" style="width:${c.pct}%"></span></span>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * System tiles
+   * ------------------------------------------------------------------ */
+
+  // Each sub-line describes SUPPLIER rows while the value above it is a
+  // SYSTEM count, so it leads with the scope word — "163 rows · 54
+  // suppliers" under a system total of 36 read as though the two belonged
+  // to each other.
+  function supplierRowTotal(entity) {
+    return Object.keys(SUPPLIER_LABELS).reduce((n, k) => n + entity.rowsFor(k).length, 0);
+  }
+
+  function renderSystemTiles() {
+    const rowTotals = {};
+    ENTITIES.forEach((e) => (rowTotals[e.key] = supplierRowTotal(e)));
+
+    document.getElementById("statSystemCountries").textContent = SYSTEM_COUNTRIES.length;
+    document.getElementById("statSupplierCountries").innerHTML =
+      `Suppliers hold <strong>${rowTotals.country.toLocaleString()}</strong> country rows`;
+
+    document.getElementById("statSystemCities").textContent = SYSTEM_CITIES.length;
+    document.getElementById("statSupplierCities").innerHTML =
+      `Suppliers hold <strong>${rowTotals.city.toLocaleString()}</strong> city rows`;
+
+    document.getElementById("statSystemHotels").textContent = SYSTEM_HOTELS.length;
+    document.getElementById("statSupplierHotels").innerHTML =
+      `Suppliers hold <strong>${rowTotals.hotel.toLocaleString()}</strong> hotel rows`;
+
+    const countriesWithNationality = SYSTEM_COUNTRIES.filter((c) => c.nationality).length;
+    const nationalityPct = SYSTEM_COUNTRIES.length ? Math.round((countriesWithNationality / SYSTEM_COUNTRIES.length) * 100) : 0;
+    document.getElementById("statNationalitySet").textContent = `${countriesWithNationality}/${SYSTEM_COUNTRIES.length}`;
+    document.getElementById("statNationalitySub").innerHTML = `<strong>${nationalityPct}%</strong> of system countries`;
+    document.getElementById("statNationalityBar").style.width = `${nationalityPct}%`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Per-supplier summaries — computed once, read by the hero, the supplier
+   * list and the hero alike.
+   * ------------------------------------------------------------------ */
+
+  // Fixed hue order for the supplier avatar badges — pulled from the app's
+  // existing non-status brand colors (never the success/warning/red trio,
+  // which the meters use for coverage severity; reusing them here would
+  // make a red avatar look like a coverage warning).
+  const SUPPLIER_AVATAR_CLASSES = ["avatar-blue", "avatar-cyan", "avatar-navylight", "avatar-navy"];
+
+  const supplierSummaries = Object.keys(SUPPLIER_LABELS).map((key, index) => {
+    const stats = {};
+    ENTITIES.forEach((e) => (stats[e.key] = coverage(e.rowsFor(key), e.isMapped)));
+    const totalAll = ENTITIES.reduce((n, e) => n + stats[e.key].total, 0);
+    const mappedAll = ENTITIES.reduce((n, e) => n + stats[e.key].mapped, 0);
+    return {
+      key,
+      label: SUPPLIER_LABELS[key],
+      avatarClass: SUPPLIER_AVATAR_CLASSES[index % SUPPLIER_AVATAR_CLASSES.length],
+      stats,
+      totalAll,
+      mappedAll,
+      overallPct: totalAll ? Math.round((mappedAll / totalAll) * 100) : 0,
+      hasRows: totalAll > 0,
+    };
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Hero — the headline number, its three-way split, and the shape of the
+   * supplier population behind it.
+   * ------------------------------------------------------------------ */
+
+  const grandTotal = supplierSummaries.reduce((n, s) => n + s.totalAll, 0);
+  const grandMapped = supplierSummaries.reduce((n, s) => n + s.mappedAll, 0);
+  const grandPct = grandTotal ? Math.round((grandMapped / grandTotal) * 100) : 0;
+
+  function renderHero() {
+    document.getElementById("heroPct").textContent = `${grandPct}%`;
+    document.getElementById("heroCaption").innerHTML =
+      `<strong>${grandMapped.toLocaleString()}</strong> of <strong>${grandTotal.toLocaleString()}</strong> supplier records are linked to a system record.`;
+
+    // r=68 on the 160-box below; the arc is drawn from zero on the first frame
+    // so the ring sweeps up to its value instead of appearing already full.
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 68;
+    const ringFill = document.getElementById("heroRingFill");
+    requestAnimationFrame(() => {
+      ringFill.style.strokeDasharray = `${(grandPct / 100) * RING_CIRCUMFERENCE} ${RING_CIRCUMFERENCE}`;
+    });
+
+    // No per-row action link. Only one of these three rows had a mapping
+    // screen to point at — City — because country mapping happens inline on
+    // the Supplier Country List (there is no country-mapping.html) and
+    // supplier hotels are never mapped at all. A lone "Map →" on the middle
+    // row made the other two look like they were missing something they
+    // cannot have. City Mapping is still one click away from every supplier
+    // row below, scoped to that supplier, which is the more useful form of it.
+    function heroMetricHtml({ label, href, labelTitle, meter, value }) {
+      return `
+        <div class="hero-metric">
+          <a class="hero-metric-label" href="${href}" title="${labelTitle}">${label}</a>
+          ${meter}
+          <span class="hero-metric-value">${value}</span>
+        </div>`;
+    }
+
+    document.getElementById("heroBreakdown").innerHTML = ENTITIES.map((e) => {
+      const rows = Object.keys(SUPPLIER_LABELS).flatMap((k) => e.rowsFor(k));
+      const c = coverage(rows, e.isMapped);
+      return heroMetricHtml({
+        label: e.label,
+        href: e.page,
+        labelTitle: e.hint || `View the supplier ${e.noun} list`,
+        meter: meterHtml(c),
+        value: `<strong>${c.mapped.toLocaleString()}</strong> of ${c.total.toLocaleString()} (${c.pct}%)`,
+      });
+    }).join("");
+
+    // "Who is doing badly" across 54 suppliers is a shape question, not a list
+    // question — one stacked bar answers it before any row below is read.
+    // Buckets use the same tier cutoffs as every meter on the page.
+    const HEALTH_BUCKETS = [
+      { cls: "tier-good", label: "80%+ mapped", fill: "var(--success)", test: (s) => s.overallPct >= 80 },
+      { cls: "tier-warn", label: "50–79% mapped", fill: "#e0930f", test: (s) => s.overallPct >= 50 },
+      { cls: "tier-low", label: "Under 50% mapped", fill: "var(--accent-red)", test: () => true },
+      { cls: "tier-empty", label: "No records at all", fill: "#b9b9cd", test: null },
+    ];
+    HEALTH_BUCKETS.forEach((b) => (b.n = 0));
+    supplierSummaries.forEach((s) => {
+      if (!s.hasRows) HEALTH_BUCKETS[3].n++;
+      else HEALTH_BUCKETS.find((b) => b.test && b.test(s)).n++;
+    });
+    const shownBuckets = HEALTH_BUCKETS.filter((b) => b.n > 0);
+
+    document.getElementById("heroHealth").innerHTML = `
+      <p class="hero-health-title">Supplier coverage split</p>
+      <div class="health-stack">
+        ${shownBuckets
+          .map((b) => `<span style="width:${(b.n / supplierCount) * 100}%; background:${b.fill}" title="${b.n} suppliers — ${b.label}"></span>`)
+          .join("")}
+      </div>
+      <div class="health-legend">
+        ${shownBuckets
+          .map((b) => `<span class="health-legend-item"><i class="health-dot ${b.cls}"></i><strong>${b.n}</strong> ${b.label}</span>`)
+          .join("")}
+      </div>`;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Hotel star ratings — a magnitude distribution, so an ordinal ramp
+   * rather than the good/bad tier scale. SC (no formal star rating, e.g.
+   * serviced apartments) is a real classification, not missing data, and
+   * sits off the ramp in grey because it isn't a point on the 1-5 scale.
+   * ------------------------------------------------------------------ */
+
+  function renderStarRatings() {
+    const STAR_COLORS = { 5: "#10108a", 4: "#2b3ed1", 3: "#5a6ae0", 2: "#8f99ec", 1: "#c2c8f6", 0: "#a3a3bd" };
+    const starBuckets = [5, 4, 3, 2, 1, 0].map((stars) => {
+      const count = SYSTEM_HOTELS.filter((h) => h.starRating === stars).length;
+      return {
+        stars,
+        label: stars === 0 ? "SC" : `${stars} Star`,
+        count,
+        pct: SYSTEM_HOTELS.length ? Math.round((count / SYSTEM_HOTELS.length) * 100) : 0,
+      };
+    });
+
+    // Empty buckets keep their legend row, so the shape of the full scale
+    // stays visible, but contribute no segment to the bar.
+    document.getElementById("starStack").innerHTML = starBuckets
+      .filter((b) => b.count > 0)
+      .map((b) => `<span style="width:${(b.count / SYSTEM_HOTELS.length) * 100}%; background:${STAR_COLORS[b.stars]}" title="${b.label}: ${b.count}"></span>`)
+      .join("");
+
+    document.getElementById("starRatingList").innerHTML = starBuckets
+      .map(
+        (b) => `
+        <div class="star-rating-row ${b.count === 0 ? "is-zero" : ""}">
+          <span class="star-rating-swatch" style="background:${STAR_COLORS[b.stars]}"></span>
+          <span class="star-rating-label">${b.label}</span>
+          <span class="star-rating-count">${b.count.toLocaleString()} hotels</span>
+          <span class="star-rating-pct">${b.pct}%</span>
+        </div>`
+      )
+      .join("");
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Supplier list — searchable, sortable, paginated.
+   * ------------------------------------------------------------------ */
+
+  // Every destination page (country-supplier.html, city-supplier.html,
+  // hotel-supplier.html) already supports a `?supplier=<key>` deep link that
+  // pre-selects that supplier in its own dropdown — reused here so a row's
+  // links land already scoped to that supplier instead of an empty "pick a
+  // supplier" state. One link per destination: the row previously carried
+  // six links to three URLs, each metric label plus an identical "View"
+  // beside it.
+  function supplierRowHtml(s) {
+    const tier = coverageTierClass(s.overallPct);
+    return `
+      <div class="supplier-summary-card">
+        <div class="supplier-summary-header">
+          <span class="supplier-summary-avatar ${s.avatarClass}">${s.label.charAt(0)}</span>
+          <span class="supplier-summary-name">${s.label}</span>
+        </div>
+        <div class="supplier-summary-right">
+          <span class="pill ${TIER_PILL[tier]} supplier-summary-overall">${s.overallPct}% mapped</span>
+          <a class="supplier-open-link" href="city-mapping.html?supplier=${s.key}" title="Map ${s.label}'s cities">Map cities &rarr;</a>
+        </div>
+        <div class="supplier-summary-metrics">
+          ${ENTITIES.map((e) => {
+            const c = s.stats[e.key];
+            return `
+              <div class="metric-chip ${c.empty ? "is-empty" : ""}">
+                <div class="metric-chip-top">
+                  <a class="metric-chip-label" href="${e.page}?supplier=${s.key}" title="View ${s.label}'s ${e.noun} list">${e.label}</a>
+                  <span class="metric-chip-value">${c.empty ? "No records" : `<strong>${c.mapped.toLocaleString()}</strong> / ${c.total.toLocaleString()} (${c.pct}%)`}</span>
+                </div>
+                ${meterHtml(c)}
+              </div>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  // Alphabetical by default, not worst-first: opening on the worst cases
+  // made page one six red pills, and nothing told you a supplier above 80%
+  // even existed. A-Z interleaves the tiers (the coverage targets rotate
+  // with the generated names), so the meters and pills do their job on first
+  // paint. Worst-first is one click away, and is now the only place the
+  // worst cases are ranked — the Needs Attention card that used to do it was
+  // showing the top of this very list a second time.
+  const SUPPLIER_SORTS = {
+    worst: (a, b) => a.overallPct - b.overallPct || b.totalAll - a.totalAll || a.label.localeCompare(b.label),
+    best: (a, b) => b.overallPct - a.overallPct || b.totalAll - a.totalAll || a.label.localeCompare(b.label),
+    name: (a, b) => a.label.localeCompare(b.label),
+    size: (a, b) => b.totalAll - a.totalAll || a.label.localeCompare(b.label),
+  };
+
+  const supplierPageState = { page: 1, pageSize: 6, search: "", sort: "name" };
+
+  function visibleSuppliers() {
+    const q = supplierPageState.search.trim().toLowerCase();
+    return supplierSummaries
+      .filter((s) => !q || s.label.toLowerCase().includes(q))
+      .sort(SUPPLIER_SORTS[supplierPageState.sort] || SUPPLIER_SORTS.name);
+  }
+
+  function renderSupplierPage() {
+    const items = visibleSuppliers();
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / supplierPageState.pageSize));
+    supplierPageState.page = Math.min(Math.max(1, supplierPageState.page), totalPages);
+    const start = (supplierPageState.page - 1) * supplierPageState.pageSize;
+    const pageItems = items.slice(start, start + supplierPageState.pageSize);
+
+    document.getElementById("supplierSummaryList").innerHTML = total
+      ? pageItems.map(supplierRowHtml).join("")
+      : `<p class="dash-empty" style="margin:16px 20px;">No supplier matches that name.</p>`;
+
+    renderCardPagination(document.getElementById("supplierPaginationBar"), {
+      total,
+      page: supplierPageState.page,
+      pageSize: supplierPageState.pageSize,
+      onChange: ({ page }) => {
+        supplierPageState.page = page;
+        renderSupplierPage();
+      },
+    });
+  }
+
+  document.getElementById("supplierSearch").addEventListener(
+    "input",
+    debounce((e) => {
+      supplierPageState.search = e.target.value;
+      supplierPageState.page = 1;
+      renderSupplierPage();
+    }, 200)
+  );
+
+  document.getElementById("supplierSort").addEventListener("change", (e) => {
+    supplierPageState.sort = e.target.value;
+    supplierPageState.page = 1;
+    renderSupplierPage();
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Supplier pagination — a small local pager (reuses getPageList() from
+   * js/app.js for page-number generation, but skips the rows-per-page
+   * dropdown renderPagination() bundles in: a card list doesn't need a
+   * variable page size the way a data table does).
+   * ------------------------------------------------------------------ */
+
+  function renderCardPagination(container, { total, page, pageSize, onChange }) {
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+    const end = Math.min(page * pageSize, total);
+    const pages = getPageList(page, totalPages);
+    container.innerHTML = `
+      <div class="pagination-info">Showing <strong>${start}</strong> - <strong>${end}</strong> of <strong>${total}</strong> suppliers</div>
+      <div class="pagination-controls">
+        <button class="page-btn nav" data-page="${page - 1}" title="Previous page" ${page === 1 ? "disabled" : ""}>&laquo; Previous</button>
+        ${pages
+          .map((p) =>
+            p === "..."
+              ? `<span class="page-ellipsis">&hellip;</span>`
+              : `<button class="page-btn ${p === page ? "active" : ""}" data-page="${p}" title="Go to page ${p}">${p}</button>`
+          )
+          .join("")}
+        <button class="page-btn nav" data-page="${page + 1}" title="Next page" ${page === totalPages ? "disabled" : ""}><span class="dodge-face">Next &raquo;</span></button>
+      </div>`;
+    container.querySelectorAll(".page-btn[data-page]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        onChange({ page: parseInt(btn.dataset.page, 10) });
+      });
+    });
+    initRunawayNextButton(container);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * The runaway Next button
+   * ------------------------------------------------------------------ */
+
+  // Makes the supplier pagination's Next button dodge the cursor as it
+  // approaches, instead of just sitting there waiting to be clicked. Scoped
+  // entirely to #supplierPaginationBar — the shared renderPagination() in
+  // js/app.js (used by every other list page) is untouched, so this is a
+  // dashboard-only quirk. Purely a transform on the button itself, so the
+  // click handler and keyboard/Tab access still work normally; it only
+  // makes landing a MOUSE click on it hard, never impossible.
+  //
+  // It has an arc rather than a single behaviour, driven by how many times
+  // it has fled (`dodges`), so a long chase keeps paying out new material:
+  //
+  //   1-3    cocky      full-speed jumps, cheap taunts
+  //   4-7    annoyed    orange, faster comebacks
+  //   8      SURRENDER  goes still, "Okay okay, I give up" — and then bolts
+  //                     the moment the cursor closes in ("PSYCH!"). One-off.
+  //   9-13   angry      red, ring glow, longest jumps
+  //   14-17  winded     jumps shrink, the label starts panting
+  //   18+    beaten     gives up for real, green, sits still to be clicked
+  //
+  // A separate 0-100 "heat" value tracks how hotly it is being pursued right
+  // now (rises per dodge, decays when left alone) — it drives the ease-home
+  // when a chase stops and gates the catch reward, but never the arc above,
+  // which only ever counts forward. Left alone it eases home on its own; 30s
+  // after page load dodging retires for good regardless, so the control is
+  // never permanently slippery.
+  function initRunawayNextButton(container) {
+    if (container._runawayInit) return;
+    container._runawayInit = true;
+    if (window.matchMedia("(pointer: coarse)").matches) return; // leave touch devices alone
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return; // and anyone who asked for stillness
+
+    const DODGE_RADIUS = 70; // px from cursor to button center that triggers a dodge
+    const HEAT_PER_DODGE = 30;
+    const HEAT_DECAY_PER_TICK = 2;
+    const DECAY_TICK_MS = 150;
+    const MIN_DODGE_INTERVAL_MS = 160; // floor between jumps — keeps it snappy, not jittery
+    const SHOW_DURATION_MS = 30000; // dodging is retired for good after this long
+    const EDGE_MARGIN = 12; // px kept clear of the visible area's edge
+    const FAKE_SURRENDER_AT = 8; // the dodge that triggers the one-off fake-out
+    const WINDED_AT = 14;
+    const BEATEN_AT = 18;
+    const MOOD_CLASSES = ["heat-annoyed", "heat-angry", "heat-tired", "heat-saint"];
+
+    // Taunts escalate with the arc rather than cycling one flat list, so the
+    // twentieth dodge doesn't read the same as the first.
+    const TAUNTS = {
+      cocky: ["Nope!", "Too slow!", "Missed me!"],
+      annoyed: ["Nice try!", "Not today!", "Wheee!", "Still nope."],
+      angry: ["Catch me if you can!", "You're very persistent.", "This is my job now.", "I could do this all day."],
+      winded: ["...okay... *pant*", "my little legs...", "one second...", "*wheeze*"],
+    };
+
+    const scrollParent = container.closest(".dashboard-layout"); // scrolls -> can go stale, see below
+    const clipParent = container.closest(".content-card"); // overflow:hidden -> the real visual boundary
+
+    // curLeft/curTop are OUR OWN authoritative target position, not read
+    // back from getBoundingClientRect() mid-chase — the button's CSS
+    // transition means the rendered box only catches up to a new transform
+    // over ~150ms, so re-measuring it between fast mousemove events would
+    // read a stale, still-animating position. naturalLeft/Top (the
+    // untransformed position) are captured once per fresh element, at a
+    // moment transform is guaranteed empty, so that read is exact.
+    const state = {
+      btn: null,
+      tauntEl: null,
+      tauntTimer: null,
+      naturalLeft: 0,
+      naturalTop: 0,
+      width: 0,
+      height: 0,
+      curLeft: 0,
+      curTop: 0,
+      tilt: 0,
+    };
+    let showActive = true;
+    let heat = 0;
+    let dodges = 0; // counts forward across page changes — it's the same gremlin
+    let beaten = false;
+    let surrendering = false; // playing dead right now
+    let surrenderUsed = false; // the fake-out only ever lands once
+    let surrenderAt = 0;
+    let lastDodgeAt = 0;
+    let tauntIndex = 0;
+
+    function phase() {
+      if (beaten) return "beaten";
+      if (dodges >= WINDED_AT) return "winded";
+      if (dodges >= 9) return "angry";
+      if (dodges >= 4) return "annoyed";
+      return "cocky";
+    }
+
+    function applyTransform() {
+      if (!state.btn) return;
+      const dx = state.curLeft - state.naturalLeft;
+      const dy = state.curTop - state.naturalTop;
+      // Rotation is composed here rather than in a class, because transform
+      // is a single property — a class that set its own would clobber the
+      // translate that positions the button.
+      state.btn.style.transform = dx || dy || state.tilt ? `translate(${dx}px, ${dy}px) rotate(${state.tilt}deg)` : "";
+    }
+
+    function goHome() {
+      if (!state.btn) return;
+      state.curLeft = state.naturalLeft;
+      state.curTop = state.naturalTop;
+      state.tilt = 0;
+      state.btn.style.transform = "";
+    }
+
+    function updateMood() {
+      if (!state.btn) return;
+      const cls = { beaten: "heat-saint", winded: "heat-tired", angry: "heat-angry", annoyed: "heat-annoyed", cocky: null }[
+        surrendering ? "beaten" : phase()
+      ];
+      state.btn.classList.remove(...MOOD_CLASSES);
+      if (cls) state.btn.classList.add(cls);
+    }
+
+    function showTaunt(text, big) {
+      if (!state.tauntEl) return;
+      const pool = TAUNTS[phase()] || TAUNTS.cocky;
+      state.tauntEl.textContent = text || pool[tauntIndex++ % pool.length];
+      state.tauntEl.classList.toggle("big", Boolean(big));
+      state.tauntEl.classList.add("show");
+      clearTimeout(state.tauntTimer);
+      state.tauntTimer = setTimeout(() => state.tauntEl?.classList.remove("show"), big ? 1600 : 1100);
+    }
+
+    // Dust where it was standing, so a jump reads as "it ran off that spot"
+    // rather than as the layout glitching. Appended to <body>, not the
+    // button, so .content-card's overflow:hidden can't clip it.
+    function spawnPuff(x, y) {
+      const puff = document.createElement("span");
+      puff.className = "dodge-puff";
+      puff.style.left = `${x}px`;
+      puff.style.top = `${y}px`;
+      document.body.appendChild(puff);
+      setTimeout(() => puff.remove(), 450);
+    }
+
+    const CONFETTI_COLORS = ["#f94144", "#f3722c", "#f9c74f", "#90be6d", "#577590", "#43aa8b"];
+    function spawnConfetti(anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 14; i++) {
+        const piece = document.createElement("span");
+        piece.className = "dodge-confetti";
+        piece.style.left = `${cx}px`;
+        piece.style.top = `${cy}px`;
+        piece.style.background = CONFETTI_COLORS[i % CONFETTI_COLORS.length];
+        const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.4;
+        const dist = 40 + Math.random() * 40;
+        piece.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        piece.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 700);
+      }
+    }
+
+    // The prize scales with how long the chase ran, so catching it early and
+    // grinding it down to exhaustion are different achievements.
+    function celebrateCatch() {
+      spawnConfetti(state.btn);
+      const title = beaten
+        ? "War of Attrition"
+        : dodges <= 3
+        ? "Reflexes of a Hawk"
+        : dodges <= 10
+        ? "Mouse Whisperer"
+        : "Absolutely Relentless";
+      showToast(`Caught after ${dodges} dodge${dodges === 1 ? "" : "s"}. Achievement unlocked: ${title}.`, "success");
+    }
+
+    function giveUpForGood(message) {
+      beaten = true;
+      surrendering = false;
+      heat = 0;
+      goHome();
+      updateMood();
+      showTaunt("🏳️", false);
+      showToast(message, "success");
+    }
+
+    const decayTimer = setInterval(() => {
+      if (!showActive || heat <= 0) return;
+      heat = Math.max(0, heat - HEAT_DECAY_PER_TICK);
+      if (heat === 0 && state.btn && (state.curLeft !== state.naturalLeft || state.curTop !== state.naturalTop)) {
+        goHome();
+      }
+    }, DECAY_TICK_MS);
+
+    setTimeout(() => {
+      showActive = false;
+      clearInterval(decayTimer);
+      // Still actively being chased right at the 30s mark -> comedic reward
+      // ending instead of just quietly stopping.
+      if (heat > 0 && !beaten) {
+        giveUpForGood("Blessed are those who never give up.");
+      } else {
+        goHome();
+      }
+    }, SHOW_DURATION_MS);
+
+    // If the layout scrolls mid-chase, naturalLeft/Top (captured once,
+    // viewport-relative) go stale — not just the visual position but the
+    // cached numbers themselves, which would silently throw off every
+    // distance/clamp calculation afterward. Snap home, cool down, and drop
+    // the cached element reference so the next mousemove re-measures
+    // everything fresh, exactly like a brand-new element would (the taunt
+    // bubble DOM node is reused, not recreated — see below).
+    scrollParent?.addEventListener("scroll", () => {
+      goHome();
+      heat = 0;
+      state.btn = null;
+    });
+
+    container.addEventListener("mousemove", (e) => {
+      if (!showActive) return;
+
+      const btn = Array.from(container.querySelectorAll(".page-btn.nav")).find(
+        (b) => b.textContent.includes("Next") && !b.disabled
+      );
+      if (!btn) return;
+
+      if (btn !== state.btn) {
+        // Fresh render (page changed) or a cache-clear from a scroll — new
+        // chase either way, though `dodges` deliberately survives: catching
+        // it and paging forward shouldn't reset its temper. transform is
+        // guaranteed empty here, so this rect read is exact.
+        btn.classList.add("dodge-btn");
+        btn.style.transform = "";
+        const rect = btn.getBoundingClientRect();
+        state.btn = btn;
+        state.naturalLeft = rect.left;
+        state.naturalTop = rect.top;
+        state.width = rect.width;
+        state.height = rect.height;
+        state.curLeft = rect.left;
+        state.curTop = rect.top;
+        state.tilt = 0;
+        heat = 0;
+
+        // Taunt bubble is a child of the button itself, so it automatically
+        // travels with it via normal DOM nesting whenever the button's own
+        // transform moves it — no separate positioning needed. Re-use it if
+        // this is the same physical element (a scroll-triggered cache-clear,
+        // not a real re-render) rather than inserting a duplicate.
+        let taunt = btn.querySelector(".dodge-taunt");
+        if (!taunt) {
+          taunt = document.createElement("span");
+          taunt.className = "dodge-taunt";
+          btn.appendChild(taunt);
+          // Catch reward: only wire this once per real DOM element.
+          btn.addEventListener("click", (ev) => {
+            // detail === 0 means the click came from the keyboard, which
+            // was never in any danger — worth a nod, not a trophy.
+            if (ev.detail === 0 && heat > 0 && !beaten) {
+              showToast("Tab and Enter? That's technically legal.", "success");
+              return;
+            }
+            if (heat > 0 || beaten) celebrateCatch();
+          });
+        }
+        state.tauntEl = taunt;
+
+        updateMood();
+      }
+
+      if (beaten) return; // permanently calm from here on
+
+      const cx = state.curLeft + state.width / 2;
+      const cy = state.curTop + state.height / 2;
+      const dx = cx - e.clientX;
+      const dy = cy - e.clientY;
+      const dist = Math.hypot(dx, dy);
+
+      // Playing dead: hold still until the cursor is genuinely on top of it,
+      // then bolt. The short delay stops the fake-out firing on the same
+      // mouse movement that triggered the surrender.
+      if (surrendering) {
+        if (dist < DODGE_RADIUS * 0.6 && Date.now() - surrenderAt > 700) {
+          surrendering = false;
+          surrenderUsed = true;
+          updateMood();
+          showTaunt("PSYCH!", true);
+          jump(dx, dy, 2);
+        }
+        return;
+      }
+
+      if (dist > DODGE_RADIUS || Date.now() - lastDodgeAt < MIN_DODGE_INTERVAL_MS) return;
+
+      lastDodgeAt = Date.now();
+      dodges++;
+      heat = Math.min(100, heat + HEAT_PER_DODGE);
+
+      if (dodges >= BEATEN_AT) {
+        giveUpForGood("It sat down and gave up. Achievement unlocked: War of Attrition.");
+        return;
+      }
+
+      if (dodges === FAKE_SURRENDER_AT && !surrenderUsed) {
+        surrendering = true;
+        surrenderAt = Date.now();
+        goHome();
+        updateMood();
+        showTaunt("Okay okay, I give up 🏳️", false);
+        return;
+      }
+
+      updateMood();
+      showTaunt();
+      // Winded: the jumps get short before it quits altogether.
+      jump(dx, dy, phase() === "winded" ? 0.45 : 1);
+    });
+
+    // Where it is allowed to land: inside the browser viewport, inside the
+    // card's own box (clipParent has overflow:hidden — moving past its edge
+    // gets clipped even while still "on screen"), AND inside whatever part
+    // of the card is currently scrolled into view (the card can be taller
+    // than the scroll container's own visible window, so being within the
+    // card alone isn't enough — the card's top and bottom can themselves be
+    // scrolled off-screen). Both rects are already viewport-relative, so
+    // intersecting them is automatically scroll-correct. Recomputed per jump
+    // rather than cached, since either box can move under it at any time.
+    function landingBounds() {
+      const cardRect = clipParent?.getBoundingClientRect();
+      const scrollRect = scrollParent?.getBoundingClientRect();
+      const left = Math.max(cardRect?.left ?? -Infinity, scrollRect?.left ?? -Infinity);
+      const right = Math.min(cardRect?.right ?? Infinity, scrollRect?.right ?? Infinity);
+      const top = Math.max(cardRect?.top ?? -Infinity, scrollRect?.top ?? -Infinity);
+      const bottom = Math.min(cardRect?.bottom ?? Infinity, scrollRect?.bottom ?? Infinity);
+      return {
+        minLeft: Math.max(EDGE_MARGIN, left + EDGE_MARGIN),
+        maxLeft: Math.min(window.innerWidth - state.width - EDGE_MARGIN, right - state.width - EDGE_MARGIN),
+        minTop: Math.max(EDGE_MARGIN, top + EDGE_MARGIN),
+        maxTop: Math.min(window.innerHeight - state.height - EDGE_MARGIN, bottom - state.height - EDGE_MARGIN),
+      };
+    }
+
+    // dx/dy point FROM the cursor TO the button, so fleeing along that
+    // vector is simply "keep going the way you already are", plus a little
+    // scatter so a straight-line chase can't predict the landing spot.
+    function jump(dx, dy, scale) {
+      const prevCx = state.curLeft + state.width / 2;
+      const prevCy = state.curTop + state.height / 2;
+      const bounds = landingBounds();
+      const baseAngle = Math.atan2(dy, dx);
+
+      // Running straight ahead can put it hard against a wall, and the clamp
+      // then drops it back on the spot it started from — which reads as the
+      // button being stuck, not cornered. So: fan out around the direction
+      // it wanted to go and take the first heading that actually gains
+      // ground. Falling back to the first candidate means a genuinely boxed
+      // in button still moves as far as the corner allows.
+      let landed = null;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const angle = baseAngle + (Math.random() - 0.5) * 0.6 + attempt * 1.9;
+        const distance = (70 + Math.random() * 40) * scale;
+        const candidate = {
+          angle,
+          left: Math.max(bounds.minLeft, Math.min(bounds.maxLeft, state.curLeft + Math.cos(angle) * distance)),
+          top: Math.max(bounds.minTop, Math.min(bounds.maxTop, state.curTop + Math.sin(angle) * distance)),
+        };
+        if (!landed) landed = candidate;
+        if (Math.hypot(candidate.left - state.curLeft, candidate.top - state.curTop) > 24 * scale) {
+          landed = candidate;
+          break;
+        }
+      }
+
+      state.curLeft = landed.left;
+      state.curTop = landed.top;
+      // Lean into the run, and straighten up again once it's winded.
+      state.tilt = phase() === "winded" ? 0 : Math.max(-9, Math.min(9, Math.cos(landed.angle) * 9));
+      applyTransform();
+      spawnPuff(prevCx, prevCy);
+    }
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Per-card loading
+   * ------------------------------------------------------------------ */
+
+  // Each card on this screen is fed by its own endpoint, so each waits on
+  // its own and appears the moment its own data lands — no card is held back
+  // by a slower neighbour. Until then it holds a skeleton of the exact block
+  // that is coming (see .dash-skel in the stylesheet), so nothing moves when
+  // the numbers arrive.
+  //
+  // The delays are staggered rather than identical because that is what four
+  // separate calls actually look like; the data itself is in memory, so
+  // without them the whole screen would resolve inside a frame and these
+  // states would never be seen. A real backend means dropping the setTimeout
+  // below and calling the same render function from each response.
+  const SECTION_LOAD_MS = { system: 400, coverage: 750, stars: 1050, suppliers: 1400 };
+
+  // Reveal, then render — in that order. The coverage ring animates up from
+  // zero on the frame after it becomes visible, which it cannot do while it
+  // is still `hidden`, and both happen inside one task so nothing paints in
+  // between.
+  function loadSection(cardId, delayMs, render) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+    card.setAttribute("aria-busy", "true");
+    setTimeout(() => {
+      card.querySelectorAll(".dash-skel").forEach((el) => el.remove());
+      card.querySelectorAll("[data-loads]").forEach((el) => el.removeAttribute("hidden"));
+      card.removeAttribute("aria-busy");
+      render();
+    }, delayMs);
+  }
+
+  loadSection("systemCard", SECTION_LOAD_MS.system, renderSystemTiles);
+  loadSection("coverageCard", SECTION_LOAD_MS.coverage, renderHero);
+  loadSection("starCard", SECTION_LOAD_MS.stars, renderStarRatings);
+  // Search and sort are disabled in the markup: there is nothing to search
+  // until this card's own data is here.
+  loadSection("supplierCard", SECTION_LOAD_MS.suppliers, () => {
+    document.getElementById("supplierSearch").disabled = false;
+    document.getElementById("supplierSort").disabled = false;
+    renderSupplierPage();
+  });
+
+</script>
+</body>
+</html>

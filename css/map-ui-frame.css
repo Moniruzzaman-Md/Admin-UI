@@ -1,0 +1,37 @@
+/* Map-UI pages (dashboard, country-*, city-*, hotel-system/-supplier/-mapping) inside the admin header + sidebar.
+   Those pages are copied unchanged from Map-UI and keep their own stylesheet (css/map-ui/styles.css) and scripts (js/map-ui/).
+   Load order: shell.css, this file, css/map-ui/styles.css.
+   This file only (1) fits Map-UI's .app-shell into the shell's content column and (2) undoes the shell.css rules that
+   would otherwise reach Map-UI content (font, line-height, button font) — in the page AND in the popups, drawers and
+   dropdown panels Map-UI puts straight into <body>. It never restyles Map-UI. */
+
+/* Map-UI's whole page (div.app-shell) is moved into .shell-content by js/shell.js (it carries .shell-main). */
+.shell-main.app-shell {
+  padding: 0;
+  height: 100%;
+  background: #f2f2f9;   /* Map-UI --bg-page (its body background) */
+}
+
+/* Body = Map-UI's body (shell.css sets Poppins / line-height 1.5 / #212529 there) */
+body:has(.shell-main.app-shell) {
+  font-family: sans-serif;
+  line-height: normal;
+  color: #1c1c33;        /* Map-UI --text-dark */
+}
+/* …and the header + sidebar keep what shell.css's body gave them */
+.shell-header, .shell-sidebar { font-size: 16px; line-height: 1.5; }
+.shell-header { color: #212529; }   /* (the sidebar sets its own colour in shell.css) */
+
+/* shell.css: * { font-family: Poppins } — on Map-UI pages everything outside the header + sidebar inherits Map-UI's sans-serif */
+:where(body:has(.shell-main.app-shell) *:not(.shell-header, .shell-header *, .shell-sidebar, .shell-sidebar *)) { font-family: inherit; }
+/* shell.css: button { font: inherit } — Map-UI buttons keep the browser's button font (Map-UI's own rules set the rest) */
+/* (specificity 0,0,1 like shell.css's rule, which it must beat; Map-UI's class rules still beat it) */
+:where(body:has(.shell-main.app-shell)) button:where(:not(.shell-header *, .shell-sidebar *)) { font: revert; }
+
+/* Map-UI Full Screen (City Mapping, Hotel Mapping) hides the header and the sidebar, as it does in Map-UI */
+body:has(#cityMappingMain.chrome-hidden) .shell-header,
+body:has(#hotelMappingMain.chrome-hidden) .shell-header,
+body:has(#cityMappingMain.chrome-hidden) .shell-sidebar,
+body:has(#hotelMappingMain.chrome-hidden) .shell-sidebar { display: none; }
+body:has(#cityMappingMain.chrome-hidden) .shell-row,
+body:has(#hotelMappingMain.chrome-hidden) .shell-row { height: 100vh; }

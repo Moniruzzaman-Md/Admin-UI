@@ -94,3 +94,17 @@ Use dummy data only in published pages - no real customer names, booking refs, e
 | [Hotel All Booking](hotel-bookings.html) | Booking list (manual bookings) + filters; + Add New opens the booking form | Draft | 2026-11-22 |
 | [Hotel Booking Form](booking-form.html) | Whole page (manual Add / Edit booking) — own CSS/JS (`css/booking-form.css`, `js/booking-form.js`), not yet on the shared components | Draft | 2026-11-22 |
 | [Hotel Booking Details](booking-details.html?id=NZH100000000012345) | Whole page: every section, header buttons by raw status (buttons don't work yet) — `css/booking-details.css`, `js/booking-details.js` | Draft | 2026-12-10 |
+| Hotel Map › 9 Map-UI screens: [Dashboard](dashboard.html), [System Country List](country-system.html), [Supplier Country List](country-supplier.html), [System City List](city-system.html), [Supplier City List](city-supplier.html), [City Mapping](city-mapping.html), [System Hotel List](hotel-system.html), [Supplier Hotel List](hotel-supplier.html), [Hotel Mapping](hotel-mapping.html) | Whole pages, copied as-is from Map-UI (see below) | Draft | 2026-12-20 |
+
+## Map-UI screens (Hotel Map)
+
+The 9 Hotel Map pages are copied **unchanged** from the Map-UI project (D:/Office/Design, repo Map-UI) and are deliberately
+NOT on this project's shared components — re-styling them was judged too likely to introduce bugs. Only the frame differs:
+
+- Each page's own header + sidebar was removed; the page's `div.app-shell` carries `.shell-main`, so `js/shell.js` puts it under
+  our header + sidebar (menu group "Hotel Map"). Head: our tab title, favicons, `css/shell.css`, `css/map-ui-frame.css`.
+- Their own files live apart: `css/map-ui/styles.css`, `js/map-ui/app.js`, `js/map-ui/data.js` (Map-UI's data, saved under the
+  `mynztrip:` prefix — separate from `js/data.js`; Reset Demo Data clears both).
+- `css/map-ui-frame.css` only fits the page into the content column and undoes the shell.css rules (Poppins, line-height,
+  button font) that would otherwise reach Map-UI content and its popups; plus Full Screen hiding our header + sidebar.
+- Don't edit these pages to match our components; to take a Map-UI update, re-copy the page and redo the frame swap.

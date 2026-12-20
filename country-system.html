@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>System Country List · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+</head>
+<body data-page="country-system">
+<div class="app-shell shell-main">
+
+
+  <div class="app-body">
+
+
+    <!-- Main content -->
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">System Country List</h1>
+          <button class="info-icon-btn" data-info-target="#countryListInfo" data-info-title="System Country List" aria-label="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#countryDevNotes" data-info-title="Developer Notes — System Country List" aria-label="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="countryListInfo">
+        <p>This page manages the <strong>master list of countries</strong> used everywhere else in the system — supplier country mappings and city records both reference these entries.</p>
+        <ul>
+          <li><strong>#</strong> — the row's position in the whole result, not just the page on screen, so row 11 is still 11 on page 2. It renumbers when a search changes what the list holds.</li>
+          <li>The list is fetched, so it shows placeholder rows for a moment whenever it is queried — opening the page, <strong>Search</strong>, <strong>Reset</strong>, and changing page or rows per page. Saving an edit updates the row in place without re-fetching.</li>
+          <li><strong>Code</strong> — the country's unique identifier (e.g. "US"). Set when the country is added and never changes.</li>
+          <li><strong>Nationality</strong> — e.g. "American" for United States. Optional — shown as "—" when not set.</li>
+          <li><strong>Edit</strong> — rename a country and/or set its Nationality. The code stays the same.</li>
+          <li><strong>Map</strong> — for each supplier, see every one of their countries already mapped here (each with its own Unmap option), plus a picker to map another in if they have one that isn't mapped here yet — more than one of a supplier's own countries can be mapped to this system country at once. Reassigning a supplier's country that's already mapped elsewhere asks you to confirm first.</li>
+          <li><strong>History</strong> — every name change, and every supplier country mapped, remapped, or unmapped to this country, with who made the change and when.</li>
+          <li><strong>Mapping Summary</strong> — see at a glance which suppliers have this country mapped.</li>
+          <li><strong>View Cities</strong> — opens the System City List, filtered to this country.</li>
+        </ul>
+      </template>
+
+      <template id="countryDevNotes">
+        <p>This is the master list of countries. Every supplier's own country list maps to one entry here, and city records reference this list too.</p>
+        <ul>
+          <li><strong>Code is permanent</strong> — set once when the country is added, never editable, and it's what everything else should key off. Only the name and Nationality can change.</li>
+          <li><strong>#</strong> — the row's position in the whole result set, not within the page, so row 11 reads 11 on page 2. It is a position, not an identity: the Code is what identifies a country and what everything else keys off, and the number changes the moment a search narrows the list.</li>
+          <li><strong>The list is a query, and looks like one.</strong> Fetching it shows the placeholder table — the header stays put and the body fills with placeholder rows, the same loading state every list screen uses. Only the body is replaced: the header's columns never change, so redrawing them would make the one part of the table that is genuinely ready flicker. The pagination footer is emptied for the same reason — page numbers describing rows that aren't on screen are a lie — and returns with the rows. This runs on <strong>the first load, Search, Reset and any page or rows-per-page change</strong>, each of which is a real query in a deployed system. It deliberately does <em>not</em> run after saving an edit: that row is already on screen and only its own values changed, so replacing the whole table with placeholders would be describing a fetch nobody asked for.</li>
+          <li><strong>Nationality</strong> — a plain optional text field (e.g. "American") — no mapping, cascade, or other relationship keys off it, unlike Name. Stored as empty (not as an empty string, and never as the "—" the table shows in its place) when unset. The edit form fills this field from the record itself, never from the table cell's displayed text — otherwise the "—" placeholder would be fed back as if it were a real value — so an unset nationality opens as a genuinely empty field.</li>
+          <li><strong>Edit</strong> — renaming must never break an existing mapping. Either mappings are keyed by the permanent code, or the rename updates every existing mapping in the same step. Empty names must be rejected with a clear error. Name and Nationality are independently checked and independently logged — see History below.</li>
+          <li><strong>Map</strong> — for each supplier, show every one of that supplier's own countries already mapped here (each with its own Unmap), and — whenever any of that supplier's other countries isn't mapped here — a picker to map one of those in (with Map); both can appear together, since more than one of a supplier's own countries can be mapped to the same system country at once. A supplier country only ever has a name and its own ID — never an ISO/system code, which is purely an internal join key and must never be displayed as if the supplier provided it. In the picker, any option already mapped to a different country must be labeled with its current target, name and system code (e.g. "Deutschland (AG-DE-021) — mapped to Austria (AT)") so that's visible before it's picked, not just after. Picking an already-mapped-elsewhere option must show old vs. new and require explicit confirmation before applying — never silent. Logged as a <strong>Remap</strong> (see History below), not a plain Map.</li>
+          <li><strong>History</strong> — every entry has three parts: an <strong>operation name</strong>, a <strong>description</strong> in that operation's fixed pattern, and <strong>who + when</strong>. Logged the instant the change happens (never reconstructed later by comparing snapshots), newest entry first. A mapping change always writes to <strong>two</strong> records — the country's own history AND the affected supplier country's own history — no matter which screen made the change.
+            <p>When a description needs to show more than one distinct fact — e.g. who made the change, and separately what it changed from/to — separate the facts with a single pipe character <code>|</code>. The history view splits on <code>|</code> and puts each part on its own line, so a card stays easy to scan instead of one dense run-on sentence. Only insert <code>|</code> between genuinely distinct facts, and never for any other purpose — it's reserved as the line-break marker.</p>
+            <p><strong>On the country's own record:</strong></p>
+            <ul>
+              <li><strong>Edit</strong> — the name and/or Nationality changed. Description is just whichever of these actually changed, each its own line via the <code>|</code> convention above when both did in the same save: <em>Name: {old name} -&gt; {new name}</em> and/or <em>Nationality: {old nationality or "—"} -&gt; {new nationality or "—"}</em></li>
+              <li><strong>Map</strong> — a supplier's country became linked to this country for the first time (it had no country before). Description: <em>{Supplier} — {supplier's country name} — ID: {supplier's country ID}</em></li>
+              <li><strong>Unmap</strong> — a supplier's country that was linked to this country got unlinked entirely, with nothing put in its place. Description: <em>{Supplier} — {supplier's country name} — ID: {supplier's country ID}</em></li>
+              <li><strong>Remap</strong> — a supplier's country moved between two countries. Both the country it left and the country it moved to log this as one Remap event, never as Unmap on one and Map on the other — and both log the exact same description, so either country's history is understandable on its own. Description: <em>{Supplier} — {supplier's country name} — ID: {supplier's country ID}|{old country} ({code}) -&gt; {new country} ({code})</em> (two lines: who, then what changed)</li>
+            </ul>
+            <p><strong>On the supplier's own country record</strong> (the matching entry for the same event, from its side — always Map/Remap/Unmap, never Edit/Create, which are reserved for renaming a country, not a mapping change):</p>
+            <ul>
+              <li><strong>Map</strong> — this is the first time this supplier's country has ever been linked to any country. Description: <em>{new country} ({code})</em></li>
+              <li><strong>Remap</strong> — an existing link changed to a different country. Description: <em>{old country} ({code}) -&gt; {new country} ({code})</em></li>
+              <li><strong>Unmap</strong> — an existing link was removed, with nothing put in its place. Description: <em>{old country} ({code}) -&gt; Not mapped</em></li>
+            </ul>
+          </li>
+          <li><strong>Mapping Summary</strong> — read-only, per-supplier mapped/unmapped overview.</li>
+          <li><strong>View Cities</strong> — jumps to the City list filtered by this country's permanent code, not its name.</li>
+        </ul>
+        <p><strong>Everywhere:</strong> save immediately with clear success/error feedback, confirm before overwriting any existing relationship, and key relationships by permanent code/id — never by an editable name.</p>
+      </template>
+
+      <section class="content-card">
+        <div class="card-toolbar">
+          <div class="toolbar-controls">
+            <div class="toolbar-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="text" id="countryNameSearch" placeholder="Search by name..." />
+            </div>
+            <div class="toolbar-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="text" id="countryCodeSearch" placeholder="Search by code..." />
+            </div>
+            <button class="btn btn-primary" id="countrySearchBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              Search
+            </button>
+            <button class="btn btn-danger" id="resetCountryFilterBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="countryTable">
+            <thead>
+              <tr>
+                <th class="table-num">#</th>
+                <th style="width:12%">Code</th>
+                <th style="width:34%">Name</th>
+                <th style="width:24%">Nationality</th>
+                <th class="table-action" style="width:28%">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- rows injected here -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer pagination-bar" id="paginationBar"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Edit Country Modal -->
+<div class="modal-overlay" id="editCountryModal" data-fill-from="true">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit Country</h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="countryCode">Code</label>
+        <input type="text" id="countryCode" data-fill="code" disabled />
+        <p class="hint">Country code cannot be changed.</p>
+      </div>
+      <div class="form-group">
+        <label for="countryName">Country Name</label>
+        <input type="text" id="countryName" data-fill="name" />
+      </div>
+      <div class="form-group">
+        <label for="countryNationality">Nationality</label>
+        <input type="text" id="countryNationality" placeholder="e.g. American" />
+        <p class="hint">Optional — leave blank if not set.</p>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="saveCountryBtn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit History Modal (card design) -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit History <span id="historyCountryName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Mapping Summary Modal (card design, one card per supplier) -->
+<div class="modal-overlay" id="summaryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Mapping Summary <span id="summaryCountryName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="summaryList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Map Supplier Countries Modal: per supplier, shows every one of that
+     supplier's own country rows already mapped here (each with its own
+     Unmap) — more than one of a supplier's own rows can be mapped to the
+     same system country at once — plus, whenever that supplier has any
+     other row not already mapped here, a picker to map one in (with Map).
+     Both can render together. Each action commits immediately, no batch
+     Save. -->
+<div class="modal-overlay" id="mapCountriesModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Map Supplier Countries <span id="mapCountriesSystemName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="mapCountriesBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Dialog: intentional exception to the sliding-drawer modal
+     convention — this is a real centered popup (fade + scale in place),
+     since a confirm/warning prompt reads better centered than as a drawer.
+     Mirrors the same #confirmModal pattern used in city-mapping.html. -->
+<div class="modal-overlay popup-overlay" id="confirmModal">
+  <div class="popup-box">
+    <div class="modal-header">
+      <h3>Please Confirm</h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div id="confirmMessage"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="confirmActionBtn">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell.js?v=41"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  // A direct reference to the shared master array (js/data.js already
+  // seeds its id/history and hydrates it from storage) — NOT a copy, so
+  // edits made here actually mutate SYSTEM_COUNTRIES itself and are visible
+  // to every other page that reads it (City, Hotel, City Mapping, Country
+  // Supplier's filters). An earlier version of this page built its own
+  // `.map()`'d copy with a separate "countries" storage key, which silently
+  // desynced renames/history from the rest of the project.
+  const countries = SYSTEM_COUNTRIES;
+
+  const tbody = document.querySelector("#countryTable tbody");
+  const tableWrap = document.querySelector("#countryTable").closest(".table-wrap");
+  const paginationBar = document.getElementById("paginationBar");
+  const nameSearchInput = document.getElementById("countryNameSearch");
+  const codeSearchInput = document.getElementById("countryCodeSearch");
+
+  let state = { page: 1, pageSize: 10, nameQuery: "", codeQuery: "" };
+
+  function getFiltered() {
+    const nameQ = state.nameQuery.trim().toLowerCase();
+    const codeQ = state.codeQuery.trim().toLowerCase();
+    return countries.filter(
+      (c) =>
+        (!nameQ || c.name.toLowerCase().includes(nameQ)) &&
+        (!codeQ || c.code.toLowerCase().includes(codeQ))
+    );
+  }
+
+  // Every trip through the list is a query in a real deployment — the first
+  // load, a Search, a Reset, a page or page-size change — so each one shows
+  // the skeleton first (see withTableLoading in js/app.js). Saving an edit
+  // deliberately does NOT: the row is already on screen and only its own
+  // values changed, so replacing the whole table with placeholders would be
+  // describing a fetch the user didn't ask for.
+  //
+  // Only the body is skeletoned. The header is already on screen and its
+  // columns never change, so redrawing it would make the one part of the
+  // table that is genuinely ready flicker.
+  const COUNTRY_COLUMN_COUNT = document.querySelectorAll("#countryTable thead th").length;
+
+  function render() {
+    tableWrap.classList.add("skeleton");
+    paginationBar.innerHTML = "";
+    withTableLoading(tbody, skeletonRowsHtml(COUNTRY_COLUMN_COUNT), () => {
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+    });
+  }
+
+  function renderRows() {
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const startIdx = (state.page - 1) * state.pageSize;
+    const pageItems = filtered.slice(startIdx, startIdx + state.pageSize);
+
+    tbody.innerHTML = pageItems.length
+      ? pageItems
+          .map(
+            (c, i) => `
+      <tr data-row-id="${c.id}">
+        <td class="table-num">${startIdx + i + 1}</td>
+        <td data-col="code"><div class="code-badge truncatable truncatable--badge-value" title="${c.code}"><span class="truncatable-text">${c.code}</span></div></td>
+        <td data-col="name"><div class="truncatable truncatable--cell-text" title="${c.name}"><span class="truncatable-text">${c.name}</span></div></td>
+        <td data-col="nationality">${
+          c.nationality
+            ? `<div class="truncatable truncatable--cell-text" title="${c.nationality}"><span class="truncatable-text">${c.nationality}</span></div>`
+            : '<span style="color:var(--text-muted)">—</span>'
+        }</td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn" data-modal-target="#editCountryModal" aria-label="Edit ${c.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-map-btn data-row-id="${c.id}" aria-label="Map supplier countries to ${c.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M9 17l-4.5 2V7L9 5m0 12l6 2m-6-2V5m6 14l4.5-2V5L15 7m0 12V7m0 0L9 5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-history-btn data-row-id="${c.id}" aria-label="View edit history for ${c.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-summary-btn data-row-id="${c.id}" aria-label="View mapping summary for ${c.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.6"/></svg>
+            </button>
+            <a class="action-btn" href="city-system.html?country=${c.code}" target="_blank" rel="noopener" aria-label="View cities in ${c.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 21V10l5-3v14M8 21V7l5-4v18M13 21v-9l5 2.5v6.5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 21h18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </a>
+          </div>
+        </td>
+      </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="5" class="empty-state">No countries found</td></tr>`;
+
+    renderPagination(paginationBar, {
+      total: filtered.length,
+      page: state.page,
+      pageSize: state.pageSize,
+      onChange: ({ page, pageSize }) => {
+        state.page = page;
+        state.pageSize = pageSize;
+        render();
+      },
+    });
+
+    refreshValueOverflowState();
+  }
+
+  // Re-measures every .truncatable cell after each render() — only cells
+  // whose content genuinely doesn't fit their column get .is-overflowing
+  // (and therefore the fade via CSS), same mechanism as
+  // country-supplier.html's own copy of this function.
+  function refreshValueOverflowState() {
+    document.querySelectorAll("#countryTable .truncatable").forEach((el) => {
+      el.classList.toggle("is-overflowing", el.scrollWidth > el.clientWidth + 1);
+    });
+  }
+
+  // Typing alone never re-queries the table — only Search (or Enter in
+  // either box) or Reset does, so a half-typed query never flashes a
+  // filtered/empty list.
+  function runSearchNow() {
+    state.nameQuery = nameSearchInput.value;
+    state.codeQuery = codeSearchInput.value;
+    state.page = 1;
+    render();
+  }
+
+  function onEnterKey(input, handler) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handler();
+    });
+  }
+
+  document.getElementById("countrySearchBtn").addEventListener("click", runSearchNow);
+  onEnterKey(nameSearchInput, runSearchNow);
+  onEnterKey(codeSearchInput, runSearchNow);
+
+  document.getElementById("resetCountryFilterBtn").addEventListener("click", () => {
+    nameSearchInput.value = "";
+    codeSearchInput.value = "";
+    state.nameQuery = "";
+    state.codeQuery = "";
+    state.page = 1;
+    render();
+  });
+
+  render();
+
+  // Nationality is deliberately NOT wired via data-fill like Code/Name above
+  // — the generic mechanism reads the rendered table cell's own text, which
+  // shows "—" for a null nationality, and that literal "—" would otherwise
+  // get typed straight into the input as if it were a real value. Populate
+  // it here instead, directly from the record, so a null nationality opens
+  // as a genuinely empty (not "—"-filled) field.
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest('[data-modal-target="#editCountryModal"]');
+    if (!btn) return;
+    const row = btn.closest("tr");
+    const record = countries.find((c) => String(c.id) === String(row?.dataset.rowId));
+    document.getElementById("countryNationality").value = record?.nationality || "";
+  });
+
+  document.getElementById("saveCountryBtn").addEventListener("click", () => {
+    const modal = document.getElementById("editCountryModal");
+    const rowId = modal.dataset.activeRow;
+    const newName = document.getElementById("countryName").value.trim();
+    const newNationality = document.getElementById("countryNationality").value.trim() || null;
+    if (!newName) {
+      showToast("Country name is required", "error");
+      return;
+    }
+    if (rowId === "") return;
+    const record = countries.find((c) => String(c.id) === String(rowId));
+    if (record) {
+      // Name and Nationality are 2 separately-checked, separately-logged
+      // facts — HISTORY_LINE_BREAK (js/app.js) puts each on its own line in
+      // the resulting Edit entry when both change in the same save, rather
+      // than cramming them into one dense sentence.
+      const changeParts = [];
+      if (record.name !== newName) {
+        const oldName = record.name;
+        changeParts.push(`Name: ${oldName} -> ${newName}`);
+        record.name = newName;
+
+        // Supplier country mappings reference a system country by its NAME
+        // (supplierCountries[key][*].systemCountry — see country-supplier.html),
+        // not a stable id/code, so a rename here would otherwise silently
+        // orphan every existing mapping (its pre-fill wouldn't match any
+        // <option>, its table cell would keep showing the old name, and an
+        // accidental re-save could even unmap it). Cascade the rename into
+        // every supplier's rows so the mapping stays intact.
+        Object.keys(supplierCountries).forEach((key) => {
+          supplierCountries[key].forEach((row) => {
+            if (row.systemCountry === oldName) row.systemCountry = newName;
+          });
+        });
+        saveToStorage("supplierCountries", supplierCountries);
+      }
+      if ((record.nationality || null) !== newNationality) {
+        changeParts.push(`Nationality: ${record.nationality || "—"} -> ${newNationality || "—"}`);
+        record.nationality = newNationality;
+      }
+      if (changeParts.length) {
+        record.history.push({
+          operation: "Edit",
+          name: record.name,
+          description: changeParts.join(HISTORY_LINE_BREAK),
+          userName: CURRENT_USER.name,
+          userEmail: CURRENT_USER.email,
+          timestamp: new Date(),
+        });
+      }
+    }
+    saveToStorage("SYSTEM_COUNTRIES", SYSTEM_COUNTRIES);
+    renderRows();
+    modal.classList.remove("open");
+    showToast("Country updated successfully");
+  });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-history-btn]");
+    if (!btn) return;
+    const record = countries.find((c) => String(c.id) === btn.dataset.rowId);
+    if (!record) return;
+
+    document.getElementById("historyCountryName").textContent = `— ${record.name} (${record.code})`;
+    showHistoryList(record.history, "No edit history yet");
+
+    openModal(document.getElementById("historyModal"));
+  });
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-summary-btn]");
+    if (!btn) return;
+    const record = countries.find((c) => String(c.id) === btn.dataset.rowId);
+    if (!record) return;
+
+    document.getElementById("summaryCountryName").textContent = `— ${record.name}`;
+    const summaryList = document.getElementById("summaryList");
+    const rows = getMappingSummary(record.name);
+    // "Mapped (N)" status row + a numbered name/meta list. This one stays
+    // cross-supplier (getMappingSummary reads every supplier at once) where
+    // city-system.html's Summary deliberately does not: a supplier's own
+    // country list is always small — realistically a handful of rows — so
+    // every row renders directly, with no pagination and no per-supplier
+    // lookup to fan out.
+    summaryList.innerHTML = rows
+      .map(
+        (r) => `
+      <div class="history-entry">
+        <div class="history-entry-label">${r.supplierLabel}</div>
+        <div class="history-card">
+          <table>
+            <tbody>
+              <tr>
+                <td class="history-row-label">Status</td>
+                <td class="history-row-sep">:</td>
+                <td class="history-row-value">${
+                  r.mapped
+                    ? `<span class="text-mapped">Mapped (${r.countries.length})</span>`
+                    : '<span class="text-not-mapped">Not mapped</span>'
+                }</td>
+              </tr>
+            </tbody>
+          </table>
+          ${
+            r.mapped
+              ? `<div class="summary-list-scroll">
+              <table class="summary-list-table">
+                <thead>
+                  <tr>
+                    <th class="table-num">#</th>
+                    <th>Supplier Country</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${r.countries
+                    .map(
+                      (c, i) => `
+                  <tr>
+                    <td class="table-num">${i + 1}</td>
+                    <td>
+                      <div class="summary-list-name">${c.name}</div>
+                      <div class="summary-list-meta">ID: ${c.supplierId}</div>
+                    </td>
+                  </tr>`
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>`
+              : ""
+          }
+        </div>
+      </div>`
+      )
+      .join("");
+
+    openModal(document.getElementById("summaryModal"));
+  });
+
+  // ---------- Map Supplier Countries (bulk, one checklist per supplier) ----------
+
+  function formatSystemCountryLabel(name) {
+    return `${name} (${SYSTEM_COUNTRY_CODES[name] || "-"})`;
+  }
+
+  let mapCountriesActiveRecord = null;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-map-btn]");
+    if (!btn) return;
+    const record = countries.find((c) => String(c.id) === btn.dataset.rowId);
+    if (!record) return;
+
+    mapCountriesActiveRecord = record;
+    document.getElementById("mapCountriesSystemName").textContent = `— ${record.name}`;
+    renderMapCountriesBody();
+    openModal(document.getElementById("mapCountriesModal"));
+  });
+
+  // Applies (or clears) one supplier country's systemCountry and logs it,
+  // same changelog convention as the existing per-row Map Country modal on
+  // country-supplier.html — then re-renders so that supplier's section
+  // switches live between "mapped, offer Unmap" and "picker, offer Map".
+  // Logs from BOTH sides, same reasoning as applyCityMap() for cities in
+  // js/data.js: the supplier country has one evolving value (systemCountry),
+  // logged as Map (first time set), Remap (changed to a different country),
+  // or Unmap (cleared) — never Edit/Create, which are reserved for entity
+  // property changes (e.g. renaming), not mapping actions. The system
+  // country instead gets additive/removal log lines (Map/Unmap) on
+  // whichever country(ies) actually gained/lost this supplier country,
+  // since — even though it's one-or-zero-per-supplier in practice — it can
+  // still be the target of several different suppliers' countries over time.
+  function applyCountryMapping(supplierKey, row, newSystemCountry) {
+    const oldValue = row.systemCountry;
+    if (oldValue === newSystemCountry) return;
+    const supplierCountryLabel = `${SUPPLIER_LABELS[supplierKey]} — ${row.name} — ID: ${row.supplierId}`;
+
+    row.systemCountry = newSystemCountry;
+    row.history.push({
+      operation: !oldValue ? "Map" : newSystemCountry ? "Remap" : "Unmap",
+      systemCountry: newSystemCountry,
+      description: newSystemCountry
+        ? oldValue
+          ? `${getSystemCountryNameWithCode(oldValue)} -> ${getSystemCountryNameWithCode(newSystemCountry)}`
+          : `${getSystemCountryNameWithCode(newSystemCountry)}`
+        : `${getSystemCountryNameWithCode(oldValue)} -> Not mapped`,
+      userName: CURRENT_USER.name,
+      userEmail: CURRENT_USER.email,
+      timestamp: new Date(),
+    });
+
+    // A remap (oldValue AND newSystemCountry both present) is one event
+    // touching two country records, not two independent actions — both
+    // sides log it as Remap, not Unmap/Map, so the audit trail reads as
+    // "this supplier country moved" rather than two unrelated changes.
+    const isRemap = Boolean(oldValue) && Boolean(newSystemCountry);
+    // On a genuine remap, both affected countries' own history must say
+    // exactly where the supplier country moved from and to (not just that
+    // it changed) — same "old -> new" convention as the supplier country's
+    // own "old -> new" changelog above, appended so either country's
+    // history is legible on its own without cross-referencing the other.
+    // HISTORY_LINE_BREAK (js/app.js) puts this on its own line instead of
+    // cramming the "who" and the "old -> new" into one dense sentence.
+    const remapSuffix = isRemap ? `${HISTORY_LINE_BREAK}${getSystemCountryNameWithCode(oldValue)} -> ${getSystemCountryNameWithCode(newSystemCountry)}` : "";
+
+    if (oldValue) {
+      const oldCountry = countries.find((c) => c.name === oldValue);
+      if (oldCountry) {
+        oldCountry.history.push({
+          operation: isRemap ? "Remap" : "Unmap",
+          description: `${supplierCountryLabel}${remapSuffix}`,
+          userName: CURRENT_USER.name,
+          userEmail: CURRENT_USER.email,
+          timestamp: new Date(),
+        });
+      }
+    }
+    if (newSystemCountry) {
+      const newCountry = countries.find((c) => c.name === newSystemCountry);
+      if (newCountry) {
+        newCountry.history.push({
+          operation: isRemap ? "Remap" : "Map",
+          description: `${supplierCountryLabel}${remapSuffix}`,
+          userName: CURRENT_USER.name,
+          userEmail: CURRENT_USER.email,
+          timestamp: new Date(),
+        });
+      }
+    }
+
+    saveToStorage("supplierCountries", supplierCountries);
+    saveToStorage("SYSTEM_COUNTRIES", SYSTEM_COUNTRIES);
+    renderMapCountriesBody();
+  }
+
+  // A system country named in the picker's "mapped to" suffix is shown with
+  // its own system code — the name alone doesn't always say which country
+  // list entry it is. Falls back to the bare name if there's no match.
+  function systemCountryLabel(name) {
+    const match = countries.find((c) => c.name === name);
+    return match ? `${match.name} (${match.code})` : name;
+  }
+
+  function renderMapCountriesBody() {
+    const body = document.getElementById("mapCountriesBody");
+    body.innerHTML = Object.keys(SUPPLIER_LABELS)
+      .map((key) => {
+        const rows = supplierCountries[key] || [];
+        const matches = rows.filter((r) => r.systemCountry === mapCountriesActiveRecord.name);
+        // Every other row this supplier could still map here — not already
+        // one of the matches above (whether currently unmapped or mapped to
+        // a different system country). More than one of a supplier's own
+        // rows can be mapped to this system country at once, so the matches
+        // list and this picker are no longer mutually exclusive — both
+        // render together whenever applicable, instead of the picker
+        // disappearing the moment any match exists.
+        const otherRows = rows.filter((r) => !matches.includes(r));
+
+        const matchesHtml = matches.length
+          ? `<div class="merge-list"${otherRows.length ? ' style="margin-bottom:8px;"' : ""}>${matches
+              .map(
+                (r) => `
+          <div class="merge-list-item">
+            <span class="meta">
+              <span>${r.name}</span>
+              <span class="sub">${r.supplierId}</span>
+            </span>
+            <button class="btn btn-secondary" data-unmap-country-supplier="${key}" data-unmap-country-id="${r.id}">Unmap</button>
+          </div>`
+              )
+              .join("")}</div>`
+          : "";
+
+        const pickerHtml = otherRows.length
+          ? `<div style="display:flex; gap:8px; align-items:center;">
+              <select class="filter-select" data-map-country-select="${key}" style="flex:1; min-width:0;">
+                <option value="">Select ${SUPPLIER_LABELS[key]} country</option>
+                ${otherRows
+                  .map(
+                    (r) =>
+                      `<option value="${r.id}">${r.name} (${r.supplierId})${
+                        r.systemCountry ? ` — mapped to ${systemCountryLabel(r.systemCountry)}` : ""
+                      }</option>`
+                  )
+                  .join("")}
+              </select>
+              <button class="btn btn-primary" data-map-country-btn="${key}">Map</button>
+            </div>`
+          : "";
+
+        const sectionHtml = matchesHtml || pickerHtml ? `${matchesHtml}${pickerHtml}` : `<div class="empty-state">No countries for this supplier</div>`;
+
+        return `
+    <div class="form-group">
+      <label>${SUPPLIER_LABELS[key]}</label>
+      ${sectionHtml}
+    </div>`;
+      })
+      .join("");
+
+    body.querySelectorAll("[data-unmap-country-supplier]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const supplierKey = btn.dataset.unmapCountrySupplier;
+        const id = Number(btn.dataset.unmapCountryId);
+        const row = (supplierCountries[supplierKey] || []).find((r) => r.id === id);
+        if (!row) return;
+        showConfirm(
+          `<p style="margin:0;">Unmap <strong>${row.name}</strong> (${SUPPLIER_LABELS[supplierKey]}) from <strong>${mapCountriesActiveRecord.name}</strong>?</p>`,
+          () => {
+            applyCountryMapping(supplierKey, row, null);
+            showToast(`${row.name} unmapped`);
+          }
+        );
+      });
+    });
+
+    body.querySelectorAll("[data-map-country-btn]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const supplierKey = btn.dataset.mapCountryBtn;
+        const select = body.querySelector(`[data-map-country-select="${supplierKey}"]`);
+        const id = select.value === "" ? null : Number(select.value);
+        if (id === null) {
+          showToast("Please select a country first", "error");
+          return;
+        }
+        const row = (supplierCountries[supplierKey] || []).find((r) => r.id === id);
+        if (!row) return;
+
+        if (row.systemCountry && row.systemCountry !== mapCountriesActiveRecord.name) {
+          const mappedElsewhere = row.systemCountry;
+          showConfirm(
+            `
+            <div class="remap-subject"><strong>${row.name}</strong> <span class="code-badge">${row.supplierId}</span> is already mapped. Remap it?</div>
+            <div class="remap-compare">
+              <div class="remap-box">
+                <div class="remap-box-label">Currently mapped to</div>
+                <div class="remap-box-value">${formatSystemCountryLabel(mappedElsewhere)}</div>
+              </div>
+              <div class="remap-arrow" aria-hidden="true">&rarr;</div>
+              <div class="remap-box remap-box-target">
+                <div class="remap-box-label">Will map to</div>
+                <div class="remap-box-value">${formatSystemCountryLabel(mapCountriesActiveRecord.name)}</div>
+              </div>
+            </div>
+            `,
+            () => {
+              applyCountryMapping(supplierKey, row, mapCountriesActiveRecord.name);
+              showToast(`${row.name} mapped to ${mapCountriesActiveRecord.name}`);
+            }
+          );
+          return;
+        }
+
+        applyCountryMapping(supplierKey, row, mapCountriesActiveRecord.name);
+        showToast(`${row.name} mapped to ${mapCountriesActiveRecord.name}`);
+      });
+    });
+  }
+
+  // ---------- Confirm dialog (generic, mirrors city-mapping.html) ----------
+
+  let pendingConfirmAction = null;
+
+  function showConfirm(html, onConfirm) {
+    document.getElementById("confirmMessage").innerHTML = html;
+    pendingConfirmAction = onConfirm;
+    openModal(document.getElementById("confirmModal"));
+  }
+
+  document.getElementById("confirmActionBtn").addEventListener("click", () => {
+    const action = pendingConfirmAction;
+    pendingConfirmAction = null;
+    closeModal(document.getElementById("confirmModal"));
+    if (action) action();
+  });
+</script>
+</body>
+</html>

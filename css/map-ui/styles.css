@@ -1,0 +1,5918 @@
+/* ==========================================================================
+   mynztrip.com — Admin Portal shared styles
+   Shared across all standalone design pages
+
+   Icons: two systems, split the same way the live admin portal splits them.
+   The CHROME — sidebar menu items, and the topbar's menu/messages/bell/search
+   — uses Font Awesome Free 5.15.4 Solid glyphs (icons CC BY 4.0), inlined as
+   raw <svg><path> instead of through the Font Awesome runtime. Everything
+   INSIDE a page — toolbar buttons, table row actions, the info popups — uses
+   this project's own stroke-drawn 24x24 icons (fill:none, currentColor,
+   1.6-1.7 stroke). The live portal renders those same custom icons; do not
+   "unify" the two sets, the split is deliberate and matches production.
+   ========================================================================== */
+
+:root {
+  --navy-dark: #0d0d5c;
+  /* Chrome gradient shared by the topbar and sidebar, lifted from the live
+     admin app (test-branch--nz-admin.netlify.app). --navy-dark stays as-is
+     for tooltips, which are not part of that chrome. */
+  --navy-grad-from: #000088;
+  --navy-grad-to: #000055;
+  /* Menu highlight, also from the live app: one pale-to-blue pill shared by
+     hover and the active page, at both menu levels. */
+  --menu-hl-from: #f0f4ff;
+  --menu-hl-to: #1d4ed8;
+  --menu-hl-text: #000;
+  --menu-hl-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
+  /* Resting menu type, also from the live app: one flat colour at both
+     levels rather than the two opacities this used to fade between. */
+  --menu-text: #f0f4ff;
+  --page-active: #2199e8;
+  /* The live portal's table grid line — Bootstrap's $gray-300. Slightly
+     warmer and darker than --border-color, which stays the tint for card
+     and control edges. */
+  --table-grid: #dee2e6;
+  /* Toolbar button fills, taken from the live portal: its primary button is
+     the brand navy (its own --nz-color), and Reset is a tinted wash with red
+     text rather than a solid red. Hovers are ours — live defines none. */
+  --btn-primary-bg: #0000aa;
+  --btn-primary-bg-hover: #000088;
+  --btn-danger-bg: rgba(243, 210, 207, 0.898);
+  --btn-danger-bg-hover: #f3d2cf;
+  --btn-danger-text: #f34141;
+  --navy: #10108a;
+  --navy-light: #1a1aa8;
+  --navy-hover: rgba(255, 255, 255, 0.08);
+  --accent-red: #e6414d;
+  --accent-blue: #2b3ed1;
+  --table-head: #0100a6;   /* live portal's thead fill */
+  --cyan: #19c3e6;
+  --cyan-hover: #0fb0d2;
+  --drawer-width: 480px;
+  --success: #1a9d5c;
+  --warning: #c8790d;
+  /* Deep variants used only where the color sits BEHIND white text — the
+     status pills. The base --success/--warning/--accent-red are tuned for
+     bars, dots and borders, where nothing has to be read out of them; as a
+     background for 12px white type they land at 3.4-4.0:1, under the 4.5:1
+     AA floor. These are the same hues dropped just far enough to clear it,
+     so a pill still matches the bar beside it. */
+  --success-deep: #178449;
+  --warning-deep: #a8620a;
+  --danger-deep: #d63643;
+  --bg-page: #f2f2f9;
+  --bg-card: #ffffff;
+  --bg-panel: #ececfa;
+  --text-dark: #1c1c33;
+  --text-muted: #6b6b85;
+  --text-on-navy: #ffffff;
+  --border-color: #e4e4f0;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-pill: 999px;
+  /* Standard control metrics. Every dropdown, text input and toolbar button
+     is sized from these rather than from its own content, so a row of
+     controls lines up by construction and one page's toolbar matches the
+     next one's. --control-width is .filter-select's own long-standing
+     190px min-width, promoted to the project's single control width. */
+  --control-width: 190px;
+  --control-height: 38px;
+  --btn-width: 120px;
+  --shadow-sm: 0 1px 2px rgba(16, 16, 90, 0.06);
+  --shadow-md: 0 4px 16px rgba(16, 16, 90, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  /* Declared on html too, not just body — otherwise the root element keeps
+     the UA default (Times New Roman) and anything that escapes body would
+     inherit it. */
+  font-family: sans-serif;
+}
+
+/* One font for the whole project: the generic sans-serif, set above on
+   html/body and inherited everywhere. This is what the live admin portal
+   actually renders in — its CSS names Poppins but never loads the font, so
+   every element there falls through to the generic sans-serif (Arial on
+   Windows). Measured across the portal's own pages to confirm. Do not add a
+   second family here; form controls need the inherit rule below to follow. */
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-dark);
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Browsers do not inherit the page font into form controls — they apply
+   their own (Arial in Chrome), which happens to look identical to
+   sans-serif on Windows but would diverge on any other platform. The
+   second group is the UA's monospace default: <pre>, <code> and friends
+   get a fixed-width face from the browser stylesheet, never from ours, so
+   they have to be claimed explicitly too. This project is one font
+   everywhere — these rules are what actually make that true. */
+input,
+select,
+option,
+textarea,
+pre,
+code,
+kbd,
+samp {
+  font-family: inherit;
+}
+
+/* ---------- Layout shell ---------- */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ---------- Top header ---------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* Matches the live admin app: the same two stops as the sidebar, run
+     horizontally here and vertically there, so the two meet at #000088 in
+     the top-left corner. */
+  background: linear-gradient(90deg, var(--navy-grad-from), var(--navy-grad-to));
+  /* Live's own metrics: a fixed 64px bar padded only horizontally, and the
+     drop shadow that separates it from the page beneath. */
+  height: 64px;
+  padding: 0 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+  z-index: 50;
+}
+
+/* The wordmark is the live portal's own white PNG, drawn at the same 220x34
+   it uses there. It replaced a drawn mark plus the text "mynztrip.com". */
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.topbar-brand .admin-logo {
+  width: 220px;
+  height: 34px;
+}
+
+.topbar-brand svg {
+  flex-shrink: 0;
+}
+
+/* Live gives the left-hand controls a translucent chip; the notification
+   bell on the right sits bare on the gradient. */
+.icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  border: none;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.topbar-right .icon-btn {
+  background: transparent;
+}
+
+.icon-btn:hover {
+  background: var(--navy-hover);
+}
+
+/* The messages control reads as a red icon on the shared chip, rather than
+   as a solid red button — matching live. */
+.icon-btn.accent-red {
+  background: rgba(255, 255, 255, 0.12);
+  color: #dc3545;
+}
+
+.icon-btn.accent-red:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* One white pill holding the magnifier, the field and the button — live's
+   .search-box: 45px tall, hairline #e5e7eb edge, 5px of inner padding so the
+   button sits inset rather than flush with the rim. */
+.topbar-search {
+  flex: 1;
+  max-width: 354px;
+  height: 45px;
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 50px;
+  padding: 3px 5px;
+}
+
+.topbar-search svg {
+  flex-shrink: 0;
+}
+
+.topbar-search > svg:first-child {
+  color: #9ca3af;
+  margin: 0 0 0 11px;
+}
+
+.topbar-search input {
+  flex: 1;
+  min-width: 0;
+  height: 35px;
+  border: none;
+  outline: none;
+  background: #fff;
+  border-radius: var(--radius-sm);
+  padding: 6px 12px;
+  font-size: 15px;
+  color: var(--text-dark);
+}
+
+.topbar-search button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 37px;
+  border: none;
+  background: var(--btn-primary-bg);
+  color: #fff;
+  font-weight: 400;
+  font-size: 15px;
+  padding: 6px 16px;
+  border-radius: 30px;
+  white-space: nowrap;
+}
+
+.topbar-search button:hover {
+  background: var(--btn-primary-bg-hover);
+}
+
+.topbar-spacer {
+  flex: 1;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+/* object-fit: cover matters here — the photo is 306x301, so without it the
+   browser would squash it into the 38px circle rather than crop to fill. */
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  object-fit: cover;
+  background: #ccc;
+  flex-shrink: 0;
+}
+
+/* ---------- Body: sidebar + content ---------- */
+
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar {
+  width: 260px;
+  background: linear-gradient(var(--navy-grad-from), var(--navy-grad-to));
+  flex-shrink: 0;
+  padding: 10px 0 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+/* Toggled from the topbar's hamburger "Menu" button (see initSidebarCollapse
+   in js/app.js) — collapses the sidebar away entirely rather than to an
+   icon-only rail (see that function's comment for why), letting
+   .main-content's own flex:1 claim the freed width automatically. */
+.app-body.sidebar-collapsed .sidebar {
+  width: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.nav-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  margin: 4px 8px;
+  border-radius: 10px;
+  color: var(--menu-text);
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 400;
+  border: none;
+  background: none;
+  width: auto;
+  text-align: left;
+}
+
+.nav-item svg {
+  flex-shrink: 0;
+}
+
+.nav-item .chevron {
+  margin-left: auto;
+  transition: transform 0.15s ease;
+}
+
+/* An expanded parent carries no fill of its own — matching the live app,
+   where the open accordion header sits flat on the sidebar. Every page
+   marks that parent .active in the markup, so this reclaims it from the
+   .nav-item.active rule below; :not(:hover) lets the pill still appear
+   under the pointer. The rotated chevron is what marks a section open. */
+.nav-group.open > .nav-item.active:not(:hover) {
+  background: none;
+  color: var(--menu-text);
+  box-shadow: none;
+}
+
+.nav-item:hover,
+.nav-item.active,
+.nav-group.open > .nav-item:hover,
+.submenu-item:hover,
+.submenu-item.active {
+  background: linear-gradient(90deg, var(--menu-hl-from), var(--menu-hl-to));
+  color: var(--menu-hl-text);
+  box-shadow: var(--menu-hl-shadow);
+}
+
+.nav-group.open > .nav-item .chevron {
+  transform: rotate(180deg);
+}
+
+/* No fill of its own: the submenu is a layout container, and its items sit
+   directly on the sidebar gradient the way they do in the live portal. The
+   0.15 black wash this used to carry dated from the old flat sidebar, where
+   it separated the two levels; against the gradient it just read as a dark
+   band two-thirds of the way down. */
+.submenu {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-group:not(.open) .submenu {
+  display: none;
+}
+
+/* One level of pages under the parent — no third level. The icon sits
+   indented from the parent's own, and the label lines up past it, so the
+   hierarchy reads from the indent rather than from nesting. */
+.submenu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px 11px 29px;
+  margin: 4px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+  color: var(--menu-text);
+}
+
+.submenu-item svg {
+  flex-shrink: 0;
+}
+
+.submenu-item.active {
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 16px 22px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.reset-demo-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 12.5px;
+  padding: 6px 0;
+}
+
+.reset-demo-btn:hover {
+  color: #fff;
+}
+
+/* ---------- Main content ---------- */
+
+.main-content {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 28px 32px 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-header {
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin: 0;
+}
+
+.info-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+}
+
+.info-icon-btn:hover,
+.info-icon-btn:focus-visible {
+  background: var(--bg-panel);
+  color: var(--accent-blue);
+}
+
+/* Merged Name+Address cell (hotel-supplier.html's "Supplier Hotel" column):
+   icon at the top-left, name/address stacked to its right. A fixed width
+   here (not just flex:1/min-width:0 on the text column below) is required —
+   table-layout is auto (no explicit width on <td>/table), so without a hard
+   pixel ceiling on the cell itself the column just grows to fit whatever
+   content is inside instead of clipping it, exactly like every other
+   .truncatable--* column relies on its own literal px width, not a
+   percentage, for the same reason. */
+.supplier-hotel-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 240px;
+}
+
+.supplier-hotel-cell .info-icon-btn {
+  margin-top: 1px;
+}
+
+.supplier-hotel-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Merged City+State+Country cell ("Location" column) — identical shape to
+   .supplier-hotel-cell above (icon + fixed-width flex row, see that rule's
+   comment for why the width has to live here and not on a percentage-based
+   child). */
+.location-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 220px;
+}
+
+.location-cell .info-icon-btn {
+  margin-top: 1px;
+}
+
+.location-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The city name and its secondary-mapping count share one line: the name
+   truncates as it always did, the count keeps its width. Without the flex
+   row the count would sit inside the truncating box and be the first thing
+   clipped off a long city name — which is the opposite of what a marker is
+   for. */
+.location-city-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Sized to the name, not to the column, so the count sits against the name
+   it qualifies instead of drifting to the cell's far edge. It can still
+   shrink (min-width:0) when the name is longer than the cell, which is what
+   keeps the truncation behaviour the rest of the column has. */
+.location-city-line .truncatable--location {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+/* How many further system cities this hotel is mapped to beyond the one
+   named beside it (hotel-system.html's Location column). Green because it
+   counts established mappings — a fact about the record, not a warning —
+   and small and weighted rather than a pill, so it reads as a marker on the
+   name rather than a second value in the cell. It is a button (it opens the
+   Mapped Cities drawer), stripped back to text: a bordered control here
+   would compete with the name it is qualifying, so the underline on hover
+   is what says it is clickable. */
+.location-secondary-count {
+  flex-shrink: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--success);
+  cursor: pointer;
+}
+
+.location-secondary-count:hover,
+.location-secondary-count:focus-visible {
+  text-decoration: underline;
+}
+
+/* The Mapped Cities drawer holds one list and nothing else, so it takes the
+   drawer's own height rather than .merge-list's default 220px box — that
+   cap exists for lists sitting inside a crowded panel, and here it would
+   scroll a handful of rows inside an otherwise empty drawer. */
+#mappedCitiesList {
+  max-height: none;
+}
+
+/* GPS cell (hotel-supplier.html's "GPS" column) — same icon + stacked
+   two-line shape as .location-cell/.supplier-hotel-cell (Lat on top, Long
+   below), just narrower since coordinates are always short. */
+.gps-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 160px;
+}
+
+.gps-cell .info-icon-btn {
+  margin-top: 1px;
+}
+
+.gps-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Merged Email+Phone cell (hotel-supplier.html's "Contact" column) — same
+   icon + stacked two-line shape as .location-cell/.supplier-hotel-cell. */
+.contact-cell {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  width: 200px;
+}
+
+.contact-cell .info-icon-btn {
+  margin-top: 1px;
+}
+
+.contact-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.info-popup-body {
+  color: var(--text-dark);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.info-popup-body p,
+.info-popup-body ul,
+.info-popup-body ol {
+  margin: 0 0 10px;
+}
+
+.info-popup-body p:last-child,
+.info-popup-body ul:last-child,
+.info-popup-body ol:last-child {
+  margin-bottom: 0;
+}
+
+.info-popup-body ul,
+.info-popup-body ol {
+  padding-left: 20px;
+}
+
+.info-popup-body li {
+  margin-bottom: 4px;
+}
+
+.info-popup-body strong {
+  color: var(--text-dark);
+}
+
+.page-divider {
+  border: none;
+  border-top: 1px solid var(--border-color);
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.content-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  margin-top: 20px;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  gap: 16px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.card-toolbar h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-dark);
+}
+
+.toolbar-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  min-width: 240px;
+}
+
+.toolbar-search:focus-within {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(43, 62, 209, 0.12);
+}
+
+.toolbar-search:has(input:disabled) {
+  background: var(--bg-panel);
+  cursor: not-allowed;
+}
+
+.toolbar-search svg {
+  color: #9a9ab0;
+  flex-shrink: 0;
+}
+
+.toolbar-search input {
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  width: 100%;
+  color: var(--text-dark);
+}
+
+.toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  /* Fills the toolbar so a .toolbar-push-right child has room to push
+     against. Harmless where it's the only child anyway (every list page);
+     dashboard's card-toolbars pair an <h2> with no .toolbar-controls. */
+  flex: 1;
+}
+
+/* Separates an action that isn't part of the filtering group — e.g.
+   "+ Add City" — from the search/filter controls, by pushing it to the far
+   right of the toolbar instead of trailing them. */
+.toolbar-push-right {
+  margin-left: auto;
+}
+
+/* ---------- Standard control sizing in a card toolbar ----------
+   Everything in a toolbar row takes a fixed width from the tokens rather
+   than sizing to its own content: a 240px search box next to a 190px select
+   next to four buttons each as wide as its own label never lines up, within
+   a row or between pages. Buttons share one width instead of one-per-label;
+   a label too long for it (rare) is the documented exception and needs its
+   own override rather than a return to shrink-wrapping. */
+.card-toolbar .toolbar-controls > .toolbar-search {
+  width: var(--control-width);
+  min-width: 0;
+  height: var(--control-height);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.card-toolbar .toolbar-controls > .btn,
+.card-toolbar .toolbar-controls > .filters-toggle-btn {
+  width: var(--btn-width);
+  height: var(--control-height);
+  justify-content: center;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.toolbar-search input:disabled {
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+
+.toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* The project's dropdown. Height is pinned here rather than left to the
+   padding: 9px top and bottom around a "normal" 14px line box comes out at
+   39px, one taller than the 38px text inputs sitting beside it, and every
+   place that noticed was fixing it again in its own scoped rule. Pinning
+   it once means a dropdown is 38px wherever it appears — toolbar, filter
+   panel, drawer form or mapping header. */
+.filter-select {
+  height: var(--control-height);
+  padding: 0 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text-dark);
+  background: #fff;
+  outline: none;
+  min-width: 190px;
+}
+
+/* Collapsible "Filters" toggle (e.g. hotel-system.html) — same visual
+   weight as .btn-secondary, but with its own rotating chevron (same
+   transform:rotate(180deg) convention already used for the sidebar's and
+   mapping pages' chevrons) so opening the panel below reads consistently
+   with the rest of the project. */
+.filters-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filters-toggle-btn:hover {
+  background: var(--bg-panel);
+}
+
+.filters-toggle-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.filters-toggle-btn:disabled:hover {
+  background: #fff;
+}
+
+.filters-toggle-btn .chevron {
+  transition: transform 0.15s ease;
+}
+
+.filters-toggle-btn.open .chevron {
+  transform: rotate(180deg);
+}
+
+/* Collapsed-state readout of whatever's currently filtering the table —
+   one removable chip per active filter (see updateFiltersSummary() in
+   hotel-system.html), only rendered when the panel below is closed and at
+   least one filter is active, so a filtered table never looks unfiltered
+   just because the controls are tucked away. */
+
+/* ---------- Grouped filter panel ----------
+   For a page whose filters cover two different subjects that share field
+   names — a supplier city's own Country/State, and the Country/State of the
+   system city it is mapped to (city-supplier.html). A flat grid made
+   "Country" ambiguous at a glance and left the reader matching every label
+   to a side; a caption per group says it once. The panel becomes a column
+   of groups, each group keeping the same fixed-width field grid the flat
+   version used, so control widths are untouched. */
+.filters-panel--grouped {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.filter-group + .filter-group {
+  border-top: 1px solid var(--border-color);
+  padding-top: 14px;
+}
+
+.filter-group-title {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.filter-group-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, var(--control-width));
+  gap: 16px;
+}
+
+.filters-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  /* .card-toolbar (its flex parent) is flex-wrap:wrap, itself designed for
+     a single controls row — flex-basis:100% forces this onto its own full-
+     width line below .toolbar-controls instead of sitting beside it. */
+  flex-basis: 100%;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 999px;
+  background: rgba(43, 62, 209, 0.08);
+  color: var(--text-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.filter-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(43, 62, 209, 0.15);
+  color: var(--accent-blue);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.filter-chip button:hover {
+  background: var(--accent-blue);
+  color: #fff;
+}
+
+/* The collapsible panel itself: a tinted card (instead of a bare
+   border-top) so it reads as a distinct grouped section once expanded,
+   laid out as a responsive label+field grid rather than the old loose
+   flex-wrap row. */
+.filters-panel {
+  display: grid;
+  /* Fixed 190px columns, not minmax(...,1fr): stretching the last row's
+     fields to fill the leftover space is exactly the ragged-width problem
+     the control tokens exist to prevent. */
+  grid-template-columns: repeat(auto-fill, var(--control-width));
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg-panel);
+  border-radius: var(--radius-sm);
+  /* Same reasoning as .filters-summary above — forces this onto its own
+     full-width line within the flex-wrap .card-toolbar parent. */
+  flex-basis: 100%;
+}
+
+/* Label style mirrors .preview-section-title's uppercase-caption
+   convention (used for the Save-preview modal's bucket titles), reused
+   here so a filter field reads as a labeled form field rather than a bare
+   dropdown. */
+.filter-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+/* A checkbox filter inside the grid (e.g. "Custom cities only" on
+   city-system.html): its own label *is* the control, so it skips the
+   uppercase caption above and instead centres itself against the height of
+   the labelled fields beside it. */
+.filter-field--toggle {
+  display: flex;
+  align-items: flex-end;
+}
+
+.filter-field--toggle .toggle-row {
+  height: var(--control-height);
+}
+
+.filter-field--toggle label {
+  text-transform: none;
+  font-size: 13.5px;
+  letter-spacing: 0;
+  color: var(--text-dark);
+  margin-bottom: 0;
+}
+
+.filter-field .toolbar-search,
+.filter-field .filter-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Every .filter-select in this project gets replaced at runtime (app.js)
+   with a hidden native <select> + a visible .searchable-select-trigger
+   button, both wrapped in a .searchable-select <div> that's
+   display:inline-block by default (shrink-wraps to the trigger's own
+   content width — see .searchable-select above). The rule above targets
+   .filter-select itself, which doesn't reach that wrapper, so without this
+   the Country/State/City/Star Rating/Status fields visibly failed to fill
+   their grid column while the ID/Provider ID search boxes did — same
+   dead-space issue .mapping-pin-fields already works around for the mapping
+   screens' own pickers. */
+.filter-field .searchable-select {
+  display: block;
+  width: 100%;
+}
+
+/* A search box and a select trigger disagree on height by default: both are
+   1px-bordered, but .toolbar-search pads 8px around an ~18px line box (36)
+   while .filter-select pads 9px (38). Two paddings written for two controls
+   that were never meant to sit side by side. Both are pinned to
+   --control-height here so a filter grid mixing them lines up exactly. An
+   earlier version of this rule guessed 39px, which left the search boxes
+   1px taller than the selects beside them. */
+.filter-field .toolbar-search,
+.filter-field .searchable-select-trigger {
+  height: var(--control-height);
+  box-sizing: border-box;
+}
+
+.filter-field .toolbar-search {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Full-width sub-section heading inside a .filters-panel grid (e.g.
+   hotel-supplier.html's Supplier/System split) — grid-column:1/-1 makes it
+   span every column and force a new row, same trick used elsewhere in this
+   project for a full-width element inside an auto-fill/auto-fit grid. A
+   divider line above every section after the first is what visually
+   separates the groups; the first section has none so it doesn't float a
+   line right under the panel's own top edge. */
+.filters-section-label {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+}
+
+.filters-section-label:first-child {
+  padding-top: 0;
+  margin-top: 0;
+  border-top: none;
+}
+
+.filter-select:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(43, 62, 209, 0.12);
+}
+
+.text-not-mapped {
+  color: var(--accent-red);
+  font-style: italic;
+}
+
+.text-mapped {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 48px 20px;
+}
+
+/* ---------- Table ---------- */
+
+.table-wrap {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  text-align: left;
+  background: var(--table-head);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  /* Mixed case, as the live portal renders it — the markup already carries
+     the right casing ("Code", "Nationality"), so nothing transforms it. The
+     0.4px tracking that used to sit here existed only to open up uppercase
+     letterforms; mixed case does not want it. */
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--table-grid);
+  white-space: nowrap;
+}
+
+.data-table tbody td {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--table-grid);
+  color: var(--text-dark);
+  vertical-align: middle;
+}
+
+/* The live portal rules its tables both ways: rows carry the horizontal
+   lines, cells the vertical ones, and border-collapse merges each adjacent
+   pair into one 1px line. Declaring the verticals on the cells (rather than
+   the rows) is what makes the header divide too. */
+.data-table th,
+.data-table td {
+  border-left: 1px solid var(--table-grid);
+  border-right: 1px solid var(--table-grid);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: #fafaff;
+}
+
+/* ---------- Truncatable value cells (hotel-system.html) ----------
+   Every value column (ID, Name, Address, City, State, Country, Star
+   Rating, Email, Phone Number, Provider ID) is capped to a fixed
+   per-column width rather than letting the column — or the row itself —
+   grow/wrap to fit its content. This guarantees a single line per cell,
+   always: no column ever wraps a value onto a second line, no matter how
+   long it is. The column width never changes and the cell never scrolls
+   — anything past the fixed width is simply clipped (overflow: hidden),
+   with the value fading out toward its trailing edge (a mask-image
+   gradient — letters stay perfectly sharp, they just fade from solid to
+   transparent over the last ~40px, matching the reference look: NOT a
+   Gaussian blur/softened pixels) whenever hotel-system.html's own
+   refreshValueOverflowState() measures it as actually overflowing
+   (.is-overflowing) — a short value that already fits (most IDs, Star
+   Ratings, many cities/states) gets no fade at all. Hovering always shows
+   the real value via the wrapper's title="" regardless of fade state.
+   #hotelTable.reveal-values (the "Show full values" toggle) removes the
+   fade table-wide — column width stays exactly the same either way
+   (still single-line, still clipped, just unfaded), so revealing values
+   never changes how compact the table is or lets anything wrap. Status
+   (a pill) and Action (icon buttons) are the only columns left plain —
+   they're fixed, compact elements, not free-text values that can
+   overflow. */
+
+/* Clips each listed table's own box so a long row-actions tooltip
+   (.action-btn[aria-label]::after — a project-wide CSS-only tooltip,
+   content: attr(aria-label), see the shared rule below) can never inflate
+   .table-wrap's scrollable width. That tooltip is invisible at rest
+   (opacity/visibility), horizontally centered on its button, but still
+   occupies real layout space — when the button it centers on sits at (or
+   near) the table's right edge and its aria-label text is long enough
+   (e.g. "View edit history for {name}", "View cities in {name}"), the
+   tooltip's phantom box sticks out past the table's right edge.
+   scrollWidth then reflects that invisible overflow, producing a real
+   horizontal scrollbar on .table-wrap even though every visible column
+   already fits — scrolling all the way right lands on real, visible blank
+   space past the actual last column. First found on #hotelTable (long
+   hotel names); recurred on #countryTable/#supplierCountryTable/#cityTable
+   once their Action (and ID) column was narrowed to fit-content, leaving
+   the last button's centered tooltip with less buffer room before it
+   pokes past the edge. Scoped per-table (not the shared .data-table class)
+   so no other page's table is affected; the tooltip itself still renders
+   on hover, just clipped at the table's own (generous) width instead of
+   table-wrap's. */
+#hotelTable,
+#countryTable,
+#supplierCountryTable,
+#cityTable {
+  overflow: hidden;
+}
+
+/* Unlike every other table here (which relies on table-layout:auto + a
+   width:1% shrink-to-fit hack on its narrow columns, plus literal-px caps on
+   inner .truncatable--* elements), this table's Country Name/System Country
+   columns need to reliably fill whatever real space is left after the ID/
+   Action columns, at any viewport width — a px guess on the inner element
+   can't track that (see .truncatable--cell-text's own history below). Explicit
+   percentage widths on every <th> (country-supplier.html) plus
+   table-layout:fixed make column widths deterministic and responsive
+   instead of content-driven, so a percentage on the inner elements now means
+   "fill this real column" rather than "let one long value grow it." */
+/* min-width on the <th>s themselves has no effect here — table-layout:fixed
+   sizes columns purely from each <th>'s own `width`, and Chromium/Firefox
+   both ignore a per-cell min-width (or max-width) as a floor once `width`
+   is specified, letting a column shrink arbitrarily thin (verified: a
+   column keeps shrinking past its stated per-th min-width as the browser
+   narrows). A min-width on the *table* itself works instead — it's a
+   normal block-level box, so this simply stops the table shrinking below
+   it — at which point .table-wrap's own overflow:auto (see that rule)
+   takes over with a horizontal scrollbar rather than every column being
+   squeezed to a sliver. 950px keeps the Action column's 3 icon buttons
+   (32px each + gaps, see .action-btn/.row-actions) comfortably on one
+   line at its 16% share, and the Country ID badge legible at its 14%. */
+#supplierCountryTable {
+  table-layout: fixed;
+  min-width: 950px;
+}
+
+/* Same table-layout:fixed + percentage-<th> + table-level min-width
+   principle as #supplierCountryTable above, applied to country-system.html's
+   own Code/Name/Nationality/Action table. Action gets a bigger share here
+   (28%, vs. #supplierCountryTable's 16%) since this table's row has 5 icon
+   buttons — Edit/Map/History/Summary/View Cities — instead of 3. */
+#countryTable {
+  table-layout: fixed;
+  min-width: 800px;
+}
+
+/* Same table-layout:fixed + percentage-<th> + table-level min-width
+   principle again, applied to city-system.html's own 6-column table
+   (ID/Name/State/Country/Status/Action). Every row now carries the same 6
+   Action buttons (Edit/Map/Hotels/History/Summary/Status) — no per-row
+   variation since city types were retired — which needs ~262px
+   (32px/button + gaps + cell padding). 950px (this page's own real
+   available table-wrap width is ~954px, same as country-system.html/
+   country-supplier.html's) keeps that fitting inside Action's 29% share
+   (~275px) without forcing horizontal scroll on an ordinary-width window —
+   a bigger min-width than the real available space would force a
+   scrollbar unconditionally, which is exactly what min-width is supposed
+   to prevent, not cause. */
+#cityTable {
+  table-layout: fixed;
+  min-width: 950px;
+}
+
+/* "Show full values" toggle (matching hotel-system.html's #hotelTable copy)
+   for city-system.html — but this table's default state is table-layout:
+   fixed (unlike hotel-system.html's own table-layout:auto), specifically so
+   columns can't grow/wrap from content. Revealing values fundamentally
+   needs the opposite — columns growing to fit whatever's inside — so
+   .reveal-values also switches this one table back to table-layout:auto
+   for as long as the toggle is on; .table-wrap's own overflow:auto scrolls
+   horizontally if that makes the table wider than its container, same
+   fallback every other wide table in this project already uses. */
+#cityTable.reveal-values {
+  table-layout: auto;
+}
+
+#cityTable.reveal-values .truncatable {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  width: auto !important;
+  max-width: none !important;
+  overflow: visible;
+}
+
+/* .city-name-cell/.system-country-cell (not .truncatable itself) are what
+   actually constrain the Name/Country cells' flex children — relaxing just
+   the .truncatable rule above isn't enough to let these two cells grow in
+   reveal mode, since flex items still shrink to fit a flex container whose
+   own width is unset otherwise. Same reasoning as #hotelTable.reveal-values
+   .supplier-hotel-cell's own copy of this rule. */
+#cityTable.reveal-values .city-name-cell,
+#cityTable.reveal-values .system-country-cell {
+  width: auto !important;
+}
+
+.truncatable {
+  position: relative;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.truncatable-text {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Masking .truncatable itself (the fixed-width, clipped viewport), not
+   .truncatable-text (which is as wide as the full unclipped value) —
+   mask-image percentages are relative to the masked element's own box, so
+   this keeps the fade anchored to the visible right edge of the column no
+   matter how long the real value is. */
+.truncatable.is-overflowing {
+  mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 40px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 calc(100% - 40px), transparent 100%);
+}
+
+/* Reveals the true full value: lifts the fixed width so the cell grows to
+   fit its content instead of clipping it (white-space stays nowrap, so
+   this still never wraps to a second line — it just makes that one
+   column wider, and the outer .table-wrap scrolls horizontally if the
+   now-wider table exceeds the viewport, same fallback as any other wide
+   table in this project). Without this, toggling on would just remove
+   the fade and hard-clip the value instead of actually revealing it. */
+#hotelTable.reveal-values .truncatable {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  width: auto !important;
+  overflow: visible;
+}
+
+/* .supplier-hotel-cell/.location-cell/.gps-cell/.contact-cell (not
+   .truncatable itself) are what actually pin the merged Hotel/Location/GPS/
+   Contact columns to a fixed width (see their own rules above) — relaxing
+   just the .truncatable children above isn't enough to let these columns
+   grow in reveal mode, since they're still boxed in by this fixed-width
+   flex parent. Same reasoning as #supplierHotelTable's own copy of this
+   rule below. */
+#hotelTable.reveal-values .supplier-hotel-cell,
+#hotelTable.reveal-values .location-cell,
+#hotelTable.reveal-values .gps-cell,
+#hotelTable.reveal-values .contact-cell {
+  width: auto !important;
+}
+
+.truncatable--id {
+  width: 100px;
+}
+
+/* Generic "fill this fixed-layout column" single-line value — shared by
+   country-supplier.html's Country Name column, country-system.html's Name
+   column, and city-system.html's Name/State columns. Unlike every other
+   .truncatable--* column, this one IS a percentage (100%) rather than a
+   literal px — safe here specifically because each of those tables
+   (#supplierCountryTable, #countryTable, #cityTable) is table-layout:fixed
+   with explicit percentage <th> widths (see those rules), so this column's
+   real width is already deterministic and responsive; 100% just means
+   "fill it," instead of asking auto-layout to size the column from content
+   (which is what forced every fixed-px guess here — 170px, then 300px — to
+   either fade well short of the column's real edge or, unclamped, let one
+   long value grow the whole table). */
+.truncatable--cell-text {
+  width: 100%;
+}
+
+.truncatable--address {
+  width: 200px;
+}
+
+/* No fixed px width — sits inside .supplier-hotel-cell's flex text column,
+   which is what actually constrains its width (see .supplier-hotel-cell
+   below), rather than a column of its own. */
+.truncatable--supplierhotel {
+  width: 100%;
+}
+
+.truncatable--city {
+  width: 100px;
+}
+
+.truncatable--state {
+  width: 110px;
+}
+
+/* No fixed px width — sits inside .location-cell's flex text column now
+   that it has its own info icon (same reasoning as .truncatable--supplierhotel
+   above), rather than a column of its own. */
+.truncatable--location {
+  width: 100%;
+}
+
+/* No fixed px width — sits inside .gps-cell's flex row, same reasoning as
+   .truncatable--location/--supplierhotel above. */
+.truncatable--gps {
+  width: 100%;
+}
+
+/* No fixed px width — sits inside .contact-cell's flex text column, same
+   reasoning as .truncatable--location/--supplierhotel above. */
+.truncatable--contact {
+  width: 100%;
+}
+
+/* Sits beside a preceding code-badge (a country's code) inside
+   .system-country-cell's flex row, same icon(badge)+flex-text shape as
+   .supplier-hotel-text/.location-text below — flex:1 fills whatever's left
+   next to the badge (the column itself is already capped by its table's own
+   table-layout:fixed), min-width:0 is required for a flex item to actually
+   shrink below its content's natural width instead of overflowing the row
+   before overflow:hidden/the fade can kick in. Shared by
+   country-supplier.html's System Country column and city-system.html's
+   Country column. */
+.truncatable--country {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Icon(badge)+flex-text row shared by country-supplier.html's System
+   Country column and city-system.html's Country column — badge stays its
+   own natural size, .truncatable--country (above) fills the rest and fades
+   at this row's real right edge. */
+.system-country-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+/* Flex row for city-system.html's Name column: the fading name
+   (.truncatable--cell-text, given flex:1/min-width:0 in this context, same
+   mechanism as .truncatable--country above) sits in its own flex track, so
+   any fixed-size sibling added beside it later stays outside the fading box
+   (never itself clipped) rather than wrapping onto its own line — a
+   block-level 100%-width .truncatable--cell-text alone would push it
+   below instead of beside. */
+.city-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.city-name-cell .truncatable--cell-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Shared by any .code-badge-wrapped value column in a table-layout:fixed
+   table (country-supplier.html's Country ID, country-system.html's Code,
+   city-system.html's ID):
+   stays wrapped in .code-badge's snug pill shape for the overwhelmingly
+   common short value (e.g. "AG-US-001", "US") — max-width (not width) only
+   kicks in the cap, and therefore the fade, for a rare abnormally long
+   value (see the stress-test agoda row), instead of forcing every badge to
+   the same wide box. Capped at 100% of the <td> (not a literal px) because
+   these badge columns are only a small percentage share of their table's
+   fixed width — a static px cap can end up wider than that real column on
+   a narrow browser window, letting the badge spill out of its cell and
+   visually overlap the next column, which 100% (always ≤ the real column,
+   at any width) can't do. */
+.truncatable--badge-value {
+  max-width: 100%;
+  display: inline-block;
+}
+
+.truncatable--starrating {
+  width: 110px;
+}
+
+.truncatable--email {
+  width: 190px;
+}
+
+.truncatable--phone {
+  width: 140px;
+}
+
+.truncatable--providerid {
+  width: 120px;
+}
+
+.truncatable--updatedate {
+  width: 150px;
+}
+
+/* Same fixed-width/fade-on-overflow + "Show full values" reveal mechanism as
+   #hotelTable above, scoped to this page's own table id. */
+#supplierHotelTable {
+  overflow: hidden;
+}
+
+#supplierHotelTable.reveal-values .truncatable {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  width: auto !important;
+  overflow: visible;
+}
+
+/* .supplier-hotel-cell (not .truncatable itself) is what actually pins the
+   merged Name+Address column to a fixed width (see its own rule above) —
+   relaxing just the .truncatable children above isn't enough to let this
+   one column grow in reveal mode, since they're still boxed in by this
+   fixed-width flex parent. */
+#supplierHotelTable.reveal-values .supplier-hotel-cell {
+  width: auto !important;
+}
+
+/* Same reasoning as .supplier-hotel-cell above, now that Location has its
+   own icon + fixed-width flex wrapper too. */
+#supplierHotelTable.reveal-values .location-cell {
+  width: auto !important;
+}
+
+#supplierHotelTable.reveal-values .gps-cell {
+  width: auto !important;
+}
+
+#supplierHotelTable.reveal-values .contact-cell {
+  width: auto !important;
+}
+
+.code-badge {
+  display: inline-block;
+  background: var(--bg-panel);
+  color: var(--navy);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  /* No `overflow: hidden` here, deliberately. It used to be, to stop the
+     button reporting a scroll width far wider than itself and putting a
+     phantom horizontal scrollbar on any bounded list containing one (the
+     mapping screens' New Selection boxes). But the thing making it wide was
+     this button's OWN tooltip — .action-btn[aria-label]::after, which used
+     to be generated at all times and merely hidden with opacity/visibility,
+     so it occupied real layout space while invisible. Clipping the button
+     hid the symptom and took the tooltip with it: a bubble positioned above
+     a 32px box cannot escape that box, so no row-action button anywhere in
+     the project showed a tooltip on hover. The tooltip is now generated
+     only on hover/focus (`content: none` at rest — see the Tooltips section
+     at the end of this file), so nothing invisible occupies space and this
+     button needs no clipping. */
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  /* The live portal's row-action glyphs sit at --accent-blue, a step
+     lighter than the navy this used to use. */
+  color: var(--accent-blue);
+}
+
+.action-btn:hover {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #fff;
+}
+
+/* e.g. add-city.html's History button pre-save — kept visible (not
+   display:none) so surrounding layout stays put between create and edit
+   mode, just non-interactive and visually muted until there's something to
+   show. Overrides the hover rule above so a disabled button never flashes
+   the "clickable" blue treatment. */
+.action-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.action-btn:disabled:hover {
+  background: #fff;
+  border-color: var(--border-color);
+  color: var(--navy);
+}
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+  flex-shrink: 0;
+  background: var(--bg-card);
+}
+
+.btn-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 18px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: var(--cyan);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.btn-download:hover {
+  background: var(--cyan-hover);
+}
+
+/* ---------- Pagination ---------- */
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pagination-info {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.pagination-info strong {
+  color: var(--text-dark);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-btn {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.page-btn:hover:not(:disabled):not(.active) {
+  background: var(--bg-panel);
+}
+
+.page-btn.nav {
+  font-weight: 600;
+  color: var(--text-dark);
+  padding: 0 14px;
+}
+
+/* Dashboard supplier-card pagination only (see js in dashboard.html) — lets
+   the Next button be nudged out from under the cursor via transform without
+   shifting the layout of the buttons around it. */
+.page-btn.dodge-btn {
+  position: relative;
+  z-index: 3;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s, box-shadow 0.2s;
+}
+
+/* Mood tiers on the button itself — where it is in the chase. Color, shadow
+   and FILTER only, never `transform`, since that property is already owned
+   by the dodge positioning above and the two would fight for control if both
+   tried to animate it. The wobble below is the one exception, and it is
+   applied to an inner wrapper (.dodge-face) for exactly that reason. */
+.page-btn.dodge-btn.heat-annoyed {
+  border-color: #f3722c;
+}
+.page-btn.dodge-btn.heat-angry {
+  border-color: #f94144;
+  box-shadow: 0 0 0 2px rgba(249, 65, 68, 0.15);
+}
+/* Winded: it has been running too long and the button starts sagging. */
+.page-btn.dodge-btn.heat-tired {
+  border-color: #f9c74f;
+  box-shadow: 0 0 0 2px rgba(249, 199, 79, 0.2);
+  opacity: 0.9;
+}
+/* Given up / retired — calm, warm, and catchable. */
+.page-btn.dodge-btn.heat-saint {
+  border-color: #90be6d;
+  box-shadow: 0 0 0 2px rgba(144, 190, 109, 0.25);
+}
+
+/* The label is wrapped so wobble/panting can animate a transform of their
+   own without touching the button's, which the dodge positioning owns. */
+.dodge-face {
+  display: inline-block;
+}
+
+.page-btn.dodge-btn.heat-tired .dodge-face {
+  animation: dodge-pant 0.5s ease-in-out infinite;
+}
+
+.page-btn.dodge-btn.heat-saint .dodge-face {
+  animation: dodge-sigh 2.4s ease-in-out infinite;
+}
+
+@keyframes dodge-pant {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(1px) scaleY(0.94); }
+}
+
+@keyframes dodge-sigh {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-1.5px); }
+}
+
+/* Dust kicked up where the button was standing a moment ago, so a jump reads
+   as "it ran off that spot" rather than "the layout glitched". Appended to
+   <body> for the same reason the confetti is — see below. */
+.dodge-puff {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(120, 120, 160, 0.35);
+  pointer-events: none;
+  z-index: 9998;
+  animation: dodge-puff-out 0.45s ease-out forwards;
+}
+
+@keyframes dodge-puff-out {
+  from { transform: translate(-50%, -50%) scale(0.5); opacity: 0.7; }
+  to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+
+/* Taunt bubble anchored above the runaway Next button — a child of the
+   button itself, so it automatically travels with it via normal DOM
+   nesting whenever the button's own transform repositions it. */
+.dodge-taunt {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  margin-bottom: 6px;
+  transform: translate(-50%, 4px);
+  background: var(--text-dark);
+  color: #fff;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 5;
+}
+.dodge-taunt.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* The one-off gotcha line after the fake surrender — bigger, red, and given
+   a pop so it lands differently from the ordinary running taunts. */
+.dodge-taunt.big {
+  background: var(--accent-red);
+  font-size: 13px;
+  padding: 4px 12px;
+}
+
+.dodge-taunt.big.show {
+  animation: dodge-taunt-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes dodge-taunt-pop {
+  from { transform: translate(-50%, 0) scale(0.6); }
+  to { transform: translate(-50%, 0) scale(1); }
+}
+
+/* Confetti burst for catching the runaway button mid-chase. Appended to
+   <body> (not the button) so .content-card's overflow:hidden can't clip it. */
+.dodge-confetti {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  pointer-events: none;
+  z-index: 9999;
+  animation: dodge-confetti-fly 0.65s ease-out forwards;
+}
+@keyframes dodge-confetti-fly {
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(200deg);
+    opacity: 0;
+  }
+}
+
+.page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* The current page is the live portal's sky blue, not the indigo used for
+   primary actions — it reads as a position marker rather than a button you
+   are meant to press. */
+.page-btn.active {
+  background: var(--page-active);
+  border-color: var(--page-active);
+  color: #fff;
+}
+
+.page-ellipsis {
+  padding: 0 4px;
+  color: var(--text-muted);
+}
+
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.page-size-select {
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-dark);
+  background: #fff;
+  outline: none;
+}
+
+/* ---------- Modal ---------- */
+
+/* Slide-in-from-right drawer */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 13, 40, 0.25);
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Fixed width for every drawer in the project — do not vary per content type */
+.modal {
+  background: #fff;
+  width: 100%;
+  max-width: var(--drawer-width);
+  height: 100%;
+  box-shadow: -8px 0 28px rgba(16, 16, 90, 0.18);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+}
+
+.modal-overlay.open .modal {
+  transform: translateX(0);
+}
+
+/* ---------- Centered popup — deliberate exception to the drawer convention.
+   Used for confirm dialogs and save previews. ---------- */
+
+.modal-overlay.popup-overlay {
+  align-items: center;
+  justify-content: center;
+}
+
+.popup-box {
+  background: #fff;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 20px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  transform: scale(0.94);
+  opacity: 0;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.modal-overlay.popup-overlay.open .popup-box {
+  transform: scale(1);
+  opacity: 1;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 26px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.modal-close:hover {
+  background: var(--bg-panel);
+}
+
+.modal-body {
+  padding: 22px 26px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* ---------- History (card design, not a table) ---------- */
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.history-entry-label {
+  font-size: 11px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.history-card {
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 10px 12px;
+}
+
+.history-card table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-card td {
+  padding: 6px 0;
+  font-size: 14px;
+  vertical-align: baseline;
+}
+
+.history-row-label {
+  white-space: nowrap;
+  padding-right: 16px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.history-card .history-row-sep {
+  padding: 6px 8px;
+  color: var(--text-muted);
+}
+
+.history-row-value {
+  width: 100%;
+  color: var(--text-dark);
+  font-weight: 600;
+  word-break: break-word;
+}
+
+/* Every multi-row list on city-summary.html (Mapped Hotels, each
+   supplier's mapped cities), plus country-system.html's own summary
+   drawer. Previously a single comma/br-joined line per card, hard to tell
+   where one entry ended and the next began with more than a couple of
+   rows. A real bordered table with a numbered "#" column makes each row
+   unambiguous — shared/generic, not tied to any one entity type. */
+.summary-list-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+
+.summary-list-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.summary-list-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-color);
+  vertical-align: middle;
+  font-size: 13px;
+  word-break: break-word;
+}
+
+.summary-list-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.summary-list-table tbody tr:nth-child(odd) {
+  background: var(--bg-panel);
+}
+
+/* Active/Inactive as a green/red bar on the row's left edge instead of a
+   Status column — same signal the mapping screens' candidate rows carry,
+   and one less column of chrome in a table that is read, not worked.
+   Painted as an inset shadow rather than a border: under
+   border-collapse:collapse a real border on an edge cell is drawn straddling
+   the table's own edge line, so it hung ~1.5px further left than the header
+   block above it and the two rows' left edges didn't agree. A shadow paints
+   strictly inside the cell, flush with the header, and takes no layout
+   space — so the cell keeps .data-table's standard 20px padding and the row
+   numbers sit exactly where they do in a row with no bar at all. */
+.summary-list-row--active td:first-child {
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.summary-list-row--inactive td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent-red);
+}
+
+/* Serial-number column ("#"), shared by every table that carries one — the
+   list pages' .data-table and the Summary popup's. It numbers rows by
+   their position in the whole result, not within the page, so row 11 on
+   page 2 reads 11. */
+/* The Action column is the only right-aligned header in the table: it
+   labels controls rather than data, and pushing it to the trailing edge
+   separates it from the four columns of readable content to its left. */
+.data-table thead th.table-action {
+  text-align: right;
+}
+
+.table-num {
+  width: 24px;
+  /* Three-digit row numbers are normal once a list pages past 99 — without
+     this they wrap inside the 24px column instead of widening it. */
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.summary-list-name {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.summary-list-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* ---------- History card v2: User/Email + Date/Time, Description ---------- */
+
+/* table-layout:fixed (with an explicit width on the datetime column below)
+   is required here, not just width:100% on the value cell — under the
+   default auto layout, a table sizes its columns to fit unbroken
+   (white-space:nowrap) content instead of respecting a percentage width,
+   so a long value would just grow the table/drawer instead of clipping. */
+.history-card-v2 {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.history-card-v2 td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.history-card-v2 .history-user-row td {
+  padding-top: 5px;
+  padding-bottom: 1px;
+}
+
+.history-card-v2 .history-email-row td {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Name + Date share one look, Email + Time share another — each row reads
+   as one visual pair rather than two mismatched fonts side by side. */
+.history-user-name .truncatable-text,
+.history-user-row .history-datetime-cell {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.history-user-email .truncatable-text,
+.history-email-row .history-datetime-cell {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.history-datetime-cell {
+  width: 105px;
+  text-align: right;
+  white-space: nowrap;
+  padding-left: 12px;
+}
+
+.truncatable--historyvalue {
+  width: 100%;
+}
+
+.history-card-v2 .history-description-row td {
+  padding-top: 8px;
+}
+
+.history-description-cell {
+  color: var(--text-dark);
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.history-op-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.history-op-line:last-child {
+  margin-bottom: 0;
+}
+
+/* Stacks multiple descriptions under one shared operation pill, when a
+   batch group has several entries with the same operation — see
+   renderHistoryDescriptionLines() in js/app.js. Looser gap than
+   .history-op-desc-entry's own internal gap below, so entry boundaries
+   still read as the primary grouping even when every entry only has one
+   line (no divider needed to tell those apart, just breathing room). */
+.history-op-desc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* One history entry's own lines (its description split on
+   HISTORY_LINE_BREAK) — kept visually tight so they read as one thought,
+   and separated from the next entry by a dashed divider whenever a cluster
+   has more than one entry. Without this, a 2-entry Remap cluster (each
+   entry itself 2 lines) rendered as 4 flat, identical-looking lines with no
+   way to tell where one entry ended and the next began. */
+.history-op-desc-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-op-desc-entry:not(:last-child) {
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin-bottom: 6px;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  outline: none;
+  color: var(--text-dark);
+}
+
+.form-group input:focus {
+  border-color: var(--accent-blue);
+  box-shadow: 0 0 0 3px rgba(43, 62, 209, 0.12);
+}
+
+.form-group input:disabled {
+  background: var(--bg-panel);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+/* Not scoped under .form-group — also used standalone for a small muted
+   status note outside a form (e.g. the Save row hint on the mapping pages). */
+.hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 26px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-panel);
+  flex-shrink: 0;
+}
+
+/* Buttons inside a drawer or popup take the same tokens as the ones in a
+   card toolbar. They were shrink-wrapping their labels — a Cancel/Save
+   pair rendered 80px beside 125px, and every one of them stood 39px tall
+   against the project's 38 — which is exactly the raggedness the fixed
+   widths exist to prevent. min-width rather than width: a label longer
+   than the token grows past it instead of clipping, which is the "fixed
+   whenever possible" escape hatch, and the common pairs (Cancel/Close/
+   Continue/Map/Unmap) all land on the same 120. Row-action icon buttons
+   are .action-btn, not .btn, so they keep their own compact size. */
+.modal .btn,
+.popup-box .btn {
+  min-width: var(--btn-width);
+  height: var(--control-height);
+  justify-content: center;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.btn-secondary {
+  background: #fff;
+  border-color: var(--border-color);
+  color: var(--text-dark);
+}
+
+.btn-secondary:hover {
+  background: var(--bg-panel);
+}
+
+.btn-primary {
+  background: var(--btn-primary-bg);
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: var(--btn-primary-bg-hover);
+}
+
+.btn-danger {
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
+}
+
+.btn-danger:hover {
+  background: var(--btn-danger-bg-hover);
+}
+
+.toast {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  min-width: 320px;
+  max-width: 400px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: var(--success);
+  color: #fff;
+  padding: 16px 40px 16px 16px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  transform: translateX(24px);
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 300;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.toast.error {
+  background: var(--accent-red);
+}
+
+.toast-icon {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+}
+
+.toast-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast-title {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+
+.toast-message {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.toast-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #fff;
+  opacity: 0.85;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+}
+
+.toast-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* ---------- Solid status pill (e.g. Active/Inactive) ---------- */
+
+.pill {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.pill.success {
+  background: var(--success-deep);
+}
+
+.pill.danger {
+  background: var(--danger-deep);
+}
+
+.pill.info {
+  background: var(--accent-blue);
+}
+
+.pill.neutral {
+  background: var(--text-muted);
+}
+
+.pill.warning {
+  background: var(--warning-deep);
+}
+
+/* Sharp corners for operation pills (History card description lines) — the
+   default .pill is fully rounded, used for Status/Type indicators. */
+.pill.operation-pill {
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+/* ---------- Dashboard ---------- */
+
+.dashboard-layout {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 4px;
+}
+
+/* Every dashboard section wears the same card shell and the same head, so
+   four peer sections read as four peers. The old screen put "System" in a
+   bare heading outside a card and the other three in in-card <h2>s at the
+   same size and weight, which made equals look like two tiers. */
+.dash-card {
+  margin-top: 0;
+  flex: none;
+}
+
+.dash-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.dash-head h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-dark);
+}
+
+.dash-head > svg {
+  color: var(--accent-blue);
+  flex-shrink: 0;
+}
+
+.dash-head-note {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Pushes the toolbar controls (supplier search + sort) to the right edge of
+   the head, so the heading and the controls share one row instead of the
+   controls needing a strip of their own. */
+.dash-head-spacer {
+  flex: 1;
+  min-width: 12px;
+}
+
+/* The Suppliers head puts a search box and a sort dropdown side by side, so
+   both take the project's standard control width and height rather than
+   shrink-wrapping to their own content — same rule .filter-field applies
+   inside the filter panels, restated here because these two controls live
+   in a card head instead. The width has to reach .searchable-select, the
+   wrapper app.js builds around every <select>; .filter-select alone never
+   does. */
+.dash-head .toolbar-search,
+.dash-head .searchable-select,
+.dash-head .searchable-select-trigger {
+  width: var(--control-width);
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.dash-head .toolbar-search,
+.dash-head .searchable-select-trigger {
+  height: var(--control-height);
+  box-sizing: border-box;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* ---------- Quiet navigating labels ---------- */
+
+/* Every stat label on this dashboard doubles as a link into the screen
+   behind it, which is why the page carries no separate "links" block. The
+   catch is that at rest these read exactly like the static text around them
+   — same colour, same weight, no underline — so the only affordance was the
+   cursor, which you only get after you have already guessed there was
+   something to hover. A dotted underline says "this goes somewhere" from
+   across the page while keeping the labels quiet: turning them all
+   accent-blue would give micro-labels the loudest colour on the card and
+   flatten the hierarchy their muted tone exists to create. It goes solid
+   and blue on hover, so the resting hint and the active state are the same
+   gesture at two strengths.
+   Explicitly NOT applied to .stat-tile-action or .supplier-open-link — those
+   are already blue, already carry an icon or an arrow, and were never the
+   ones going unnoticed. */
+a.hero-metric-label,
+a.stat-tile-label,
+a.metric-chip-label {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: #b4b4c6;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+a.hero-metric-label:hover,
+a.stat-tile-label:hover,
+a.metric-chip-label:hover {
+  color: var(--accent-blue);
+  text-decoration-style: solid;
+  text-decoration-color: currentColor;
+}
+
+/* Keyboard users got nothing but the browser default, which the card's own
+   overflow could clip. */
+a.hero-metric-label:focus-visible,
+a.stat-tile-label:focus-visible,
+a.metric-chip-label:focus-visible,
+a.stat-tile-action:focus-visible,
+a.supplier-open-link:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* ---------- Coverage hero ---------- */
+
+/* The one number this screen exists to answer — how much of every supplier's
+   data is mapped into the system — sized so it is read first, with the three
+   per-entity rows that decompose it sitting beside it rather than a scroll
+   away. */
+.dash-hero {
+  display: grid;
+  grid-template-columns: 240px minmax(240px, 1fr) minmax(220px, 0.85fr);
+  gap: 28px;
+  padding: 22px 24px;
+  align-items: center;
+}
+
+.hero-ring-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.hero-ring {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.hero-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.hero-ring-track {
+  stroke: var(--bg-panel);
+}
+
+/* One stroked arc whose length is set from JS via stroke-dasharray, not a
+   stack of wedges — a single path keeps the rounded cap and can animate up
+   from zero on load without any of the seams a multi-segment ring gets. */
+.hero-ring-fill {
+  stroke: var(--accent-blue);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.hero-ring-pct {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text-dark);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-ring-unit {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Full-width closing line for the whole hero, not a caption pinned under the
+   dial. It spans every column, so it stays on one line at any width the card
+   realistically gets instead of wrapping inside a 230px gutter. */
+.hero-caption {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.hero-caption strong {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+.hero-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+/* The meter column takes a floor, not minmax(0, 1fr): the label, value and
+   action columns are all content-sized, so on a narrow card 1fr resolves to
+   zero and the bar silently disappears while the numbers still look fine.
+   A floor makes the row overflow-and-wrap in the worst case instead, which
+   is visible and fixable rather than quietly wrong. */
+.hero-metric {
+  display: grid;
+  grid-template-columns: 84px minmax(48px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.hero-metric-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.hero-metric-value {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-metric-value strong {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+/* ---------- Supplier-health split ---------- */
+
+/* With 54 suppliers, "who is doing badly" is a shape question, not a list
+   question — one stacked bar answers it before any row is read. */
+/* Third column on a wide card, so the ring, the split it decomposes into,
+   and the population shape behind it are read left to right on one line —
+   and no bar has to stretch 600px to fill a row of its own. Below 1100px it
+   drops under the breakdown and the divider moves to its top edge. */
+.hero-health {
+  padding-left: 28px;
+  border-left: 1px solid var(--border-color);
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.hero-health-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 8px;
+}
+
+.health-stack {
+  display: flex;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bg-panel);
+}
+
+/* A bucket that exists must be visible. One supplier out of 54 is 1.8% of a
+   220px bar — under 4px, and the rounded end shaves what is left of it, so
+   a real category reads as "none". The floor keeps any non-empty bucket
+   legible; the hairline is drawn with a box-shadow rather than a gap or a
+   border so it costs the segment no width. Segments with a floor make the
+   bar slightly longer than its parts, which is the right trade here: this
+   bar answers "which categories exist and roughly how big", and the exact
+   counts are spelled out in the legend directly below it. */
+.health-stack span,
+.star-stack span {
+  display: block;
+  height: 100%;
+  min-width: 6px;
+  transition: width 0.6s ease;
+}
+
+.health-stack span + span,
+.star-stack span + span {
+  box-shadow: -1.5px 0 0 0 var(--bg-card);
+}
+
+.health-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.health-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.health-legend-item strong {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+.health-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.health-dot.tier-good { background: var(--success); }
+.health-dot.tier-warn { background: #e0930f; }
+.health-dot.tier-low { background: var(--accent-red); }
+.health-dot.tier-empty { background: #b9b9cd; }
+
+/* ---------- System stat tiles ---------- */
+
+/* Fixed at two columns rather than auto-fit. Now that this card shares a row
+   with Star Ratings it is about half-width, and auto-fit resolved to three
+   across at wide viewports — leaving the fourth tile alone on its own line
+   beside a stretch of empty card. Two columns give a stable 2x2 at every
+   width the card takes, which also keeps this row's height predictable
+   instead of jumping as the tiles re-wrap. */
+.stat-tile-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px 20px;
+  /* Takes whatever height the card was given and centres the tiles in it,
+     so when Star Ratings beside it is the taller card the tiles sit in the
+     middle rather than clinging to the top with a gap underneath. */
+  flex: 1;
+  align-content: center;
+}
+
+/* No shadow at rest: these tiles sit inside the System card, and a raised
+   card inside a card is two frames around one thing. The hover lift keeps
+   its shadow, so they still read as clickable. */
+.stat-tile {
+  position: relative;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 15px 18px;
+  overflow: hidden;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+/* A 3px accent rail keyed to the tile's own icon color — enough to tell the
+   four tiles apart at a glance without giving each one a different card. */
+.stat-tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--tile-accent, var(--accent-blue));
+}
+
+.stat-tile:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.stat-tile-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stat-tile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-tile-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.stat-tile-value-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stat-tile-icon {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--tile-tint, rgba(43, 62, 209, 0.12));
+  color: var(--tile-accent, var(--accent-blue));
+}
+
+.stat-tile-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Each modifier sets the two custom properties the tile reads for its icon
+   chip AND its accent rail AND its micro-bar, so a tile's color lives in one
+   declaration instead of being repeated at three selectors. */
+.stat-tile-icon--blue {
+  --tile-accent: var(--accent-blue);
+  --tile-tint: rgba(43, 62, 209, 0.12);
+}
+
+.stat-tile-icon--cyan {
+  --tile-accent: var(--cyan-hover);
+  --tile-tint: rgba(25, 195, 230, 0.16);
+}
+
+.stat-tile-icon--navy {
+  --tile-accent: var(--navy-light);
+  --tile-tint: rgba(26, 26, 168, 0.1);
+}
+
+.stat-tile-icon--green {
+  --tile-accent: var(--success);
+  --tile-tint: rgba(26, 157, 92, 0.13);
+}
+
+.stat-tile-value {
+  font-size: 29px;
+  font-weight: 800;
+  color: var(--text-dark);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sub-line under a System tile describes SUPPLIER data while the value
+   above it is a SYSTEM count — the old wording ("163 rows · 54 suppliers")
+   read as though both belonged to the same number, so the scope word leads. */
+.stat-tile-sub {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.stat-tile-sub strong {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.stat-tile-bar {
+  display: block;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.stat-tile-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tile-accent, var(--accent-blue));
+}
+
+.stat-tile-action {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px 3px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(43, 62, 209, 0.1);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.stat-tile-action:hover {
+  background: var(--accent-blue);
+  color: #fff;
+}
+
+/* ---------- Two-column body ---------- */
+
+/* Suppliers is the substance of this screen, so it takes the wide column and
+   the two read-only panels stack in the narrow one. Full-width stacking put
+   an 870px bar chart on a 1440px screen and pushed everything else below the
+   fold for no gain. */
+/* stretch, not start: the two cards in this row are peers, and letting each
+   size to its own content left the shorter one floating against the taller
+   one's bottom edge. Both now take the row's height and distribute their own
+   contents into it — see .stat-tile-row and .star-rating-list below. */
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+/* Empty state for a list inside a dashboard card. */
+.dash-empty {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg-panel);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- Supplier rows ---------- */
+
+.supplier-summary-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.supplier-summary-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 12px;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border-color);
+  transition: background 0.15s ease;
+}
+
+.supplier-summary-card:hover {
+  background: #fafaff;
+}
+
+.supplier-summary-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.supplier-summary-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.supplier-summary-avatar.avatar-blue { background: var(--accent-blue); }
+.supplier-summary-avatar.avatar-cyan { background: var(--cyan-hover); }
+.supplier-summary-avatar.avatar-navylight { background: var(--navy-light); }
+.supplier-summary-avatar.avatar-navy { background: var(--navy); }
+
+.supplier-summary-name {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.supplier-summary-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.supplier-summary-overall {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The row's one link that isn't a list. Each metric label already opens that
+   supplier's own Country/City/Hotel list, so the row-level link used to
+   duplicate the Hotel label exactly; it now points at City Mapping instead —
+   the screen where a supplier's unmapped cities actually get resolved, and
+   the only destination on this row that wasn't already reachable from it. */
+.supplier-open-link {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-blue);
+  white-space: nowrap;
+}
+
+.supplier-open-link:hover {
+  text-decoration: underline;
+}
+
+.supplier-summary-metrics {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.metric-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.metric-chip-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.metric-chip-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.metric-chip-value {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-chip-value strong {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+/* ---------- Coverage meters (hero rows + supplier chips) ---------- */
+
+.coverage-meter-track {
+  display: block;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-panel);
+  overflow: hidden;
+}
+
+.coverage-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+
+.coverage-meter-fill.tier-good { background: var(--success); }
+.coverage-meter-fill.tier-warn { background: #e0930f; }
+.coverage-meter-fill.tier-low { background: var(--accent-red); }
+
+/* A supplier with no rows of a given kind has nothing to map, so it gets a
+   flat hatched rail and the words "No records" — never an empty red bar,
+   which is what the old screen drew and what put 50 blameless suppliers at
+   the top of Needs Attention. */
+.coverage-meter-track.is-empty {
+  background: repeating-linear-gradient(-45deg, var(--bg-panel) 0 4px, #e2e2ee 4px 8px);
+}
+
+.metric-chip.is-empty .metric-chip-value {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+/* ---------- Star ratings ---------- */
+
+/* One stacked bar plus a legend, not six full-width tracks — the mix is the
+   point, and half the buckets are empty in this data. */
+.star-stack {
+  display: flex;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--bg-panel);
+  margin: 16px 20px 0;
+}
+
+
+/* Centred rather than spread: the rows are separated by border-top on each
+   row after the first, so pushing them apart would strand every divider a
+   gap above the row it belongs to. Centring keeps the block contiguous and
+   puts the leftover height evenly above and below it. */
+.star-rating-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1;
+  padding: 10px 20px 16px;
+}
+
+.star-rating-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 12.5px;
+}
+
+.star-rating-row + .star-rating-row {
+  border-top: 1px solid var(--border-color);
+}
+
+.star-rating-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.star-rating-label {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.star-rating-count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.star-rating-pct {
+  min-width: 40px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--text-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.star-rating-row.is-zero .star-rating-label,
+.star-rating-row.is-zero .star-rating-pct {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.star-rating-row.is-zero .star-rating-swatch {
+  opacity: 0.3;
+}
+
+
+/* ---------- Dashboard skeletons ----------
+   Each card on the dashboard is fed by its own endpoint and reveals itself
+   the moment its own data lands, so each one holds its own placeholder in
+   the meantime. Same idea as the table skeleton above — draw the block that
+   is coming rather than a spinner — but the shapes here are a ring, a set
+   of tiles, a stacked bar and a list of supplier rows, so each placeholder
+   reuses the real layout classes of the block it stands in for and fills
+   them with bars. Nothing moves when the numbers arrive. */
+
+/* A placeholder is not a control: no hover lift on a tile that holds
+   nothing, no cursor on a row that isn't there yet. */
+.dash-skel {
+  pointer-events: none;
+}
+
+/* The real blocks wait behind `hidden`, which the UA stylesheet enforces at
+   a specificity every one of them beats (.dash-hero sets display:grid,
+   .star-rating-list display:flex). Without this they would all render at
+   once, underneath their own skeletons. */
+[data-loads][hidden] {
+  display: none !important;
+}
+
+/* Shapes the table skeleton has no equivalent for: the round supplier
+   avatars and legend dots, and the small square star swatches. */
+.dash-skel .skeleton-dot,
+.dash-skel .skeleton-square {
+  display: block;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--bg-panel) 25%, #e9ebf5 40%, var(--bg-panel) 60%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+.dash-skel .skeleton-dot {
+  border-radius: 50%;
+}
+
+.dash-skel .skeleton-square {
+  border-radius: 3px;
+}
+
+/* The coverage ring's own track, drawn as a bordered circle at the same
+   160px/14px the SVG uses. What's missing is exactly what hasn't arrived:
+   the arc on top of it. */
+.skel-ring {
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 14px solid var(--bg-panel);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+/* The star card's bar and legend arrive together, so their placeholder is
+   one block, and it takes the same column stretch .star-rating-list does. */
+.star-skel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* A bar is thinner than the line of text it replaces, and a row holding one
+   would collapse to the bar's height — so every placeholder row is pinned to
+   the height its filled version resolves to. This is what "nothing moves
+   when the data lands" costs: the numbers below are the real rows, measured.
+   They mirror the type scale directly above each block in this stylesheet,
+   so a font-size change there wants a look here. */
+.dash-skel .hero-metric {
+  min-height: 17px;
+}
+
+.dash-skel .hero-health-title {
+  min-height: 14px;
+}
+
+.dash-skel .health-legend-item {
+  min-height: 16px;
+}
+
+/* The caption is one centred line, so its bar is centred too. */
+.dash-skel .hero-caption {
+  min-height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Not the bare line height: these tiles stretch to the tallest in their grid
+   row, and the sub-line under the widest count wraps to two lines, so this
+   is where the four of them settle once their own text is in. */
+.dash-skel .stat-tile-content {
+  min-height: 90px;
+}
+
+.dash-skel .star-rating-row {
+  min-height: 29px;
+}
+
+.dash-skel .metric-chip-top {
+  min-height: 16px;
+  align-items: center;
+}
+
+/* These stand in for buttons rather than for text, so they take the button's
+   own height — min-height, because the widths carried on each one are inline
+   and a plain height would lose to them. */
+.dash-skel .pagination-controls .skeleton-bar {
+  min-height: 32px;
+}
+
+/* Rows fade toward the bottom of the supplier block, the same way the table
+   skeleton's do — a list continuing past the edge rather than one that is
+   exactly six long. */
+.dash-skel .supplier-summary-card:nth-child(n + 4) {
+  opacity: 0.55;
+}
+
+.dash-skel .supplier-summary-card:nth-child(n + 6) {
+  opacity: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-skel .skeleton-dot,
+  .dash-skel .skeleton-square {
+    animation: none;
+  }
+}
+
+/* ---------- Dashboard responsive ---------- */
+
+@media (max-width: 1240px) {
+  .dash-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The tiles get wider as the card does, so fewer of their sub-lines
+     wrap and the height they settle at drops with each breakpoint. */
+  .dash-skel .stat-tile-content {
+    min-height: 88px;
+  }
+}
+
+/* 1280, not 1100: the breakdown column carries four columns of its own now
+   (label, meter, value, mapping link), so the three-across hero needs real
+   width before it earns its keep. Below this the split drops underneath and
+   the breakdown gets the whole row. */
+@media (max-width: 1280px) {
+  .dash-hero {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  /* The split drops below the breakdown, so its divider moves from its left
+     edge to its top one and it spans both columns. */
+  .hero-health {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: 18px;
+    border-left: none;
+    border-top: 1px solid var(--border-color);
+  }
+  .health-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .dash-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  /* Two 215px tiles plus their gap no longer fit side by side here. */
+  .stat-tile-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .supplier-summary-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash-skel .stat-tile-content {
+    min-height: 84px;
+  }
+  .dash-head {
+    flex-wrap: wrap;
+  }
+  .dash-head-spacer {
+    display: none;
+  }
+  /* At this width the numbered pages wrap onto their own line and shove
+     Previous/Next apart. The numbers are the droppable half: Previous, Next
+     and the "Showing X - Y of Z" line still say where you are. */
+  .dashboard-layout .pagination-controls .page-btn:not(.nav),
+  .dashboard-layout .pagination-controls .page-ellipsis {
+    display: none;
+  }
+}
+
+/* ---------- Searchable select (every dropdown in the project) ---------- */
+
+/* inline-flex, not inline-block: an inline-block wrapper leaves a line-box
+   descender gap under its trigger, so every dropdown measured 39px tall
+   against the 38px its own trigger was set to — one pixel taller than the
+   text inputs beside it in the same form. It still shrink-wraps to its
+   content the way inline-block did, so nothing that relies on that
+   (see the width-stretching rules elsewhere) changes. */
+.searchable-select {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.searchable-select-native {
+  display: none !important;
+}
+
+.searchable-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+}
+
+.searchable-select-trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.searchable-select-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.searchable-select-trigger.placeholder .searchable-select-label {
+  color: var(--text-muted);
+}
+
+.searchable-select-caret {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+}
+
+.searchable-select.open .searchable-select-caret {
+  transform: rotate(180deg);
+}
+
+.searchable-select-panel {
+  position: fixed;
+  z-index: 1000;
+  display: none;
+  flex-direction: column;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  max-height: 280px;
+  overflow: hidden;
+}
+
+.searchable-select-panel.open {
+  display: flex;
+}
+
+.searchable-select-search {
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  padding: 10px 12px;
+  font-size: 14px;
+  outline: none;
+  color: var(--text-dark);
+  flex-shrink: 0;
+}
+
+.searchable-select-options {
+  overflow-y: auto;
+  padding: 4px;
+}
+
+/* Tooltip-style popover for openDetailPopover() — a floating card positioned
+   next to whatever button triggered it (see position() in app.js), not a
+   centered popup-box or sliding drawer. Always in the DOM/display:flex once
+   created; open state is opacity/transform + pointer-events, not
+   display:none, so it can animate in/out (mirrors .modal-overlay's own
+   opacity+visibility transition pattern, just scaled to a much smaller,
+   faster-moving element — see .searchable-select-caret's 0.15s for the same
+   "small UI element" timing precedent). A CSS custom property (--caret-left,
+   set in position()) places the caret triangle under whichever edge of the
+   trigger icon it should point at, even after the popover's own left offset
+   gets clamped to stay on-screen. */
+.detail-popover {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  padding: 14px 16px;
+  max-width: 340px;
+  max-height: 70vh;
+  overflow-y: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-4px) scale(0.97);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.detail-popover.caret-bottom {
+  transform: translateY(4px) scale(0.97);
+}
+
+.detail-popover.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+/* Caret triangle: two stacked pseudo-elements (a 1px-larger one in the
+   popover's own border color behind, a smaller one in its background color
+   in front) so the popover's 1px border appears to wrap around the caret
+   too, instead of the caret floating borderless off the box's edge. */
+.detail-popover::before,
+.detail-popover::after {
+  content: "";
+  position: absolute;
+  left: var(--caret-left, 20px);
+  width: 0;
+  height: 0;
+  border: 7px solid transparent;
+}
+
+.detail-popover::before {
+  border-width: 8px;
+  margin-left: -1px;
+}
+
+.detail-popover.caret-top::before {
+  top: -16px;
+  border-bottom-color: var(--border-color);
+}
+
+.detail-popover.caret-top::after {
+  top: -14px;
+  border-bottom-color: var(--bg-card);
+}
+
+.detail-popover.caret-bottom::before {
+  bottom: -16px;
+  border-top-color: var(--border-color);
+}
+
+.detail-popover.caret-bottom::after {
+  bottom: -14px;
+  border-top-color: var(--bg-card);
+}
+
+.detail-popover-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-popover-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+
+.detail-popover-value-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.detail-popover-value {
+  font-size: 14px;
+  color: var(--text-dark);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  flex: 1;
+  padding-top: 1px;
+}
+
+/* Copy button: reuses .info-icon-btn's existing ghost look (circular,
+   borderless, muted -> accent-blue on hover) instead of the bordered,
+   32px .action-btn meant for table row actions — lighter fits a tooltip
+   better. .copied briefly swaps the visible icon via the two stacked
+   spans in the button's markup (see flashCopied() in app.js). */
+.copy-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+}
+
+.copy-icon-btn:hover,
+.copy-icon-btn:focus-visible {
+  background: var(--bg-panel);
+  color: var(--accent-blue);
+}
+
+.copy-icon-btn .copy-icon-idle,
+.copy-icon-btn .copy-icon-done {
+  display: flex;
+}
+
+.copy-icon-btn .copy-icon-done {
+  display: none;
+  color: var(--success);
+}
+
+.copy-icon-btn.copied .copy-icon-idle {
+  display: none;
+}
+
+.copy-icon-btn.copied .copy-icon-done {
+  display: flex;
+}
+
+.searchable-select-option {
+  padding: 8px 10px;
+  font-size: 14px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text-dark);
+}
+
+.searchable-select-option:hover,
+.searchable-select-option.highlighted {
+  background: var(--bg-panel);
+}
+
+.searchable-select-option.selected {
+  font-weight: 600;
+  color: var(--accent-blue);
+}
+
+/* Same warning tint as .merge-list-item.mapped-elsewhere, for a select
+   option a page has flagged data-mapped="true" (already mapped elsewhere). */
+.searchable-select-option.mapped-elsewhere {
+  background: rgba(200, 121, 13, 0.1);
+}
+
+.searchable-select-option.mapped-elsewhere:hover,
+.searchable-select-option.mapped-elsewhere.highlighted {
+  background: rgba(200, 121, 13, 0.2);
+}
+
+.searchable-select-empty {
+  padding: 14px 10px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* ---------- Modal tabs: generic two-or-more tab strip ---------- */
+
+.modal-tabs {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.modal-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 13px;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.modal-tab.active {
+  border-bottom-color: var(--accent-blue);
+}
+
+.modal-tab-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.modal-tab.active .modal-tab-label {
+  color: var(--accent-blue);
+}
+
+.modal-tab-panel:not(.active) {
+  display: none;
+}
+
+/* ---------- Merge candidate checklist ---------- */
+
+.merge-list {
+  max-height: 220px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+/* Trailing row inside a scrollable checklist (hotel-mapping.html's
+   #hotelMapList) that IntersectionObserver watches to trigger loading the
+   next page — blank/invisible until .is-loading is toggled on, so nothing
+   is visible until the user actually scrolls to the bottom. */
+.hotel-list-scroll-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 24px;
+  padding: 8px 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.scroll-status-spinner {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--accent-blue);
+  border-radius: 50%;
+  animation: hotel-scroll-spin 0.7s linear infinite;
+}
+
+.hotel-list-scroll-status.is-loading {
+  min-height: 40px;
+}
+
+.hotel-list-scroll-status.is-loading .scroll-status-spinner {
+  display: inline-block;
+}
+
+@keyframes hotel-scroll-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hotel-list-scroll-status--end {
+  border-top: 1px solid var(--border-color);
+  padding: 10px 0;
+}
+
+/* Bounded, independently-scrollable box for country-system.html's own
+   mapping-summary drawer, whose lists sit inside a narrow drawer and so
+   need a cap of their own. city-system.html's Summary popup deliberately
+   does NOT use this — it renders the project's own .data-table inside the
+   popup body, which is the single scrolling surface there. */
+.summary-list-scroll {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* label.merge-list-item is listed alongside the plain class selector so a
+   row rendered as an actual <label> (the checkbox-list rows) keeps its flex
+   layout even inside a .form-group ancestor — .form-group label (line
+   ~1146) is a class+tag selector, which otherwise outranks a class-only
+   .merge-list-item and silently forces display:block on the row. */
+.merge-list-item,
+label.merge-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13.5px;
+}
+
+.merge-list-item:last-child {
+  border-bottom: none;
+}
+
+.merge-list-item input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* Padlock standing in for the checkbox on hotel-mapping.html's checklist
+   rows whose hotel already has the pinned city as its primary — those are
+   mapped by definition and this screen does not unmap them, so the row is
+   shown rather than asked about. Exactly the checkbox's own 16px box, so
+   swapping one for the other leaves every name in the list starting on the
+   same column. */
+.merge-list-item .row-lock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  /* The checkbox it stands in for is 16px wide but does not occupy 16px: the
+     browser's own stylesheet puts `margin: 3px 3px 3px 4px` on a checkbox and
+     nothing here resets it, so its real slot is 23px and its box starts 4px
+     in. The lock copies those horizontal margins so the name column lands on
+     the same x in both kinds of row. Resetting the checkbox's margin instead
+     would have been tidier and would also have shifted every existing row on
+     every list using .merge-list-item. Vertical margins are not copied —
+     the row centres its items. */
+  margin: 0 3px 0 4px;
+  color: var(--text-muted);
+}
+
+/* Same idea at the other end of the row: Already Mapped's primary rows drop
+   their Unmap button entirely rather than showing a disabled one, and this
+   holds the space it occupied (12px row padding + 32px .action-btn + the
+   row's 10px gap) so those rows still end on the column every other row
+   ends on. Without it the names run 54px further right than their
+   neighbours', which reads as a broken row rather than a deliberate one. */
+.merge-list-item--no-actions {
+  padding-right: 54px;
+}
+
+/* Left-padding fix for the same rows, and worth knowing before adding any
+   other non-<label> row to these checklists. The active/inactive edge bar
+   below trades 3px of the row's left padding for its own border, but
+   `label.merge-list-item`'s padding shorthand is an element+class selector
+   and outranks that class-only rule — so every <label> row in the checklist
+   silently keeps the full 12px and the trade never happens. A primary row is
+   a <div> (there is no control for a label to label), which lets the 9px
+   through and would sit its name 3px left of every other row in the list.
+   Matching the labels explicitly is the smaller change: making the edge-bar
+   rule win everywhere would move every existing row on the page.
+   Both class selectors are named rather than just `.merge-list-item--no-checkbox`
+   on its own: that would tie with the edge-bar rule at equal specificity and
+   lose on source order, since the bar is defined further down this file. */
+.merge-list-item--hotel-active.merge-list-item--no-checkbox,
+.merge-list-item--hotel-inactive.merge-list-item--no-checkbox {
+  padding-left: 12px;
+}
+
+.merge-list-item .meta {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Name line: truncates instead of wrapping/overflowing so a long city name
+   can never force horizontal scroll — full name still available via the
+   title="" tooltip set alongside this class. */
+.merge-list-item .meta .merge-list-name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Always its own line below the name (block, not inline) regardless of how
+   long the name above it is — this is what guarantees "supplier + address"
+   never collides with the name on one line. Also truncates rather than
+   overflowing, same reasoning as .merge-list-name above. */
+.merge-list-item .meta .sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* The "mapped elsewhere" row treatment (tint, note, locked checkbox) was
+   deleted with the many-to-many change: a supplier city's other mappings
+   neither block nor qualify what happens against the pinned city, so there
+   is nothing to warn about. */
+
+/* ---------- Remap confirmation (side-by-side compare) ---------- */
+
+.remap-subject {
+  font-size: 14px;
+  color: var(--text-dark);
+  margin-bottom: 14px;
+}
+
+.remap-compare {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.remap-box {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+}
+
+.remap-box-target {
+  border-color: var(--accent-blue);
+  background: rgba(43, 62, 209, 0.06);
+}
+
+.remap-box-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.remap-box-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-dark);
+  word-break: break-word;
+}
+
+.remap-arrow {
+  flex-shrink: 0;
+  color: var(--text-muted);
+  font-size: 18px;
+}
+
+/* The stacked .remap-batch-item blocks are gone with city-mapping.html's
+   Remap bucket. The single-item .remap-* compare boxes above stay — country
+   mapping is still one-to-one and keeps its remap confirmation. */
+
+/* ---------- City Mapping ---------- */
+
+/* Holds this page's single work panel. It used to stack two full-screen-tall
+   sections (pin + existing mapping above, supplier selection below) sized
+   through a --mapping-section-height custom property and joined by
+   scroll-snap; both of those are gone along with the top section, so this is
+   now a plain flex-constrained child of .main-content (flex:1; min-height:0,
+   the same nested-scroll convention .mapping-panel-body uses) whose one
+   child fills it. overflow-y stays for very small viewports, where the
+   panel's own min-height floor is taller than the space available. */
+.mapping-page-layout {
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Generic 2-column grid, used (via .mapping-layout-bottom below) for the
+   work panel's selected-list/checklist split. */
+.mapping-layout {
+  display: grid;
+  /* minmax(0, ...) not bare 1fr — a bare 1fr track's minimum width is its
+     content's natural size, so one wide, unbreakable child (e.g. a filter
+     dropdown) can force the whole grid, and the page, to scroll sideways
+     even though every text row inside already truncates correctly. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 20px;
+}
+
+/* city-mapping.html's single work panel: fills whatever height
+   .mapping-page-layout has, with a floor for very small screens. Replaces
+   the old explicit --mapping-section-height model, which existed only so
+   two stacked sections could each be exactly one screen tall. Selector is
+   the compound ".mapping-panel.mapping-work-panel" so its min-height
+   reliably beats .mapping-panel's own "min-height: 0" — same specificity
+   via a single class would come down to source order, which is fragile. */
+.mapping-panel.mapping-work-panel {
+  flex: 1;
+  min-height: 480px;
+}
+
+.mapping-layout-bottom {
+  margin-top: 16px;
+}
+
+/* Floating button cluster (top-right, fixed). It used to also hold the two
+   section-jump buttons; with one section per mapping screen only the Full
+   Screen toggle is left, but the cluster stays so both mapping pages keep
+   placing it identically. */
+.mapping-nav-fabs {
+  position: fixed;
+  top: 96px;
+  right: 32px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.mapping-nav-fab {
+  height: 38px;
+  padding: 0 16px 0 12px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mapping-nav-fab svg {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.mapping-nav-fab:hover {
+  background: var(--bg-panel);
+}
+
+/* Marks whichever button matches the section currently scrolled into view
+   (see the IntersectionObserver wiring in city-mapping.html). */
+.mapping-nav-fab.active {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  color: #fff;
+}
+
+.mapping-nav-fab.active svg {
+  color: #fff;
+}
+
+.mapping-nav-fab.active:hover {
+  background: var(--accent-blue);
+}
+
+/* Fixed width so the button doesn't resize under the cursor when its label
+   swaps between "Full Screen" and the longer "Exit Full Screen" — sized for
+   the longer of the two rather than to whichever is showing. */
+.mapping-chrome-toggle {
+  width: 152px;
+}
+
+/* Two buttons on these pages, so the cluster runs across rather than down:
+   stacked, the second button would hang into the panel below and sit on top
+   of the picker's own toggles. Side by side, the whole cluster stays in the
+   band between the topbar and the panel. */
+#cityMappingMain .mapping-nav-fabs,
+#hotelMappingMain .mapping-nav-fabs {
+  flex-direction: row;
+  align-items: center;
+}
+
+/* Full Screen means exactly that: the panel takes the whole display, so the
+   page's own padding goes and the card outline goes with it — a card reads
+   as a card only when there is page around it. The one thing kept is a slim
+   strip along the top for the floating cluster, which is the way back out
+   (and holds Save on hotel-mapping): it has to stay clear of the panel's
+   own top-right controls rather than float over them. 6 + the 38px button
+   height + 6 = 50. */
+#cityMappingMain.chrome-hidden,
+#hotelMappingMain.chrome-hidden {
+  padding: 50px 0 0;
+}
+
+#cityMappingMain.chrome-hidden .mapping-nav-fabs,
+#hotelMappingMain.chrome-hidden .mapping-nav-fabs {
+  top: 6px;
+  right: 16px;
+}
+
+/* This margin is the gap under the page title, and the title is hidden. */
+#cityMappingMain.chrome-hidden .mapping-page-layout,
+#hotelMappingMain.chrome-hidden .mapping-page-layout {
+  margin-top: 0;
+}
+
+/* Only the top border survives — it is the line under the control strip.
+   The others would draw a box around the edges of the display. */
+#cityMappingMain.chrome-hidden .mapping-panel,
+#hotelMappingMain.chrome-hidden .mapping-panel {
+  border-radius: 0;
+  border-left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
+/* hotel-mapping.html's Save, in the same floating cluster: filled navy
+   rather than the cluster's usual white, since it is the page's one
+   committing action and the button beside it only changes the view. Matches
+   .mapping-chrome-toggle's width so the two read as one pair. */
+.mapping-save-fab {
+  width: 152px;
+  justify-content: center;
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--text-on-navy);
+}
+
+.mapping-save-fab svg,
+.mapping-save-fab:hover svg {
+  color: var(--text-on-navy);
+}
+
+.mapping-save-fab:hover {
+  background: var(--navy-light);
+  border-color: var(--navy-light);
+}
+
+/* "Full Screen" toggle: swaps its own icon based on .active (not the
+   currently-viewed-section highlight above, which is applied to the other
+   two buttons only) — expand icon when off, collapse icon when on. */
+.mapping-chrome-toggle .icon-collapse {
+  display: none;
+}
+
+.mapping-chrome-toggle.active .icon-expand {
+  display: none;
+}
+
+.mapping-chrome-toggle.active .icon-collapse {
+  display: block;
+}
+
+/* Scoped to this page's own <main id="cityMappingMain"> rather than the
+   shared .main-content/.page-header classes, so toggling "Full Screen" here
+   can never affect any other page. */
+#cityMappingMain.chrome-hidden .page-header,
+#cityMappingMain.chrome-hidden .page-divider {
+  display: none;
+}
+
+/* Same Full Screen toggle, scoped to hotel-mapping.html's own <main>. */
+#hotelMappingMain.chrome-hidden .page-header,
+#hotelMappingMain.chrome-hidden .page-divider {
+  display: none;
+}
+
+/* Full Screen takes the app's own top bar away as well, so the display is
+   left with the mapping page's work panel and nothing else (bar the
+   floating cluster that exits again). The topbar is a sibling of the page's
+   <main>, not a descendant, so this reaches it with :has() on the shell —
+   still keyed to the one <main> id belonging to the page doing the
+   toggling, so it can never hide the topbar on any other screen. Add the
+   page's own id here when a third screen gets the toggle. */
+.app-shell:has(#cityMappingMain.chrome-hidden) > .topbar,
+.app-shell:has(#hotelMappingMain.chrome-hidden) > .topbar {
+  display: none;
+}
+
+/* hotel-mapping.html's panel body is a .mapping-work-panel body like
+   city-mapping.html's, so it already picks up that rule's flex column — but
+   not its padding: this page's body is the 2x2 split, whose picker bands
+   and dividing rules have to reach the card's own edges. Each cell carries
+   its own padding instead (see .mapping-split-header / .mapping-split >
+   .mapping-bottom-col). */
+#hotelMappingBody {
+  padding: 0;
+}
+
+/* Green/red left bar replacing the old "Active"/"Inactive" text pill on
+   each hotel checkbox row (hotel-mapping.html only — every other
+   Active/Inactive pill in the project is a list-table cell, unrelated).
+   3px taken out of .merge-list-item's own 12px left padding so content
+   doesn't shift. */
+.merge-list-item--hotel-active,
+.merge-list-item--hotel-inactive {
+  padding-left: 9px;
+}
+
+.merge-list-item--hotel-active {
+  border-left: 3px solid var(--success);
+}
+
+.merge-list-item--hotel-inactive {
+  border-left: 3px solid var(--accent-red);
+}
+
+/* Same green/red left bar, on city-mapping.html's Map Supplier Cities
+   candidate checklist. */
+.merge-list-item--supplier-active,
+.merge-list-item--supplier-inactive {
+  padding-left: 9px;
+}
+
+.merge-list-item--supplier-active {
+  border-left: 3px solid var(--success);
+}
+
+.merge-list-item--supplier-inactive {
+  border-left: 3px solid var(--accent-red);
+}
+
+.mapping-bottom-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* hotel-mapping.html only: 50/50 columns instead of the shared 1fr/1.3fr
+   ratio above (city-mapping.html keeps that ratio). */
+#hotelMappingBody .mapping-layout-bottom {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* hotel-mapping.html's "Selected Hotels" panel: gives "Already Mapped" its
+   own bounded, independently-scrollable box — the IntersectionObserver root
+   for its scroll-triggered pagination (see renderAlreadyMappedSection/
+   observeAlreadyMappedScrollStatus) — with "New Selection" matched to it
+   (plain scroll, not paginated).
+
+   The bound is the box these two sections share rather than a height of
+   their own: they are an accordion (see the name="" on the <details> in
+   hotel-mapping.html), so exactly one is ever open, and a fixed 260px left
+   it scrolling its own rows with dead space underneath while the closed
+   section's header was the only other thing in the column. Open section
+   takes whatever the closed one's header does not. */
+.merge-list:has(> #alreadyMappedSection) {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+}
+
+#alreadyMappedSection[open],
+#newSelectionSection[open] {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#alreadyMappedSection[open] > .mapping-collapsible-header,
+#newSelectionSection[open] > .mapping-collapsible-header {
+  flex-shrink: 0;
+}
+
+/* Chrome wraps an open <details>' content in a ::details-content box of its
+   own, so the list is a grandchild there and the section's height stops at
+   that wrapper. Passing the fill through it keeps the list stretching in
+   Chrome; browsers without the pseudo-element never match this rule and
+   don't need to — there the list is already a direct flex item. */
+#alreadyMappedSection[open]::details-content,
+#newSelectionSection[open]::details-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#hotelAlreadyMappedList,
+#hotelNewSelectionList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Primary/Secondary scope filter on hotel-mapping.html's "Already Mapped"
+   list. A sibling *above* #hotelAlreadyMappedList rather than a row inside
+   it, for two reasons: that list is the IntersectionObserver root for the
+   section's scroll pagination, so anything rendered inside it would scroll
+   away mid-list and sit in the observer's own scroll area; and flex-shrink:0
+   here keeps the tabs pinned while the rows scroll under them. It lives
+   inside the <details>, so it only exists while the section is open --
+   which is exactly when it can be used.
+
+   Underline tabs, matching .modal-tab / .supplier-tab: this is a "which set
+   of rows am I looking at" switch, the same question those answer, and the
+   project already reads that idiom. Scaled down because this is the page's
+   narrowest column. Active state is --accent-blue like every other tab strip
+   here and deliberately not the --warning of the section header above it:
+   orange is that header's identity color, and an orange underline would read
+   as a status on the rows rather than as the tab you picked. */
+.list-scope-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Equal thirds so the strip keeps a fixed rhythm whatever the counts grow
+   to -- tabs that resize as the numbers change make the strip twitch on
+   every re-render. min-width:0 lets a label ellipsize rather than widen. */
+.list-scope-tab {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 2px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-scope-tab:hover:not(:disabled):not(.is-active) {
+  color: var(--text-dark);
+}
+
+.list-scope-tab.is-active {
+  color: var(--accent-blue);
+  border-bottom-color: var(--accent-blue);
+}
+
+.list-scope-tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.list-scope-count {
+  margin-left: 3px;
+  font-weight: 700;
+}
+
+/* Same role, city-mapping.html's "Map Supplier Cities" panel — its Already
+   Mapped list is scroll-paginated too (see renderAlreadyMappedSection/
+   observeAlreadyMappedScrollStatus), so it needs the same bounded,
+   independently-scrollable box to serve as the IntersectionObserver root;
+   New Selection matched to it (plain scroll, not paginated).
+
+   `flex: 1` rather than the fixed 260px this used to carry: these two are
+   an accordion now (see the name="" on the <details> in city-mapping.html),
+   so exactly one is ever open, and a fixed height left it scrolling its own
+   rows with dead space underneath while the closed section's header was the
+   only other thing in the column. */
+#alreadyMappedList,
+#newSelectionList {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* hotel-mapping.html's work panel: a 2x2 grid rather than a header row
+   above two columns — each column owns its picker and the list that picker
+   feeds, so the two questions on this screen are two visible halves. Row 1
+   holds both pickers, which is what keeps their bottom rules on one line
+   whatever either one's height turns out to be; row 2 holds the two lists
+   and takes the remaining height. No gap between the columns: the rules do
+   the separating, and a gap would leave them floating in dead space. */
+.mapping-split {
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  margin-top: 0;
+}
+
+/* Vertical rule down the whole panel: the right column's two cells each
+   carry it, so it runs unbroken through both rows. */
+.mapping-split > :nth-child(2n) {
+  border-left: 1px solid var(--border-color);
+}
+
+/* Collapsing the pickers: one control folds both away to their headings, so
+   the two lists take the height the fields were using. One control, not one
+   per picker — they share the grid's first row, so a picker collapsed alone
+   frees nothing. */
+/* A labelled button, not a bare chevron: on its own in a panel corner a
+   glyph reads as decoration, and this one changes the whole panel's shape.
+   Bordered pill so it is visibly a control against the header's white. */
+.picker-collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  margin-left: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-pill);
+  background: var(--bg-card);
+  color: var(--text-dark);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.picker-collapse-toggle:hover {
+  background: var(--bg-panel);
+}
+
+.picker-collapse-toggle .chevron {
+  color: var(--text-muted);
+}
+
+.picker-collapse-toggle .chevron {
+  transition: transform 0.15s ease;
+  transform: rotate(180deg);
+}
+
+.mapping-split.pickers-collapsed .picker-collapse-toggle .chevron {
+  transform: none;
+}
+
+.mapping-split.pickers-collapsed .mapping-pin-fields,
+.mapping-split.pickers-collapsed .mapping-scope-fields {
+  display: none;
+}
+
+.mapping-split.pickers-collapsed .mapping-scope-title,
+.mapping-split.pickers-collapsed .mapping-scope-titlerow {
+  margin-bottom: 0;
+}
+
+/* What the hidden fields hold, shown only while they are hidden — a
+   collapsed picker still has to say what it is working on. */
+.mapping-scope-summary {
+  display: none;
+}
+
+/* Its own line under the heading rather than trailing it: beside the
+   heading it had only the leftover width and lost the end of itself to an
+   ellipsis, and the end is where the search query and the toggles land. */
+/* Wraps onto as many lines as it needs — every value here stands for a
+   control that is currently hidden, so an ellipsis would drop exactly the
+   part the reader cannot otherwise check. Its own band under the heading,
+   a size down and behind a rule, so the two lines never read as one run of
+   text: the heading names the picker, this reports its state. */
+.mapping-split.pickers-collapsed .mapping-scope-summary {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 0;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  white-space: normal;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-dark);
+}
+
+/* "What this is" against "what it holds": the field's name is the quieter
+   half, so the values are what the eye lands on. */
+.scope-key {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Heading and button share the first line; the summary's 100% basis always
+   puts it on the next one. */
+.mapping-split.pickers-collapsed .mapping-scope-titlerow {
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 0;
+}
+
+.mapping-split.pickers-collapsed .mapping-scope-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Top-aligned, not centred: the two headings and the two field rows then
+   start on the same lines, which is what makes the pickers read as a pair.
+   Centring the shorter one against the taller row staggers all four. */
+.mapping-split-header {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+  min-width: 0;
+}
+
+.mapping-split > .mapping-bottom-col {
+  padding: 14px 20px 20px;
+}
+
+/* The heading line, with the right picker's two toggles riding its far end.
+   Wraps rather than compressing: on a narrow panel the toggles drop under
+   the heading instead of squeezing it. */
+.mapping-scope-titlerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+}
+
+.mapping-scope-titlerow .mapping-scope-title {
+  margin-bottom: 0;
+}
+
+/* A cell in the picker's field grid, beside the search the second one
+   governs. The pair sits on one line, bottom-aligned so it lands against
+   the control row rather than the label row above it. */
+.mapping-scope-toggles {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.mapping-scope-toggles .mapping-inline-toggle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Names what its own dropdowns do. Carries the weight of a section
+   heading rather than a field label, since the field labels beneath it
+   ("State", "City") repeat between the two groups. */
+.mapping-scope-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+/* Numbered because the groups are ordered: nothing can be found for step 2
+   until step 1 names a country. */
+.mapping-scope-step {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--text-on-navy);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* The country the second group inherits from the first. Reads as part of
+   the heading once it holds a real country; muted and lighter while it is
+   still the "pick a country" placeholder. */
+.mapping-scope-country {
+  color: var(--navy);
+}
+
+.mapping-scope-country.is-empty {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Both pickers lay their fields out on the same auto-fit grid of fixed
+   --control-width columns: each column is half the panel wide, so a picker
+   fits two or three fields on a line depending on the display, and wraps
+   the rest onto the next line at full control width rather than squeezing
+   every dropdown narrower than the project's standard. */
+.mapping-scope-fields,
+.mapping-split-header .mapping-pin-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, var(--control-width));
+  gap: 12px 16px;
+}
+
+.mapping-scope-fields .form-group {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+/* Same wrapper-stretch fix .mapping-pin-fields needs: .searchable-select is
+   inline-block and would otherwise shrink-wrap each trigger to its current
+   label, rendering the two columns at two different widths. */
+.mapping-scope-fields .searchable-select {
+  display: block;
+  width: 100%;
+}
+
+.mapping-scope-fields .filter-select {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The hotel-name search is one more field in this grid, so it fills its
+   column like the selects do — which means overriding both .toolbar-search's
+   240px min-width floor and .mapping-panel .toolbar-search's fixed
+   --control-width, neither of which knows it is in a grid track now. */
+.mapping-scope-fields .toolbar-search {
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+/* Makes the work panel's body a bounded flex column instead of the default
+   "auto-height content, scroll the whole body if it overflows" behavior
+   .mapping-panel-body normally has — scoped via this compound selector so
+   only this panel opts into it. #rightPanelContent (unique to this page) is
+   the direct child that actually holds the 3 rows (filters / grid / save
+   bar); it also needs to be a flex column, with only the grid allowed to
+   grow, so the whole chain below can properly shrink instead of ballooning
+   to fit hundreds of checklist rows (the classic flexbox "every ancestor
+   needs min-height:0" trap). */
+.mapping-work-panel .mapping-panel-body {
+  display: flex;
+  flex-direction: column;
+  /* No top padding: the supplier tab strip is the body's first child and
+     carries its own bottom border, so it reads as a second header row
+     butting against the header's own border. The usual 10px would leave a
+     dead band between two borders. The tabs' own 10px button padding still
+     keeps the labels off that line. */
+  padding-top: 0;
+}
+
+#rightPanelContent {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Supplier picker on city-mapping.html — a tab per supplier, replacing the
+   old "Select Supplier" dropdown. Underline-style like .modal-tabs rather
+   than a boxed segmented control, so it reads as "which set of data am I
+   looking at" instead of one more filter chip. */
+
+/* The strip and its overflow controls: arrows either side, filter box at
+   the end. All three are laid out here and hidden by the page's own JS when
+   every tab already fits. */
+/* No bottom margin: the work grid below carries its own 16px top margin, so
+   a margin here as well stacked into a 32px dead band under the tab strip's
+   border. */
+.supplier-tabs-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+/* Scrolls sideways rather than wrapping onto more rows: 50 suppliers on 5
+   wrapped rows would push the actual work off-screen, and a tab strip that
+   changes height as it filters is disorienting. scrollbar-width:none hides
+   the native bar — the arrows are the affordance. */
+.supplier-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-behavior: smooth;
+}
+
+.supplier-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Every tab is exactly the same width regardless of its label — a strip of
+   ragged tabs reads as noise, and with dozens of suppliers the eye needs a
+   fixed rhythm to scan. flex-shrink:0 keeps that width while scrolling; the
+   label ellipsizes rather than widening the tab. */
+.supplier-tab {
+  flex: 0 0 var(--supplier-tab-width, 150px);
+  width: var(--supplier-tab-width, 150px);
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.supplier-tab-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.supplier-tabs-arrow {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.supplier-tabs-arrow:hover:not(:disabled) {
+  color: var(--accent-blue);
+}
+
+.supplier-tabs-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Sized to the same 190px as every dropdown in the project, so the row's
+   right edge lines up with the filter controls below it. min-width:0 is
+   load-bearing — .toolbar-search's own 240px floor would otherwise win. */
+.supplier-tabs-search {
+  flex-shrink: 0;
+  width: var(--control-width);
+  min-width: 0;
+  height: var(--control-height);
+  align-self: center;
+}
+
+/* The same strip inside the Save preview: no arrows or filter box there
+   (a session spans a handful of suppliers, not fifty), so it just scrolls
+   if it ever needs to, and gets the margin the panel version doesn't. */
+.preview-supplier-tabs-bar {
+  margin-bottom: 16px;
+}
+
+/* ---------- Skeleton loading state (shared) ----------
+   Every list in this project that waits on a query shows the table that is
+   coming — shimmering bars where the values will be — rather than a spinner
+   beside the word "Loading". The columns are always known before the query
+   runs, so drawing them costs nothing, and the placeholder then occupies
+   the same shape as the result: nothing moves when the rows land. Built by
+   skeletonRowsHtml()/withTableLoading() in js/app.js. */
+.skeleton .skeleton-bar {
+  display: block;
+  width: 60%;
+  height: 11px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--bg-panel) 25%, #e9ebf5 40%, var(--bg-panel) 60%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+/* The row-number column is a short stub, not a line of "text". */
+.skeleton .table-num .skeleton-bar {
+  width: 14px;
+}
+
+/* Rows fade toward the bottom of the block, so the placeholder reads as a
+   list continuing past the edge rather than one that is exactly six long. */
+.skeleton tbody tr:nth-child(n + 4) {
+  opacity: 0.55;
+}
+
+.skeleton tbody tr:nth-child(n + 6) {
+  opacity: 0.3;
+}
+
+
+/* The mapping screens' checklists wait on the same kind of query, with no
+   table to draw: pinning a city, filtering it or searching it fetches rows,
+   so the placeholder is the checklist that is coming. Its rows are ordinary
+   .merge-list-item, so the rhythm is the real one; the min-height is what
+   holds a row up, since the name and sub-line inside it are blocks that
+   would otherwise collapse onto the bars they hold. Built by
+   skeletonListRowsHtml() in js/app.js. */
+.skeleton .merge-list-item {
+  min-height: 56px;
+  pointer-events: none;
+}
+
+/* A square standing in for a control rather than for a line of text — the
+   checkbox at the head of every checklist row. */
+.skeleton .skeleton-box {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--bg-panel) 25%, #e9ebf5 40%, var(--bg-panel) 60%);
+  background-size: 300% 100%;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+/* Same fade as the table skeleton's lower rows: a list continuing past the
+   edge rather than one that is exactly six long. */
+.skeleton .merge-list-item:nth-child(n + 5) {
+  opacity: 0.55;
+}
+
+.skeleton .merge-list-item:nth-child(n + 7) {
+  opacity: 0.3;
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+
+/* A shimmer is decoration, not information — the aria-busy on the block is
+   what actually announces the wait, so it can stop moving entirely. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton .skeleton-bar,
+  .skeleton .skeleton-box {
+    animation: none;
+  }
+}
+
+
+/* ---------- Supplier visibility menu (city-mapping.html) ----------
+   Which suppliers the tab strip carries, chosen once and remembered. Rides
+   the .mapping-nav-fab stack in the top right corner, so it reads as one of
+   this screen's view controls rather than as another filter inside the
+   panel. */
+.supplier-visibility {
+  position: relative;
+}
+
+/* The count is this control's whole state at a glance — "4/4" says nothing
+   is hidden without opening anything. */
+.supplier-visibility-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-panel);
+  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.supplier-visibility.open .supplier-visibility-toggle {
+  border-color: var(--accent-blue);
+}
+
+/* Anchored to the button's right edge: the stack it sits in is pinned to the
+   right of the viewport, so opening leftward is the only direction with
+   room. */
+.supplier-visibility-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  z-index: 41;
+}
+
+.supplier-visibility-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.supplier-visibility-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: auto;
+}
+
+.supplier-visibility-bulk {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent-blue);
+  cursor: pointer;
+}
+
+.supplier-visibility-bulk:hover {
+  text-decoration: underline;
+}
+
+/* Capped and scrolling: dozens of suppliers is the case this control exists
+   for, and a menu taller than the viewport cannot be closed from its own
+   bottom edge. */
+.supplier-visibility-list {
+  max-height: 264px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.supplier-visibility-option {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.supplier-visibility-option:hover {
+  background: var(--bg-panel);
+}
+
+.supplier-visibility-option input {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.supplier-visibility-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Mapping Summary popup (city-system.html) ---------- */
+
+/* The summary's one tab row: a pinned Hotels tab, the supplier tabs
+   scrolling after it, and Find supplier pinned at the far end. Only the
+   middle scrolls — the two controls that must always be reachable are the
+   two the row holds in place. Sticky, so the tabs stay put while a long
+   table scrolls under them; the background is what stops rows showing
+   through it. */
+.summary-tabs-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  /* Above .data-table's own sticky header (z-index 2), which stops just
+     below this row rather than sliding under it. */
+  z-index: 3;
+  background: #fff;
+}
+
+/* The tab row is the first thing in the popup and sits flush under its
+   header — .modal-body's usual top padding would only put an empty band
+   above the tabs, which the sticky row would then have to paint over
+   anyway. The sides and bottom keep the standard padding. */
+#summaryModal .modal-body {
+  padding-top: 0;
+}
+
+/* The project's standard pagination footer, pinned to the bottom edge of
+   the popup (a sibling of the scrolling body, exactly as .content-card
+   holds its own footer below .table-wrap) rather than trailing the last
+   row. Padded to line up with the body's content above it, and rounded so
+   it can't square off the popup's bottom corners. */
+#summaryModal .table-footer {
+  padding-left: 26px;
+  padding-right: 26px;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+/* Nothing renders when a tab has no rows at all, so the border the footer
+   carries would otherwise float under an empty state on its own. */
+#summaryModal .table-footer:empty {
+  display: none;
+}
+
+/* .table-wrap is a scroll container on a list page; here the popup body is
+   the only thing that scrolls, and a nested scroller would also break the
+   sticky header below (a <thead> sticks to its own scrollport, and this
+   one never scrolls). */
+#summaryPanelBody .table-wrap {
+  overflow: visible;
+}
+
+/* The table's sticky header stops below the sticky tab row instead of
+   under it — the row publishes its own measured height as
+   --summary-tabs-h (see syncSummaryTabsHeight() in city-system.html). */
+#summaryPanelBody .data-table thead th {
+  top: var(--summary-tabs-h, 0px);
+}
+
+/* Pinned outside the scrolling strip: Hotels is not one of the suppliers,
+   and it stays reachable however far the strip is scrolled. The divider is
+   what tells the eye where the fixed entry ends and the scrolling group
+   begins. */
+.summary-hotels-tab {
+  border-right: 1px solid var(--border-color);
+  margin-right: 4px;
+}
+
+/* Project control width, and min-width:0 to beat .toolbar-search's own
+   240px floor. */
+
+/* The filter lives in the popup's header, so the title takes the row's slack
+   and the menu sits beside Close — .modal-header is space-between, which
+   with three children would strand it in the middle of the row instead. */
+#summaryModal .modal-header {
+  gap: 14px;
+}
+
+#summaryModal .modal-header h3 {
+  margin-right: auto;
+  min-width: 0;
+}
+
+/* The same menu city-mapping.html carries, sitting in the Summary popup's
+   header beside Close instead of riding a floating fab — so its trigger is
+   sized like the popup's own controls rather than like a pill button. Its
+   menu opens over the sticky tab row below it, which the shared
+   .supplier-visibility-menu z-index already clears. */
+.summary-supplier-visibility {
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.summary-visibility-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--control-height);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: #fff;
+  color: var(--text-dark);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.summary-visibility-btn:hover {
+  background: var(--bg-panel);
+}
+
+.summary-visibility-btn svg {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.summary-supplier-search {
+  flex-shrink: 0;
+  width: var(--control-width);
+  min-width: 0;
+  height: var(--control-height);
+  align-self: center;
+}
+
+/* Sits inside the scrolling strip, on the line the tabs would occupy, so a
+   filter that matches nothing answers in place instead of leaving an empty
+   strip with a message stranded under it. Padded to the tabs' own vertical
+   rhythm so the bar keeps its height either way, and :not([hidden]) rather
+   than a bare display, so the attribute still hides it. */
+.supplier-tabs-empty:not([hidden]) {
+  display: flex;
+  align-items: center;
+}
+
+.supplier-tabs-empty {
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.supplier-tab:hover {
+  color: var(--text-dark);
+}
+
+/* The active tab has to stand out from up to 53 identical neighbours, so it
+   carries four cues at once rather than only the underline .modal-tab uses:
+   a tinted panel with rounded top corners (same rgba accent tint as the
+   selected states elsewhere in this file), the accent colour, a heavier
+   weight, and a thicker 3px underline. The tint is what makes it findable
+   at a glance while scanning a long strip — colour alone on a 150px tab is
+   easy to miss. */
+.supplier-tab.active,
+.supplier-tab.active:hover {
+  color: var(--accent-blue);
+  font-weight: 700;
+  background: rgba(43, 62, 209, 0.08);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  border-bottom-width: 3px;
+  border-bottom-color: var(--accent-blue);
+}
+
+.supplier-tab:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -2px;
+}
+
+/* Derived supplier country, on the pin's own row in the panel header:
+   read-only, so it's a labelled value strip rather than a disabled select —
+   a greyed-out dropdown would imply it becomes selectable under some
+   condition, which it never does. One line at the same 39px control height
+   as the selects beside it, aligned to their boxes rather than their
+   labels; it takes the row's leftover width and gives that back by
+   truncating, so a long supplier country name can never push the header
+   taller or shove the pin selects around. */
+.supplier-country-box {
+  flex: 1 1 240px;
+  min-width: 0;
+  align-self: flex-end;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--control-height);
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+}
+
+.supplier-country-label {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* When the label carries a supplier's name instead of the generic caption,
+   it keeps that brand's own capitalisation and gets a size bump, so the
+   strip reads as "<supplier>: <its country>" rather than as a field caption
+   with a value. Accent blue — the same colour the supplier's own tab takes
+   when active — keeps the two halves of that sentence visibly distinct:
+   which supplier (blue) vs. what that supplier calls the country (dark). */
+.supplier-country-label--supplier {
+  text-transform: none;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  color: var(--accent-blue);
+}
+
+/* Its own element rather than part of the label's text, so the label can
+   truncate a long supplier name without the colon disappearing with it. */
+.supplier-country-colon {
+  flex-shrink: 0;
+  /* -10px cancels the box's own 10px flex gap so the colon sits tight
+     against the supplier name, then 4px of breathing room before the
+     country. */
+  margin: 0 4px 0 -10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--accent-blue);
+}
+
+.supplier-country-value {
+  min-width: 0;
+  flex: 1;
+  font-size: 13.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mapped: the supplier's own country name, then the identifier its feed
+   keys that country by — the id is what a developer or a support agent
+   actually needs to quote, so it stays on screen rather than behind a
+   hover, just de-emphasised. */
+.supplier-country-value--mapped .supplier-country-name {
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.supplier-country-value--mapped .supplier-country-id {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-left: 8px;
+}
+
+.supplier-country-sep {
+  color: var(--text-muted);
+  margin: 0 8px;
+}
+
+/* Unmapped is a dead end for the whole panel (no country, no candidate
+   cities), so it gets the project's warning colour rather than reading as
+   ordinary muted helper text. */
+.supplier-country-value--unmapped {
+  color: var(--accent-red);
+  font-weight: 600;
+}
+
+/* The 3 filters live in the left column only now (2 rows: Supplier+Country,
+   then State+the "include saved" checkbox) — keep them from ever being
+   squeezed by the list below, which is the one that should flex/shrink. */
+.mapping-bottom-col > .toolbar-filters {
+  flex-shrink: 0;
+  min-height: 39px;
+}
+
+/* Normalizes this row to the same 39px height as the .filter-select
+   dropdowns and the Save button — otherwise the eye jumps between different
+   row heights scanning across the two columns. */
+.mapping-header-row {
+  min-height: 39px;
+}
+
+.mapping-list-group > label {
+  margin-bottom: 8px;
+}
+
+/* .form-group input's generic padding/border (meant for a standalone
+   labeled text field) has the same specificity as .toolbar-search input's
+   borderless/transparent styling and comes later in this file, so it
+   silently wins and re-adds a border + 10px padding whenever a
+   .toolbar-search sits inside a .form-group — exactly the case here
+   (nested in .form-group.mapping-list-group), which is what inflated this
+   search box to 56px tall instead of matching the selects at 39px. Higher
+   specificity here restores .toolbar-search input's intended look rather
+   than fighting source order. */
+.form-group .toolbar-search input {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.mapping-layout-bottom {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Wraps a label (+ optional search box) and its .merge-list so the list can
+   grow to fill the rest of the column's height — both the "Selected Supplier
+   Cities" list (left) and the checklist (right) use this, so the two
+   columns end at the same height instead of one trailing off into empty
+   space while the other is still full of rows. */
+.mapping-list-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.mapping-list-group .merge-list {
+  flex: 1;
+  min-height: 160px;
+  max-height: none;
+}
+
+/* "Already Mapped" / "New Selection" — 2 sections inside the one
+   #selectedCitiesList box (not 2 separate boxes): native <details>/<summary>
+   for free open/closed + keyboard handling, styled as a plain divider inside
+   the existing .merge-list rather than its own bordered card, so this list
+   keeps looking like a single unified box and keeps participating in the
+   flex-fill sizing above like it always did. */
+.mapping-collapsible-inline {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mapping-collapsible-inline:last-child {
+  border-bottom: none;
+}
+
+.mapping-collapsible-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+  list-style: none;
+}
+
+.mapping-collapsible-header::-webkit-details-marker {
+  display: none;
+}
+
+/* A pending-changes line riding a section header (hotel-mapping.html's
+   "Already Mapped"): pushed to the header's own right edge, just inside the
+   chevron. Keeps .mapping-save-summary's dark text against the header's
+   colored label so the two read as separate facts, not one sentence. */
+.mapping-collapsible-header .mapping-save-summary {
+  margin-left: auto;
+  padding-left: 12px;
+  margin-right: 10px;
+  text-align: right;
+}
+
+.mapping-collapsible-header .chevron {
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+
+.mapping-collapsible-inline[open] .mapping-collapsible-header .chevron {
+  transform: rotate(180deg);
+}
+
+/* Color-codes the two section headers so they're distinguishable at a
+   glance — warning/orange for "Already Mapped" (matches this project's
+   existing "mapped elsewhere" warning tint used everywhere else), blue for
+   "New Selection" (matches the "New" pill / primary-action blue used
+   throughout). The chevron picks up the same color for a cohesive look. */
+.mapping-collapsible-header--warning {
+  color: var(--warning);
+}
+
+.mapping-collapsible-header--warning .chevron {
+  color: var(--warning);
+}
+
+.mapping-collapsible-header--info {
+  color: var(--accent-blue);
+}
+
+.mapping-collapsible-header--info .chevron {
+  color: var(--accent-blue);
+}
+
+/* Compact Unmap/Undo button inside a list row — .btn's default padding
+   (9px 18px) is sized for standalone buttons, too large for an inline
+   per-row action. */
+.btn-compact {
+  padding: 4px 12px;
+  font-size: 12px;
+}
+
+/* The control row above a mapping list: search box left, its filter toggle
+   at the row's right end. The filler track is the one that grows, so the
+   toggle keeps the same edge whatever either control's width turns out to
+   be. .mapping-search-half caps the search box's own width so it doesn't
+   grow to fill its track. */
+.mapping-search-actions-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.mapping-search-half {
+  flex: 0 0 var(--control-width);
+  max-width: var(--control-width);
+  margin-bottom: 0;
+}
+
+/* A checkbox filter sitting on a list's control row rather than in a
+   toolbar — the row's right-hand track, opposite the search box it
+   narrows. */
+/* `label.` in the selector is load-bearing: .toggle-row's own
+   margin-bottom:16px is declared later in this file at equal specificity,
+   and inside a centred row that bottom margin lifts the toggle ~8px off its
+   neighbours' line. */
+.mapping-search-actions-row label.mapping-inline-toggle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Change-detection summary — matches the section header's label weight
+   rather than the muted, small .hint styling. */
+.mapping-save-summary {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+/* ---------- Control sizing inside a mapping panel ----------
+   The list pages get this from .card-toolbar; the mapping screens have no
+   toolbar, so the same tokens are applied to their own panel instead. Note
+   every one of these has to reset .toolbar-search's own 240px min-width —
+   a plain `width: 190px` is silently ignored while that floor stands. */
+.mapping-panel .toolbar-search {
+  width: var(--control-width);
+  min-width: 0;
+  height: var(--control-height);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.mapping-panel .btn,
+.supplier-tabs-bar .btn {
+  width: var(--btn-width);
+  height: var(--control-height);
+  justify-content: center;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* Star rating beside a hotel's name on hotel-mapping.html's list rows —
+   the count plus one star, not a row of repeated stars, which at this size
+   reads as a block of noise next to the name it is qualifying. Sized and
+   coloured down so the name still leads. */
+.hotel-star-rating,
+.hotel-mtc {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Divides the hotel name from the star rating that follows it. Lighter and
+   unbolded against everything either side of it: a rule doing a rule's job,
+   not a third thing to read on the line. */
+.name-line-sep {
+  color: rgba(107, 107, 133, 0.35);
+  font-weight: 400;
+  margin-right: 5px;
+}
+
+/* "MTC - n" on hotel-mapping.html's rows: how many system cities that hotel
+   is already in. It takes the star rating's type but sits fainter still —
+   --text-muted at 55% — because it is a number you go looking for rather
+   than one you read every row for: present when wanted, quiet enough that
+   scanning the list stays about the hotel names. Anything less and it stops
+   being legible against the row. The abbreviation is marked up as one so
+   its full wording is a hover away; the dotted underline is what says a
+   hover is there to try, and it fades with the text since it draws in
+   currentColor. */
+.hotel-mtc {
+  color: rgba(107, 107, 133, 0.55);
+}
+.hotel-mtc abbr {
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+  cursor: help;
+}
+
+/* An Already Mapped row queued for unmap. The button that used to say so in
+   words is an icon now, so the row carries the state instead — and better
+   than the word did, which sat alone at the row's right edge: struck-out
+   name, faint red wash. Deliberately a wash and not the solid Active/
+   Inactive edge bar the checklist rows use — this is a pending intention,
+   not a fact about the hotel. */
+.merge-list-item--queued-unmap {
+  background: rgba(230, 65, 77, 0.06);
+}
+
+.merge-list-item--queued-unmap .merge-list-name-text {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* Only this word goes red, not the count beside it: the count is the same
+   fact it is on every other row, and the one thing that has gone wrong is
+   that the queued unmap would leave this hotel with no city at all — a save
+   the page refuses. Held to the same 55% as the count it sits in, so the
+   whole MTC group stays one quiet unit and the red is what distinguishes
+   this one, not extra weight on the page. */
+.hotel-mtc-orphan {
+  color: rgba(230, 65, 77, 0.55);
+  font-weight: 700;
+}
+
+/* Hotel rows carry more on the name line than any other mapping list does —
+   star rating, MTC count, an Orphan flag, a Primary tag — and the shared
+   .merge-list-name truncates that whole line as one string, so on the
+   narrow left panel a long hotel name eats the markers off the end. Here
+   the line is a flex row instead: the name is the only part that gives way
+   (its title="" still carries it in full), and everything after it holds
+   its width.
+
+   Keyed off the wrapped name rather than a page id: hotel-mapping.html's
+   renderers are the ones that wrap the name in .merge-list-name-text, and
+   the rows they build also appear in the save review and the refusal popup,
+   which sit outside that page's <main>. Rows without the wrapper — every
+   other mapping list in the project — keep the plain truncating line. */
+.merge-list-item .meta .merge-list-name:has(> .merge-list-name-text) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.merge-list-name:has(> .merge-list-name-text) > * {
+  flex-shrink: 0;
+}
+
+.merge-list-name-text {
+  min-width: 0;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Small inline tag next to a row's name in a mapping list — currently the
+   "Primary" marker on hotel-mapping.html's Already Mapped rows, saying that
+   the pinned city is that hotel's own primary city rather than one of its
+   additional ones. */
+.pill-tag {
+  padding: 2px 8px;
+  font-size: 10px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.popup-box-md {
+  max-width: 640px;
+}
+
+/* ---------- Save preview modal (4 sections side by side) ---------- */
+
+.popup-box-lg {
+  max-width: 1120px;
+}
+
+/* Scoped per-modal rather than to the shared .popup-box-lg class, so other
+   .popup-box-lg users project-wide are unaffected. .popup-box's own
+   max-height:90vh still caps each, and .modal-body still scrolls internally
+   as a fallback — a real height (not just a min-height floor) so each is
+   consistently tall — close to .popup-box's own max-height:90vh ceiling —
+   instead of shrink-wrapping to whatever its buckets' content happens to
+   need. Both save-preview popups in this project (city-mapping.html's Save
+   Mapping, hotel-mapping.html's Save Mapping) share this same tall-box
+   treatment. */
+#mappingPreviewModal .popup-box-lg,
+#hotelMappingPreviewModal .popup-box-lg,
+#detailsModal .popup-box-lg,
+#summaryModal .popup-box-lg {
+  height: 85vh;
+}
+
+/* .modal-body is shared by every modal project-wide (flex:1 inside
+   .popup-box already, but not itself a flex container) — scoped here so
+   only these modals' bodies become flex columns, letting their child
+   #previewSections actually stretch to fill the taller box above instead of
+   sitting at its own natural (short) content height. Also scopes
+   #detailsModal — its own flex:1 <pre id="detailsJson">
+   (hotel-supplier.html) needs the same flex-column parent to actually fill
+   the tall box instead of sitting at its own short natural content
+   height. */
+#mappingPreviewModal .modal-body,
+#hotelMappingPreviewModal .modal-body,
+#detailsModal .modal-body {
+  display: flex;
+  flex-direction: column;
+}
+
+/* A modal title with a line under it. The header is a flex row of title and
+   close button, so the two title lines need a block of their own to stack
+   in; min-width:0 lets a long subtitle ellipsize rather than push the close
+   button out of the box. */
+.modal-title-block {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Names the pinned city the review's buckets are all about
+   (hotel-mapping.html), on the title's own line after a divider. Truncates
+   rather than wrapping, so the header stays one line at any width. */
+.preview-scope-line {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.preview-scope-line::before {
+  content: "|";
+  margin-right: 10px;
+  color: var(--border-color);
+}
+
+/* Shared by city-mapping.html's and hotel-mapping.html's own save-preview
+   popups (#mappingPreviewModal / #hotelMappingPreviewModal) — the only 2
+   files that use this id. Each bucket stretches to fill the tall box and
+   scrolls on its own instead of stopping at .merge-list's normal 220px
+   cap. */
+#previewSections {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  gap: 20px;
+}
+
+/* #previewSections' own per-column stretch/grow — city-mapping.html's and
+   hotel-mapping.html's buckets are always plain flex-row siblings, so this
+   applies uniformly to every direct child. */
+#previewSections > .preview-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+#previewSections .merge-list {
+  flex: 1;
+  min-height: 120px;
+  max-height: none;
+}
+
+#previewSections .empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+}
+
+
+/* A save the backend refused, reported in its own popup over the review.
+   One line of why, then the records it applies to — no banner tint: the
+   popup is already the interruption, and colouring it red as well would say
+   "something broke" about a rule working exactly as intended. */
+.preview-reject-line {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* The refused hotels as rows, in the same shape the review's own buckets
+   use — they are the same records, and a name in a bullet list would read
+   as a different kind of thing. Bounded so a long refusal scrolls inside
+   the popup instead of stretching it. */
+.preview-reject-list {
+  margin-top: 12px;
+  max-height: 220px;
+  overflow-y: auto;
+  background: var(--bg-card);
+}
+
+.preview-section {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+/* Side-by-side now, so the divider between sections is a left border, not a
+   top border/margin like a stacked layout would need. */
+.preview-section + .preview-section {
+  margin-top: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--border-color);
+}
+
+/* Remap rows inside the preview specifically read top-to-bottom (box, arrow,
+   box) rather than the side-by-side compare used elsewhere in this project
+   (e.g. country-system.html's own single-row remap confirm, untouched) —
+   narrower columns in this 4-across layout suit a vertical compare better.
+   Scoped to this modal only, not the shared .remap-compare/.remap-arrow
+   base rules. */
+#mappingPreviewModal .remap-compare {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+#mappingPreviewModal .remap-arrow {
+  align-self: center;
+}
+
+.mapping-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.mapping-panel-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.mapping-panel-header h2 {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 4px;
+  color: var(--text-dark);
+}
+
+.mapping-panel-header p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* The panel header holds the pin cascade and, to its right, the derived
+   supplier country. Wraps rather than compressing when the panel gets
+   narrow: the country strip drops onto its own line below the selects
+   instead of squeezing every control to unusable widths. */
+.mapping-panel-header--pin {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* The system-city pin: no heading text and no pinned-city summary card,
+   just the cascade — the City select is what shows the pin. Three equal
+   columns, capped so the controls stay the same scale as the filters in the
+   panel body instead of stretching into full-width banners. The columns
+   share the row's width with the country strip, so they're minmax'd down to
+   140px before the row is allowed to wrap. */
+.mapping-pin-fields {
+  display: grid;
+  /* Fixed --control-width columns, not a max: a minmax()/1fr column stretches
+     to the leftover space and lands on 206px, which is the ragged-width
+     problem the tokens exist to prevent. */
+  grid-template-columns: repeat(3, var(--control-width));
+  gap: 12px 16px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Below this the three fixed columns plus the country strip stop fitting on
+   one row; the columns become fluid so they can compress instead of
+   overflowing, which is the one case where matching widths has to give. */
+@media (max-width: 1100px) {
+  .mapping-pin-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex: 1 1 100%;
+  }
+}
+
+.mapping-pin-fields .form-group {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+/* Each .filter-select is swapped at runtime for a hidden native <select>
+   plus a visible trigger button inside a .searchable-select wrapper, and
+   that wrapper is display:inline-block — so it shrink-wraps to whatever
+   label it currently holds, which is what made these three columns render
+   at three different widths ("State" narrow, "New York - New York" wide).
+   Same fix .filter-field and .mapping-scope-fields already use: stretch the
+   wrapper, and drop .filter-select's 190px min-width floor so a column can
+   also shrink to its track. */
+.mapping-pin-fields .searchable-select {
+  display: block;
+  width: 100%;
+}
+
+.mapping-pin-fields .filter-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.mapping-panel-body {
+  padding: 10px 20px 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+/* add-city.html's New City section: compact single-line confirmation shown
+   after Save, with a direct link to Hotel Mapping — a tinted strip (same
+   rgba-tint-of-the-status-color + left-border pattern as .preview-status-
+   banner elsewhere in this project), not a full empty-feeling card. */
+.new-city-created-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(26, 157, 92, 0.08);
+  border: 1px solid var(--success);
+  border-left: 3px solid var(--success);
+}
+
+.new-city-created-check {
+  flex-shrink: 0;
+  color: var(--success);
+}
+
+.new-city-created-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--text-dark);
+}
+
+.new-city-created-id {
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
+.new-city-created-banner .btn {
+  flex-shrink: 0;
+}
+
+/* Same toggle sitting inside a .toolbar-filters row of dropdowns (e.g.
+   "Custom cities only" on city-system.html): matches the selects' 39px
+   height and loses the stacking margin, so a checkbox filter can line up
+   with them instead of floating above the row's baseline. */
+.toolbar-filters .toolbar-toggle {
+  margin-bottom: 0;
+  height: 39px;
+  white-space: nowrap;
+}
+
+/* Checkbox + label toggle row, e.g. "Show only unmapped" filters on the
+   mapping pages — a lighter-weight alternative to a filter-select when the
+   choice is a plain on/off. */
+/* .form-group label's own `display: block` is more specific than a bare
+   .toggle-row, so a toggle placed inside a .form-group silently lost its
+   flex row: the checkbox and its text fell back to inline baseline flow,
+   where the input's default 3px margins pushed the two ~2px out of line.
+   The compound selector wins that fight for every toggle in the project,
+   wherever it sits. */
+.toggle-row,
+.form-group .toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-dark);
+  margin-bottom: 16px;
+  cursor: pointer;
+}
+
+/* margin:0 rather than the UA's own 3px 3px 3px 4px — the row's gap owns
+   the spacing, and those asymmetric defaults are what tilt a checkbox off
+   its label whenever the flex row isn't in force. */
+.toggle-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* ---------- Tooltips ----------
+   Any icon-only button with an aria-label gets a hover/focus tooltip for
+   free, using the aria-label text itself — no extra markup per button.
+
+   The bubble is generated ONLY on hover/focus (`content: none` at rest,
+   `content: attr(aria-label)` in the reveal rule below) rather than being
+   generated always and merely faded out. An always-present bubble is
+   invisible but still occupies layout: it reports its full width up through
+   every ancestor's scrollWidth, which put phantom horizontal scrollbars on
+   bounded lists and on .table-wrap. That was previously patched by clipping
+   the things around it — `overflow: hidden` on .action-btn itself and on
+   four of the tables — which suppressed the scrollbars and the tooltips
+   together, leaving no row-action button in the project with a working
+   tooltip. Not generating it at rest fixes the cause instead of the
+   symptom, so the clipping is no longer needed to hold it back.
+
+   The trade-off: a pseudo-element created at hover time has no previous
+   state to animate from, so the fade/slide below does not play on the way
+   in. A tooltip appearing instantly is the normal behaviour anyway. */
+
+.action-btn[aria-label],
+.icon-btn[aria-label],
+.modal-close[aria-label],
+.toast-close[aria-label],
+.info-icon-btn[aria-label] {
+  position: relative;
+}
+
+.action-btn[aria-label]::after,
+.icon-btn[aria-label]::after,
+.modal-close[aria-label]::after,
+.toast-close[aria-label]::after,
+.info-icon-btn[aria-label]::after {
+  content: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: var(--navy-dark);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+  z-index: 60;
+}
+
+.action-btn[aria-label]:hover::after,
+.action-btn[aria-label]:focus-visible::after,
+.icon-btn[aria-label]:hover::after,
+.icon-btn[aria-label]:focus-visible::after,
+.modal-close[aria-label]:hover::after,
+.modal-close[aria-label]:focus-visible::after,
+.toast-close[aria-label]:hover::after,
+.toast-close[aria-label]:focus-visible::after,
+.info-icon-btn[aria-label]:hover::after,
+.info-icon-btn[aria-label]:focus-visible::after {
+  content: attr(aria-label);
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* The last button in a row-actions group sits hard against the table's right
+   edge, and the four listed tables clip at their own box (see the
+   #hotelTable/#countryTable rule far above, which stops a bubble widening
+   .table-wrap's scroll area). A centred bubble there loses its right half —
+   "View cities in Germany" rendered as "View cities in Germ". Anchoring the
+   last button's bubble to its own right edge makes it grow leftwards into
+   the table instead of out of it. */
+.row-actions .action-btn:last-child::after {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(4px);
+}
+
+.row-actions .action-btn:last-child:hover::after,
+.row-actions .action-btn:last-child:focus-visible::after {
+  transform: translateX(0) translateY(0);
+}
+
+/* An explicit title="" wins, and the aria-label bubble steps aside, so a
+   button never shows two tooltips at once. This is the escape hatch for the
+   places the styled bubble genuinely cannot reach: a row inside the mapping
+   screens' .merge-list sits under five nested overflow-clipped ancestors,
+   and a bubble positioned above the button is cut off by the nearest of
+   them however much room the list itself has. A native title is painted by
+   the browser outside the page's clipping entirely, so it still shows. Use
+   it only for that case — everywhere else the styled bubble is the one to
+   have, and adding a title would silently downgrade it. */
+.action-btn[aria-label][title]:hover::after,
+.action-btn[aria-label][title]:focus-visible::after,
+.icon-btn[aria-label][title]:hover::after,
+.icon-btn[aria-label][title]:focus-visible::after,
+.modal-close[aria-label][title]:hover::after,
+.modal-close[aria-label][title]:focus-visible::after,
+.toast-close[aria-label][title]:hover::after,
+.toast-close[aria-label][title]:focus-visible::after,
+.info-icon-btn[aria-label][title]:hover::after,
+.info-icon-btn[aria-label][title]:focus-visible::after {
+  content: none;
+}

@@ -25,6 +25,18 @@
       { label: 'Hotel', icon: 'address-book', page: 'hotel-logs', href: 'hotel-logs.html' },
       { label: 'Hotel Api', icon: 'address-book', page: 'hotel-api-logs', href: 'hotel-api-logs.html' },
     ] },
+    // Map-UI pages, copied unchanged (own css/map-ui + js/map-ui); labels and icons as in Map-UI's sidebar
+    { label: 'Hotel Map', icon: 'map', items: [
+      { label: 'Dashboard', icon: 'tachometer-alt', page: 'dashboard', href: 'dashboard.html' },
+      { label: 'System Country List', icon: 'list-alt', page: 'country-system', href: 'country-system.html' },
+      { label: 'Supplier Country List', icon: 'list-alt', page: 'country-supplier', href: 'country-supplier.html' },
+      { label: 'System City List', icon: 'list-alt', page: 'city-system', href: 'city-system.html' },
+      { label: 'Supplier City List', icon: 'list-alt', page: 'city-supplier', href: 'city-supplier.html' },
+      { label: 'City Mapping', icon: 'map', page: 'city-mapping', href: 'city-mapping.html' },
+      { label: 'System Hotel List', icon: 'list-alt', page: 'hotel-system', href: 'hotel-system.html' },
+      { label: 'Supplier Hotel List', icon: 'list-alt', page: 'hotel-supplier', href: 'hotel-supplier.html' },
+      { label: 'Hotel Mapping', icon: 'map', page: 'hotel-mapping', href: 'hotel-mapping.html' },
+    ] },
   ];
 
   const current = document.body.dataset.page;
@@ -148,6 +160,8 @@
   $('#resetDemoDataBtn').addEventListener('click', () => {
     if (window.AdminData) AdminData.reset();   // the one place that knows the prefix
     else try { Object.keys(localStorage).filter(k => k.startsWith('admin-redesign:')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* page without js/data.js */ }
+    // Map-UI pages save under their own prefix (js/map-ui/app.js STORAGE_PREFIX) — one Reset clears both
+    try { Object.keys(localStorage).filter(k => k.startsWith('mynztrip:')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* storage blocked */ }
     location.reload();
   });
 })();

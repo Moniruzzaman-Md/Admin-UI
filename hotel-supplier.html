@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Supplier Hotel List · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+</head>
+<body data-page="hotel-supplier">
+<div class="app-shell shell-main">
+
+
+  <div class="app-body">
+
+
+    <!-- Main content -->
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">Supplier Hotel List</h1>
+          <button class="info-icon-btn" data-info-target="#supplierHotelInfo" data-info-title="Supplier Hotel List" aria-label="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#supplierHotelDevNotes" data-info-title="Developer Notes — Supplier Hotel List" aria-label="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="supplierHotelInfo">
+        <p>Each supplier's own hotel feed, side by side with the matching system hotel (if any). Pick a <strong>Supplier</strong> first — nothing else on this page works until one is chosen.</p>
+        <ul>
+          <li><strong>#</strong> — the row's position in the whole result, not just the page on screen, so row 11 is still 11 on page 2. It renumbers when a search changes what the list holds.</li>
+          <li>The list is fetched, so it shows placeholder rows for a moment whenever it is queried — picking a supplier, <strong>Search</strong>, <strong>Reset</strong>, and changing page or rows per page. Flipping a status or changing a city updates the row in place without re-fetching.</li>
+          <li>Every <strong>country dropdown</strong> reads <strong>Name - ID</strong>, with the ID belonging to the side that dropdown is about: the supplier’s own country ID for the supplier’s Country filter and for the Edit City form (<em>Bharat - AG-IN-014</em>, that supplier’s own name for the country included), the system’s own code for the System Country filter (<em>India - IN</em>).</li>
+          <li><strong>Supplier Hotel / Location / GPS / Contact</strong> — exactly what this supplier's feed reports: name, address, city/state/country, coordinates, email, and phone. Click any info icon to see the full values.</li>
+          <li><strong>System Hotel ID / System Hotel / System Location / System GPS / System Star Rating / System Contact / System Status</strong> — the matching entry from the System Hotel List, found automatically by <strong>Provider ID</strong> — not something this supplier reported directly. Shows "Not mapped" when this row has no Provider ID, or one that doesn't match any system hotel yet.</li>
+          <li><strong>Provider ID</strong> — the id this supplier's feed reports for the hotel. A blank Provider ID means the feed never sent one for this row.</li>
+          <li><strong>Update Date</strong> — when the supplier last reported this hotel's data.</li>
+          <li><strong>Edit</strong> — only the city can be changed here, via a Country/State/City picker; everything else is exactly what the feed reported and stays that way.</li>
+          <li><strong>History</strong> — view every city change and status change.</li>
+          <li><strong>Active/Inactive toggle</strong> — controls whether this supplier's version of the hotel is available. Changes immediately, no confirmation needed, and is logged to History.</li>
+          <li><strong>Details</strong> — opens the full raw data this supplier reported for this hotel, as sent — the shape of this varies from one supplier to another.</li>
+          <li>Type a name and tick <strong>Fuzzy</strong> to match it loosely (forgiving of typos or skipped letters) instead of requiring an exact substring.</li>
+          <li>Nothing you type or pick filters the list right away — click <strong>Search</strong> (or press Enter in a search box) to apply it. Click <strong>Filters</strong> to reveal the rest, split into two sections: <strong>Supplier</strong> (ID, Provider ID, Country/State/City, Hotel Name, Status, Star Rating — all this supplier's own fields) and <strong>System</strong> (Country/State/City, System Hotel ID, Hotel Name — all the matching system hotel's own fields instead). City only opens up once a Country is picked, in either section. While collapsed, anything you've set shows as a removable chip — click a chip's × to clear just that one filter. <strong>Reset</strong> clears every filter and the Supplier as well, no Search needed — the page goes back to its pick-a-supplier state.</li>
+        </ul>
+      </template>
+
+      <template id="supplierHotelDevNotes">
+        <p>Each supplier's own hotel feed, joined at render time to its matching system hotel — never stored as a direct link. Nothing works until a <strong>Supplier</strong> is picked — every row/filter/action below is scoped to that one supplier's own array.</p>
+        <ul>
+          <li><strong>The list is a query, and looks like one.</strong> Fetching it shows the placeholder table — the header stays put and the body fills with placeholder rows, the same loading state every list screen uses. Only the body is replaced: the columns never change, so redrawing the header would flicker the one part of the table that is genuinely ready. The pagination footer is emptied for the same reason — page numbers describing rows that aren't on screen are a lie — and comes back with the rows. It runs on <strong>picking a supplier, Search, Reset and any page or rows-per-page change</strong>, each a real query in a deployed system. A status flip or a city edit does <em>not</em>: those change a row that is already on screen. With no supplier picked nothing is being fetched at all, so that state answers immediately rather than sitting behind a wait.</li>
+          <li><strong>#</strong> — the row's position in the whole result set, not within the page, so row 11 reads 11 on page 2. It is a position, not an identity: the ID is what identifies a row, and the number changes the moment a search narrows the list.</li>
+          <li><strong>ID</strong> — this supplier's own generated identifier (e.g. "AG-HTL-001"), permanent.</li>
+          <li><strong>Finding the matching system hotel</strong> — this row's Provider ID is matched against the System Hotel List's own Provider ID at render time, never a stored reference. A blank Provider ID, or one with no match, means every System-side cell shows "Not mapped" for that row.</li>
+          <li><strong>Edit</strong> — the only editable field is city, via a cascading Country/State/City picker sourced from this supplier's own country and city lists. Every other field belongs to the supplier's feed and can't be changed here.</li>
+          <li><strong>History</strong> — every entry has an <strong>operation name</strong>, a <strong>description</strong> in that operation's fixed pattern, and <strong>who + when</strong>, logged the instant the change happens, newest first. Only two operations can appear:
+            <ul>
+              <li><strong>Edit</strong> — the city was changed. Description: <em>City: {old city}, {old state} -&gt; {new city}, {new state}</em> — the state part is left out on either side when that city has none, and the old side reads "Not set" when the row had no city.</li>
+              <li><strong>Status Change</strong> — the Active/Inactive toggle. Description: <em>Status: {Active|Inactive} -&gt; {Active|Inactive}</em></li>
+            </ul>
+          </li>
+          <li><strong>Details</strong> — dumps this row's own record as JSON (excluding its history), so its shape can differ supplier to supplier — some carry extra fields the others don't.</li>
+          <li><strong>Filters</strong> — nothing in the toolbar re-queries the list on its own; every field only updates the pending state and the live Filters count pill / chip summary (visible once the panel is collapsed). The list itself only re-queries on <strong>Search</strong> (or Enter in the Name/ID/Provider ID search box), <strong>Reset</strong>, or picking a <strong>Supplier</strong> — the latter two bypass the wait-for-Search gate and re-render immediately, since the page is non-functional without a supplier. The panel has three sections: <strong>Supplier</strong> (this row's own name, ID, country, state, city, star rating), <strong>System</strong> (the same six, read from the matched system hotel) and <strong>Other</strong> (Mapped/Unmapped, Active/Inactive, Mapping ID / Provider ID). Reset here also clears the Supplier, putting the page back to its pick-a-supplier state — unlike the Supplier Country and Supplier City Lists, whose Reset keeps the supplier and shows its unfiltered list. Supplier and System are two fully independent Country/State/City cascades — one over this row's own fields, the other over the matched system hotel's — picking one never narrows the other. City is gated behind Country in both, same as everywhere else in the project.</li>
+        </ul>
+      </template>
+
+      <section class="content-card">
+        <div class="card-toolbar">
+          <div class="toolbar-controls">
+            <select class="filter-select" id="supplierFilter">
+              <option value="">Select Supplier</option>
+            </select>
+            <div class="toolbar-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="text" id="hotelSearch" placeholder="Search by hotel name..." disabled />
+            </div>
+            <label class="toggle-row" for="supplierHotelFuzzyToggle" style="margin-bottom:0;">
+              <input type="checkbox" id="supplierHotelFuzzyToggle" disabled />
+              Fuzzy
+            </label>
+            <button class="btn btn-primary" id="supplierHotelSearchBtn" disabled>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              Search
+            </button>
+            <button type="button" class="filters-toggle-btn" id="supplierHotelFiltersToggleBtn" aria-expanded="false" aria-controls="supplierHotelFiltersPanel" disabled>
+              Filters
+              <span class="pill info" id="supplierHotelActiveFilterCount" style="display:none;">0</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn btn-danger" id="resetSupplierHotelFilterBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reset
+            </button>
+            <label class="toggle-row" for="hotelRevealValuesToggle" style="margin-bottom:0;">
+              <input type="checkbox" id="hotelRevealValuesToggle" disabled />
+              Show full values
+            </label>
+          </div>
+
+          <!-- Shown only while the panel below is collapsed and at least one of
+               its fields is active — see updateFiltersSummary(). -->
+          <div class="filters-summary" id="supplierHotelFiltersSummary" style="display:none;"></div>
+
+          <!-- Collapsed by default. -->
+          <div class="filters-panel" id="supplierHotelFiltersPanel" style="display:none;">
+            <div class="filters-section-label">Supplier</div>
+            <div class="filter-field">
+              <label for="supplierHotelNameFilter">Supplier Hotel Name</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="supplierHotelNameFilter" placeholder="Search by hotel name..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="supplierHotelIdSearch">Supplier Hotel ID</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="supplierHotelIdSearch" placeholder="Search by hotel ID..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="hotelCountryFilter">Supplier Country</label>
+              <select class="filter-select" id="hotelCountryFilter">
+                <option value="">All Countries</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelStateFilter">Supplier State</label>
+              <select class="filter-select" id="hotelStateFilter" disabled>
+                <option value="">All States</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelCityFilter">Supplier City</label>
+              <select class="filter-select" id="hotelCityFilter" disabled>
+                <option value="">All Cities</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="supplierHotelStarRatingFilter">Supplier Star Rating</label>
+              <select class="filter-select" id="supplierHotelStarRatingFilter">
+                <option value="">All Ratings</option>
+                <option value="5">5 ★</option>
+                <option value="4">4 ★</option>
+                <option value="3">3 ★</option>
+                <option value="2">2 ★</option>
+                <option value="1">1 ★</option>
+                <option value="0">0 ★</option>
+              </select>
+            </div>
+
+            <div class="filters-section-label">System</div>
+            <div class="filter-field">
+              <label for="sysHotelNameFilter">System Hotel Name</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="sysHotelNameFilter" placeholder="Search by system hotel name..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="sysHotelIdFilter">System Hotel ID</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="sysHotelIdFilter" placeholder="Search by system hotel ID..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="sysCountryFilter">System Country</label>
+              <select class="filter-select" id="sysCountryFilter">
+                <option value="">All Countries</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="sysStateFilter">System State</label>
+              <select class="filter-select" id="sysStateFilter" disabled>
+                <option value="">All States</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="sysCityFilter">System City</label>
+              <select class="filter-select" id="sysCityFilter" disabled>
+                <option value="">All Cities</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="sysStarRatingFilter">System Star Rating</label>
+              <select class="filter-select" id="sysStarRatingFilter">
+                <option value="">All Ratings</option>
+                <option value="5">5 ★</option>
+                <option value="4">4 ★</option>
+                <option value="3">3 ★</option>
+                <option value="2">2 ★</option>
+                <option value="1">1 ★</option>
+                <option value="0">0 ★</option>
+              </select>
+            </div>
+
+            <div class="filters-section-label">Other</div>
+            <div class="filter-field">
+              <label for="hotelMappingStatusFilter">Mapped / Unmapped</label>
+              <select class="filter-select" id="hotelMappingStatusFilter">
+                <option value="all">All</option>
+                <option value="mapped">Mapped</option>
+                <option value="unmapped">Unmapped</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelStatusFilter">Active / Inactive</label>
+              <select class="filter-select" id="hotelStatusFilter">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="supplierHotelProviderIdSearch">Mapping ID / Provider ID</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="supplierHotelProviderIdSearch" placeholder="Search by Mapping / Provider ID..." />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="supplierHotelTable">
+            <thead>
+              <tr>
+                <th class="table-num">#</th>
+                <th>ID</th>
+                <th>Supplier Hotel</th>
+                <th>Location</th>
+                <th>GPS</th>
+                <th>Star Rating</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Update Date</th>
+                <th>System Hotel ID</th>
+                <th>System Hotel</th>
+                <th>System Location</th>
+                <th>System GPS</th>
+                <th>System Star Rating</th>
+                <th>System Contact</th>
+                <th>System Status</th>
+                <th>Provider ID</th>
+                <th class="table-action">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td colspan="18" class="empty-state">Select a supplier to view its hotel list</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-footer pagination-bar" id="paginationBar"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Edit History Modal (card design) -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit History <span id="historyHotelName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Supplier Hotel Details Modal (raw JSON, shape varies per supplier) -->
+<div class="modal-overlay popup-overlay" id="detailsModal">
+  <div class="popup-box popup-box-lg">
+    <div class="modal-header">
+      <h3>Hotel Details <span id="detailsHotelName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div style="display:flex; justify-content:flex-end; margin-bottom:10px; flex-shrink:0;">
+        <button type="button" class="copy-icon-btn" id="copyDetailsJsonBtn" aria-label="Copy JSON">
+          <span class="copy-icon-idle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="9" y="9" width="11" height="11" rx="1.5" stroke="currentColor" stroke-width="1.6"/><path d="M5 15V6a1.5 1.5 0 011.5-1.5H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <span class="copy-icon-done">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+        </button>
+      </div>
+      <pre id="detailsJson" style="background:var(--bg-panel); padding:16px; border-radius:var(--radius-sm); font-size:13px; line-height:1.5; overflow:auto; white-space:pre-wrap; word-break:break-word; margin:0; flex:1;"></pre>
+    </div>
+  </div>
+</div>
+
+<!-- Edit City Modal — only the hotel's city (via cascading Country > State >
+     City, sourced from this supplier's own country/city lists) can be
+     changed here; every other field is untouched. -->
+<div class="modal-overlay" id="editCityModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit City <span id="editCityHotelName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label for="editCityCountry">Country</label>
+        <select id="editCityCountry" class="filter-select" style="width:100%; min-width:0;">
+          <option value="">Select country</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editCityState">State</label>
+        <select id="editCityState" class="filter-select" style="width:100%; min-width:0;" disabled>
+          <option value="">Select country first</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="editCityCity">City</label>
+        <select id="editCityCity" class="filter-select" style="width:100%; min-width:0;" disabled>
+          <option value="">Select country first</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="editCitySaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell.js?v=41"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  const supplierFilter = document.getElementById("supplierFilter");
+  supplierFilter.insertAdjacentHTML(
+    "beforeend",
+    Object.keys(SUPPLIER_LABELS)
+      .map((key) => `<option value="${key}">${SUPPLIER_LABELS[key]}</option>`)
+      .join("")
+  );
+
+  // Supplier section — every field here reads the supplier hotel row's own
+  // fields (r.country/r.state/r.city/r.name/r.active/r.starRating).
+  const countryFilterSelect = document.getElementById("hotelCountryFilter");
+  const stateFilterSelect = document.getElementById("hotelStateFilter");
+  const cityFilterSelect = document.getElementById("hotelCityFilter");
+  const statusFilterSelect = document.getElementById("hotelStatusFilter");
+  const supplierHotelNameFilter = document.getElementById("supplierHotelNameFilter");
+  const supplierHotelStarRatingFilter = document.getElementById("supplierHotelStarRatingFilter");
+
+  // System section — every field here reads the *matched System Hotel*'s own
+  // fields instead (via findSystemHotelByProviderId()/resolveHotelLocation()),
+  // never the supplier row's — see systemLocationFor()/systemHotelFor() below.
+  const sysCountryFilterSelect = document.getElementById("sysCountryFilter");
+  const sysStateFilterSelect = document.getElementById("sysStateFilter");
+  const sysCityFilterSelect = document.getElementById("sysCityFilter");
+  const sysHotelIdFilter = document.getElementById("sysHotelIdFilter");
+  const sysHotelNameFilter = document.getElementById("sysHotelNameFilter");
+  const sysStarRatingFilter = document.getElementById("sysStarRatingFilter");
+
+  // Other section — neither side's own fields: whether a system hotel is
+  // matched at all, the row's own Active flag, and the Provider ID that
+  // does the matching.
+  const mappingStatusFilterSelect = document.getElementById("hotelMappingStatusFilter");
+
+  const hotelSearch = document.getElementById("hotelSearch");
+  const supplierHotelFuzzyToggle = document.getElementById("supplierHotelFuzzyToggle");
+  const supplierHotelSearchBtn = document.getElementById("supplierHotelSearchBtn");
+  const supplierHotelIdSearch = document.getElementById("supplierHotelIdSearch");
+  const supplierHotelProviderIdSearch = document.getElementById("supplierHotelProviderIdSearch");
+  const revealValuesToggle = document.getElementById("hotelRevealValuesToggle");
+  const tbody = document.querySelector("#supplierHotelTable tbody");
+  const paginationBar = document.getElementById("paginationBar");
+
+  let state = {
+    page: 1,
+    pageSize: 10,
+    supplier: "",
+    query: "",
+    fuzzy: false,
+    idQuery: "",
+    providerIdQuery: "",
+    country: "",
+    hotelState: "",
+    city: "",
+    status: "all",
+    starRating: "",
+    sysCountry: "",
+    sysState: "",
+    sysCity: "",
+    sysHotelIdQuery: "",
+    sysHotelNameQuery: "",
+    sysStarRating: "",
+    mapping: "all",
+  };
+
+  function currentRows() {
+    return state.supplier ? supplierHotels[state.supplier] || [] : [];
+  }
+
+  // Subsequence match: every character of the query must appear in the name
+  // in order, not necessarily contiguous — same convention as
+  // hotel-system.html's own Fuzzy search.
+  function fuzzyMatches(name, query) {
+    let i = 0;
+    for (let j = 0; j < name.length && i < query.length; j++) {
+      if (name[j] === query[i]) i++;
+    }
+    return i === query.length;
+  }
+
+  function candidatesForFilters() {
+    let rows = currentRows();
+    if (state.country) rows = rows.filter((r) => getSupplierCountryName(state.supplier, r.country.code) === state.country);
+    if (state.hotelState) rows = rows.filter((r) => r.state === state.hotelState);
+    if (state.city) rows = rows.filter((r) => r.city === state.city);
+    return rows;
+  }
+
+  // Rebuilding a <select>'s innerHTML resets its own selectedIndex to 0 —
+  // since this function is called from Country/State's own change handlers
+  // (to narrow the *other* fields), it was wiping out the very selection
+  // that just triggered it. Each field restores its state.* value afterward
+  // if that value is still a valid option, else resets state.* to "" (same
+  // "preserve if valid else reset" pattern already used elsewhere in this
+  // file, e.g. the old updateSupplierCityFilterOptions/updateSysCityFilterOptions
+  // and the Edit City modal's own population functions).
+  function updateFilterOptions() {
+    const rows = currentRows();
+    // Carries the code alongside the name: the option's value stays the
+    // supplier's own country name (state.country is compared against it and
+    // the State filter below re-derives from it), while its label needs the
+    // code to resolve that supplier's own id for the country.
+    const countries = [...new Set(rows.map((r) => r.country.code))]
+      .map((code) => ({ code, name: getSupplierCountryName(state.supplier, code) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    countryFilterSelect.innerHTML =
+      `<option value="">All Countries</option>` +
+      countries.map((c) => `<option value="${c.name}">${supplierCountryOptionLabel(state.supplier, c.code)}</option>`).join("");
+    countryFilterSelect.disabled = !state.supplier || countries.length === 0;
+    if (countries.some((c) => c.name === state.country)) {
+      countryFilterSelect.value = state.country;
+    } else {
+      state.country = "";
+    }
+
+    let stateCandidates = rows;
+    if (state.country) stateCandidates = stateCandidates.filter((r) => getSupplierCountryName(state.supplier, r.country.code) === state.country);
+    const states = [...new Set(stateCandidates.map((r) => r.state).filter(Boolean))].sort();
+    stateFilterSelect.innerHTML = `<option value="">All States</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    stateFilterSelect.disabled = !state.supplier || states.length === 0;
+    if (states.includes(state.hotelState)) {
+      stateFilterSelect.value = state.hotelState;
+    } else {
+      state.hotelState = "";
+    }
+
+    // City is gated behind Country (loaded country-wise) — picking a
+    // Country is required before City has anything to show, same reasoning
+    // as State being gated above.
+    if (!state.country) {
+      cityFilterSelect.innerHTML = `<option value="">Select country first</option>`;
+      cityFilterSelect.disabled = true;
+      state.city = "";
+    } else {
+      const cityCandidates = candidatesForFilters();
+      const cityStateByName = new Map();
+      cityCandidates.forEach((r) => {
+        if (!cityStateByName.has(r.city)) cityStateByName.set(r.city, r.state);
+      });
+      const cities = [...cityStateByName.keys()].sort();
+      cityFilterSelect.innerHTML =
+        `<option value="">All Cities</option>` +
+        cities.map((c) => `<option value="${c}">${cityStateByName.get(c) ? `${c} - ${cityStateByName.get(c)}` : c}</option>`).join("");
+      cityFilterSelect.disabled = !state.supplier || cities.length === 0;
+      if (cities.includes(state.city)) {
+        cityFilterSelect.value = state.city;
+      } else {
+        state.city = "";
+      }
+    }
+  }
+
+  // The System section mirrors Supplier's Country/State/City cascade shape,
+  // but resolved from the *matched System Hotel* (findSystemHotelByProviderId
+  // + resolveHotelLocation) — a completely different entity from the
+  // supplier row itself. Rows with no matched System Hotel simply have no
+  // system location and are excluded from these option lists (and, once a
+  // system filter is actually applied, from the filtered results too).
+  function systemLocationFor(r) {
+    const matchedHotel = findSystemHotelByProviderId(r.providerId);
+    return matchedHotel ? resolveHotelLocation(matchedHotel) : null;
+  }
+
+  function systemCandidatesForFilters() {
+    let rows = currentRows()
+      .map((r) => ({ r, loc: systemLocationFor(r) }))
+      .filter((x) => x.loc);
+    if (state.sysCountry) rows = rows.filter((x) => (getSystemCountryName(x.loc.country.code) || x.loc.country.name) === state.sysCountry);
+    if (state.sysState) rows = rows.filter((x) => x.loc.state === state.sysState);
+    return rows.map((x) => x.r);
+  }
+
+  // Same "preserve if valid else reset" fix as updateFilterOptions() above,
+  // for the exact same reason (this is called from System Country/State's
+  // own change handlers too).
+  function updateSysFilterOptions() {
+    const rows = currentRows()
+      .map((r) => ({ r, loc: systemLocationFor(r) }))
+      .filter((x) => x.loc);
+    const countries = [...new Set(rows.map((x) => getSystemCountryName(x.loc.country.code) || x.loc.country.name))].sort();
+    sysCountryFilterSelect.innerHTML =
+      `<option value="">All Countries</option>` + countries.map((c) => `<option value="${c}">${systemCountryOptionLabel(c)}</option>`).join("");
+    sysCountryFilterSelect.disabled = !state.supplier || countries.length === 0;
+    if (countries.includes(state.sysCountry)) {
+      sysCountryFilterSelect.value = state.sysCountry;
+    } else {
+      state.sysCountry = "";
+    }
+
+    let stateCandidates = rows;
+    if (state.sysCountry) stateCandidates = stateCandidates.filter((x) => (getSystemCountryName(x.loc.country.code) || x.loc.country.name) === state.sysCountry);
+    const states = [...new Set(stateCandidates.map((x) => x.loc.state).filter(Boolean))].sort();
+    sysStateFilterSelect.innerHTML = `<option value="">All States</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+    sysStateFilterSelect.disabled = !state.supplier || states.length === 0;
+    if (states.includes(state.sysState)) {
+      sysStateFilterSelect.value = state.sysState;
+    } else {
+      state.sysState = "";
+    }
+
+    // Same Country-first gating as the Supplier section's City above.
+    if (!state.sysCountry) {
+      sysCityFilterSelect.innerHTML = `<option value="">Select country first</option>`;
+      sysCityFilterSelect.disabled = true;
+      state.sysCity = "";
+    } else {
+      const cityCandidates = systemCandidatesForFilters().map((r) => systemLocationFor(r));
+      const cityStateByName = new Map();
+      cityCandidates.forEach((loc) => {
+        if (!cityStateByName.has(loc.city)) cityStateByName.set(loc.city, loc.state);
+      });
+      const cities = [...cityStateByName.keys()].sort();
+      sysCityFilterSelect.innerHTML =
+        `<option value="">All Cities</option>` +
+        cities.map((c) => `<option value="${c}">${cityStateByName.get(c) ? `${c} - ${cityStateByName.get(c)}` : c}</option>`).join("");
+      sysCityFilterSelect.disabled = !state.supplier || cities.length === 0;
+      if (cities.includes(state.sysCity)) {
+        sysCityFilterSelect.value = state.sysCity;
+      } else {
+        state.sysCity = "";
+      }
+    }
+  }
+
+  function getFiltered() {
+    let rows = candidatesForFilters();
+    const q = state.query.trim().toLowerCase();
+    if (q) rows = rows.filter((r) => (state.fuzzy ? fuzzyMatches(r.name.toLowerCase(), q) : r.name.toLowerCase().includes(q)));
+    const idQ = state.idQuery.trim().toLowerCase();
+    if (idQ) rows = rows.filter((r) => r.id.toLowerCase().includes(idQ));
+    const providerIdQ = state.providerIdQuery.trim().toLowerCase();
+    if (providerIdQ) rows = rows.filter((r) => (r.providerId || "").toLowerCase().includes(providerIdQ));
+    if (state.status === "active") rows = rows.filter((r) => r.active);
+    if (state.status === "inactive") rows = rows.filter((r) => !r.active);
+    if (state.starRating) rows = rows.filter((r) => String(r.starRating) === state.starRating);
+
+    if (state.sysCountry) rows = rows.filter((r) => { const loc = systemLocationFor(r); return loc && (getSystemCountryName(loc.country.code) || loc.country.name) === state.sysCountry; });
+    if (state.sysState) rows = rows.filter((r) => { const loc = systemLocationFor(r); return loc && loc.state === state.sysState; });
+    if (state.sysCity) rows = rows.filter((r) => { const loc = systemLocationFor(r); return loc && loc.city === state.sysCity; });
+    const sysHotelIdQ = state.sysHotelIdQuery.trim().toLowerCase();
+    if (sysHotelIdQ) {
+      rows = rows.filter((r) => {
+        const m = findSystemHotelByProviderId(r.providerId);
+        return m && getSystemHotelDisplayId(m.id).toLowerCase().includes(sysHotelIdQ);
+      });
+    }
+    if (state.sysStarRating) {
+      rows = rows.filter((r) => {
+        const m = findSystemHotelByProviderId(r.providerId);
+        return m && String(m.starRating) === state.sysStarRating;
+      });
+    }
+    if (state.mapping === "mapped") rows = rows.filter((r) => findSystemHotelByProviderId(r.providerId));
+    if (state.mapping === "unmapped") rows = rows.filter((r) => !findSystemHotelByProviderId(r.providerId));
+    const sysHotelNameQ = state.sysHotelNameQuery.trim().toLowerCase();
+    if (sysHotelNameQ) {
+      rows = rows.filter((r) => {
+        const m = findSystemHotelByProviderId(r.providerId);
+        return m && m.name.toLowerCase().includes(sysHotelNameQ);
+      });
+    }
+    return rows;
+  }
+
+  // Same fixed-width + fade-on-overflow treatment as hotel-system.html — a
+  // value never breaks to a second line, it either fits or fades out toward
+  // the trailing edge, revealed in full only via the tooltip or the "Show
+  // full values" toggle.
+  function truncatableCell(value, modifier) {
+    if (!value) return `<span style="color:var(--text-muted)">—</span>`;
+    return `<div class="truncatable truncatable--${modifier}" title="${value}"><span class="truncatable-text">${value}</span></div>`;
+  }
+
+  // Every trip through the list is a query in a real deployment — the first
+  // load, a Search, a Reset, a page or page-size change — so each one shows
+  // the skeleton first (see withTableLoading in js/app.js). Saving an edit
+  // deliberately does NOT: the row is already on screen and only its own
+  // values changed, so replacing the whole table with placeholders would be
+  // describing a fetch the user didn't ask for.
+  //
+  // Only the body is skeletoned. The header is already on screen and its
+  // columns never change, so redrawing it would make the one part of the
+  // table that is genuinely ready flicker. The pagination footer is emptied
+  // for the same reason — page numbers describing rows that aren't on screen
+  // are a lie — and comes back with them.
+  const tableWrap = document.querySelector("#supplierHotelTable").closest(".table-wrap");
+  const SUPPLIER_HOTEL_COLUMN_COUNT = document.querySelectorAll("#supplierHotelTable thead th").length;
+
+  function render() {
+    // Nothing is fetched until a supplier is picked, so this case answers
+    // straight away rather than showing a skeleton for a query that will
+    // never run (see cancelTableLoading in js/app.js).
+    if (!state.supplier) {
+      cancelTableLoading(tbody);
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+      return;
+    }
+
+    tableWrap.classList.add("skeleton");
+    paginationBar.innerHTML = "";
+    withTableLoading(tbody, skeletonRowsHtml(SUPPLIER_HOTEL_COLUMN_COUNT), () => {
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+    });
+  }
+
+  function renderRows() {
+    if (!state.supplier) {
+      tbody.innerHTML = `<tr><td colspan="18" class="empty-state">Select a supplier to view its hotel list</td></tr>`;
+      paginationBar.innerHTML = "";
+      updateFiltersSummary();
+      return;
+    }
+
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const startIdx = (state.page - 1) * state.pageSize;
+    const pageItems = filtered.slice(startIdx, startIdx + state.pageSize);
+
+    tbody.innerHTML = pageItems.length
+      ? pageItems
+          .map((r, i) => {
+            const countryName = getSupplierCountryName(state.supplier, r.country.code);
+            const supplierCountryId = getSupplierCountrySupplierId(state.supplier, r.country.code);
+            const countryPlain = `${countryName} (${supplierCountryId})`;
+            const locationSubtitlePlain = `${r.state ? `${r.state}, ` : ""}${countryPlain}`;
+            const matchedHotel = findSystemHotelByProviderId(r.providerId);
+            const sysLoc = matchedHotel ? resolveHotelLocation(matchedHotel) : null;
+            const sysCountryName = sysLoc ? getSystemCountryName(sysLoc.country.code) || sysLoc.country.name : null;
+            return `
+      <tr>
+        <td class="table-num">${startIdx + i + 1}</td>
+        <td><span class="code-badge">${r.id}</span></td>
+        <td>
+          <div class="supplier-hotel-cell">
+            <button type="button" class="info-icon-btn" data-hotel-name="${r.name}" data-hotel-address="${r.address}" aria-label="View full name & address">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+            </button>
+            <div class="supplier-hotel-text">
+              <div class="truncatable truncatable--supplierhotel" title="${r.name}">
+                <span class="truncatable-text" style="font-weight:600;">${r.name}</span>
+              </div>
+              <div class="truncatable truncatable--supplierhotel" title="${r.address}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${r.address}</span>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="location-cell">
+            <button type="button" class="info-icon-btn" data-location-city="${r.city}" data-location-state="${r.state || "—"}" data-location-country-name="${countryName}" data-location-country-id="${supplierCountryId}" aria-label="View full location details">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+            </button>
+            <div class="location-text">
+              <div class="truncatable truncatable--location" title="${r.city}">
+                <span class="truncatable-text" style="font-weight:600;">${r.city}</span>
+              </div>
+              <div class="truncatable truncatable--location" title="${locationSubtitlePlain}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${locationSubtitlePlain}</span>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="gps-cell">
+            <button type="button" class="info-icon-btn" data-gps-lat="${r.latitude}" data-gps-lng="${r.longitude}" aria-label="View full GPS coordinates">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+            </button>
+            <div class="gps-text">
+              <div class="truncatable truncatable--gps" title="Lat: ${r.latitude}">
+                <span class="truncatable-text" style="font-size:12px;"><strong>Lat:</strong> ${r.latitude}</span>
+              </div>
+              <div class="truncatable truncatable--gps" title="Long: ${r.longitude}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px;"><strong>Long:</strong> ${r.longitude}</span>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>${truncatableCell("⭐".repeat(r.starRating), "starrating")}</td>
+        <td>
+          <div class="contact-cell">
+            <button type="button" class="info-icon-btn" data-contact-email="${r.email || "—"}" data-contact-phone="${r.phoneNumber || "—"}" aria-label="View full contact details">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+            </button>
+            <div class="contact-text">
+              <div class="truncatable truncatable--contact" title="${r.email || "—"}">
+                ${r.email ? `<span class="truncatable-text" style="font-weight:600;">${r.email}</span>` : '<span style="color:var(--text-muted)">—</span>'}
+              </div>
+              <div class="truncatable truncatable--contact" title="${r.phoneNumber || "—"}" style="margin-top:2px;">
+                ${r.phoneNumber ? `<span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${r.phoneNumber}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td><span class="pill ${r.active ? "success" : "danger"}">${r.active ? "Active" : "Inactive"}</span></td>
+        <td>
+          <div class="truncatable truncatable--updatedate" title="${formatTimestamp(r.updatedAt)}">
+            <span class="truncatable-text" style="font-weight:600;">${formatDateOnly(r.updatedAt)}</span>
+          </div>
+          <div class="truncatable truncatable--updatedate" title="${formatTimestamp(r.updatedAt)}" style="margin-top:2px;">
+            <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${formatTimeOnly(r.updatedAt)}</span>
+          </div>
+        </td>
+        <td>${matchedHotel ? `<span class="code-badge">${getSystemHotelDisplayId(matchedHotel.id)}</span>` : '<span class="text-not-mapped">Not mapped</span>'}</td>
+        <td>${
+          matchedHotel
+            ? `<div class="supplier-hotel-cell">
+                 <button type="button" class="info-icon-btn" data-syshotel-name="${matchedHotel.name}" data-syshotel-address="${matchedHotel.address}" aria-label="View full system hotel name & address">
+                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+                 </button>
+                 <div class="supplier-hotel-text">
+                   <div class="truncatable truncatable--supplierhotel" title="${matchedHotel.name}">
+                     <span class="truncatable-text" style="font-weight:600;">${matchedHotel.name}</span>
+                   </div>
+                   <div class="truncatable truncatable--supplierhotel" title="${matchedHotel.address}" style="margin-top:2px;">
+                     <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${matchedHotel.address}</span>
+                   </div>
+                 </div>
+               </div>`
+            : '<span class="text-not-mapped">Not mapped</span>'
+        }</td>
+        <td>${
+          sysLoc
+            ? `<div class="location-cell">
+                 <button type="button" class="info-icon-btn" data-sysloc-city="${sysLoc.city}" data-sysloc-state="${sysLoc.state || "—"}" data-sysloc-country-name="${sysCountryName}" data-sysloc-country-code="${sysLoc.country.code}" aria-label="View full system location details">
+                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+                 </button>
+                 <div class="location-text">
+                   <div class="truncatable truncatable--location" title="${sysLoc.city}">
+                     <span class="truncatable-text" style="font-weight:600;">${sysLoc.city}</span>
+                   </div>
+                   <div class="truncatable truncatable--location" title="${sysLoc.state ? `${sysLoc.state}, ` : ""}${sysCountryName} (${sysLoc.country.code})" style="margin-top:2px;">
+                     <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${sysLoc.state ? `${sysLoc.state}, ` : ""}${sysCountryName} (${sysLoc.country.code})</span>
+                   </div>
+                 </div>
+               </div>`
+            : '<span class="text-not-mapped">Not mapped</span>'
+        }</td>
+        <td>${
+          matchedHotel
+            ? `<div class="gps-cell">
+                 <button type="button" class="info-icon-btn" data-sysgps-lat="${matchedHotel.latitude}" data-sysgps-lng="${matchedHotel.longitude}" aria-label="View full system GPS coordinates">
+                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+                 </button>
+                 <div class="gps-text">
+                   <div class="truncatable truncatable--gps" title="Lat: ${matchedHotel.latitude}">
+                     <span class="truncatable-text" style="font-size:12px;"><strong>Lat:</strong> ${matchedHotel.latitude}</span>
+                   </div>
+                   <div class="truncatable truncatable--gps" title="Long: ${matchedHotel.longitude}" style="margin-top:2px;">
+                     <span class="truncatable-text" style="font-size:12px;"><strong>Long:</strong> ${matchedHotel.longitude}</span>
+                   </div>
+                 </div>
+               </div>`
+            : '<span class="text-not-mapped">Not mapped</span>'
+        }</td>
+        <td>${matchedHotel ? truncatableCell("⭐".repeat(matchedHotel.starRating), "starrating") : '<span class="text-not-mapped">Not mapped</span>'}</td>
+        <td>${
+          matchedHotel
+            ? `<div class="contact-cell">
+                 <button type="button" class="info-icon-btn" data-syscontact-email="${matchedHotel.email || "—"}" data-syscontact-phone="${matchedHotel.phoneNumber || "—"}" aria-label="View full system contact details">
+                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+                 </button>
+                 <div class="contact-text">
+                   <div class="truncatable truncatable--contact" title="${matchedHotel.email || "—"}">
+                     ${matchedHotel.email ? `<span class="truncatable-text" style="font-weight:600;">${matchedHotel.email}</span>` : '<span style="color:var(--text-muted)">—</span>'}
+                   </div>
+                   <div class="truncatable truncatable--contact" title="${matchedHotel.phoneNumber || "—"}" style="margin-top:2px;">
+                     ${matchedHotel.phoneNumber ? `<span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${matchedHotel.phoneNumber}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+                   </div>
+                 </div>
+               </div>`
+            : '<span class="text-not-mapped">Not mapped</span>'
+        }</td>
+        <td>${matchedHotel ? `<span class="pill ${matchedHotel.active ? "success" : "danger"}">${matchedHotel.active ? "Active" : "Inactive"}</span>` : '<span class="text-not-mapped">Not mapped</span>'}</td>
+        <td>${truncatableCell(r.providerId, "providerid")}</td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn" data-edit-city-btn data-row-id="${r.id}" aria-label="Edit city for ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-history-btn data-row-id="${r.id}" aria-label="View edit history for ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-toggle-active-btn data-row-id="${r.id}" aria-label="${r.active ? "Deactivate" : "Activate"} ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 5a8 8 0 106.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+            <button class="action-btn" data-details-btn data-row-id="${r.id}" aria-label="View raw details for ${r.name}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M6 3h9l3 3v15H6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 10h6M9 13h6M9 16h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="18" class="empty-state">No hotels match this filter</td></tr>`;
+
+    renderPagination(paginationBar, {
+      total: filtered.length,
+      page: state.page,
+      pageSize: state.pageSize,
+      onChange: ({ page, pageSize }) => {
+        state.page = page;
+        state.pageSize = pageSize;
+        render();
+      },
+    });
+
+    refreshValueOverflowState();
+    updateFiltersSummary();
+  }
+
+  // Re-measures every .truncatable cell after each render() — only cells
+  // whose content genuinely doesn't fit their fixed width get
+  // .is-overflowing (and therefore the fade-out via CSS), same mechanism as
+  // hotel-system.html.
+  function refreshValueOverflowState() {
+    document.querySelectorAll("#supplierHotelTable .truncatable").forEach((el) => {
+      el.classList.toggle("is-overflowing", el.scrollWidth > el.clientWidth + 1);
+    });
+  }
+
+  // Human-readable label + clear-handler for every pending search/filter
+  // value, keyed the same way they're read in getFiltered() above — used
+  // to build the live summary chips (pending selections, not necessarily
+  // what the table is currently showing — see runSearchNow()) and to let
+  // each chip clear just its own field.
+  const supplierHotelFiltersToggleBtn = document.getElementById("supplierHotelFiltersToggleBtn");
+  const supplierHotelFiltersPanel = document.getElementById("supplierHotelFiltersPanel");
+  const supplierHotelFiltersSummary = document.getElementById("supplierHotelFiltersSummary");
+  const supplierHotelActiveFilterCount = document.getElementById("supplierHotelActiveFilterCount");
+
+  function activeFilterEntries() {
+    const entries = [];
+    if (state.query.trim()) entries.push({ key: "query", label: state.fuzzy ? "Supplier Hotel Name (fuzzy)" : "Supplier Hotel Name", value: state.query.trim() });
+    if (state.idQuery.trim()) entries.push({ key: "idQuery", label: "Supplier Hotel ID", value: state.idQuery.trim() });
+    if (state.country) entries.push({ key: "country", label: "Supplier Country", value: state.country });
+    if (state.hotelState) entries.push({ key: "hotelState", label: "Supplier State", value: state.hotelState });
+    if (state.city) entries.push({ key: "city", label: "Supplier City", value: state.city });
+    if (state.starRating) entries.push({ key: "starRating", label: "Supplier Star Rating", value: `${state.starRating} ★` });
+    if (state.sysHotelNameQuery.trim()) entries.push({ key: "sysHotelNameQuery", label: "System Hotel Name", value: state.sysHotelNameQuery.trim() });
+    if (state.sysHotelIdQuery.trim()) entries.push({ key: "sysHotelIdQuery", label: "System Hotel ID", value: state.sysHotelIdQuery.trim() });
+    if (state.sysCountry) entries.push({ key: "sysCountry", label: "System Country", value: state.sysCountry });
+    if (state.sysState) entries.push({ key: "sysState", label: "System State", value: state.sysState });
+    if (state.sysCity) entries.push({ key: "sysCity", label: "System City", value: state.sysCity });
+    if (state.sysStarRating) entries.push({ key: "sysStarRating", label: "System Star Rating", value: `${state.sysStarRating} ★` });
+    if (state.mapping !== "all") entries.push({ key: "mapping", label: "Mapping", value: state.mapping === "mapped" ? "Mapped" : "Unmapped" });
+    if (state.status !== "all") entries.push({ key: "status", label: "Active / Inactive", value: state.status === "active" ? "Active" : "Inactive" });
+    if (state.providerIdQuery.trim()) entries.push({ key: "providerIdQuery", label: "Mapping / Provider ID", value: state.providerIdQuery.trim() });
+    return entries;
+  }
+
+  // Clearing any chip only ever updates `state` + the summary itself — it
+  // never touches the table directly, consistent with every other pending
+  // change (Search/Enter/Reset/picking a Supplier are still the only things
+  // that actually re-query). Select-backed filters reuse that select's own
+  // existing change handler by resetting its value and dispatching a real
+  // "change" event, instead of duplicating that logic here.
+  const FILTER_CLEARERS = {
+    query: () => {
+      state.query = "";
+      hotelSearch.value = "";
+      supplierHotelNameFilter.value = "";
+      updateFiltersSummary();
+    },
+    idQuery: () => {
+      state.idQuery = "";
+      supplierHotelIdSearch.value = "";
+      updateFiltersSummary();
+    },
+    providerIdQuery: () => {
+      state.providerIdQuery = "";
+      supplierHotelProviderIdSearch.value = "";
+      updateFiltersSummary();
+    },
+    country: () => {
+      countryFilterSelect.value = "";
+      countryFilterSelect.dispatchEvent(new Event("change"));
+    },
+    hotelState: () => {
+      stateFilterSelect.value = "";
+      stateFilterSelect.dispatchEvent(new Event("change"));
+    },
+    city: () => {
+      cityFilterSelect.value = "";
+      cityFilterSelect.dispatchEvent(new Event("change"));
+    },
+    status: () => {
+      statusFilterSelect.value = "all";
+      statusFilterSelect.dispatchEvent(new Event("change"));
+    },
+    starRating: () => {
+      supplierHotelStarRatingFilter.value = "";
+      supplierHotelStarRatingFilter.dispatchEvent(new Event("change"));
+    },
+    sysCountry: () => {
+      sysCountryFilterSelect.value = "";
+      sysCountryFilterSelect.dispatchEvent(new Event("change"));
+    },
+    sysState: () => {
+      sysStateFilterSelect.value = "";
+      sysStateFilterSelect.dispatchEvent(new Event("change"));
+    },
+    sysCity: () => {
+      sysCityFilterSelect.value = "";
+      sysCityFilterSelect.dispatchEvent(new Event("change"));
+    },
+    sysHotelIdQuery: () => {
+      state.sysHotelIdQuery = "";
+      sysHotelIdFilter.value = "";
+      updateFiltersSummary();
+    },
+    sysStarRating: () => {
+      sysStarRatingFilter.value = "";
+      sysStarRatingFilter.dispatchEvent(new Event("change"));
+    },
+    mapping: () => {
+      mappingStatusFilterSelect.value = "all";
+      mappingStatusFilterSelect.dispatchEvent(new Event("change"));
+    },
+    sysHotelNameQuery: () => {
+      state.sysHotelNameQuery = "";
+      sysHotelNameFilter.value = "";
+      updateFiltersSummary();
+    },
+  };
+
+  supplierHotelFiltersSummary.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear-filter]");
+    if (btn) FILTER_CLEARERS[btn.dataset.clearFilter]?.();
+  });
+
+  // Called from every field's own change/input handler (so the count pill
+  // and, while collapsed, the summary chips update live) and also once at
+  // the end of render() (so a Search/Reset/Supplier change that updates
+  // `state` in bulk stays in sync too).
+  function updateFiltersSummary() {
+    const entries = activeFilterEntries();
+
+    supplierHotelActiveFilterCount.textContent = String(entries.length);
+    supplierHotelActiveFilterCount.style.display = entries.length ? "" : "none";
+
+    const isOpen = supplierHotelFiltersPanel.style.display !== "none";
+    if (isOpen || !entries.length) {
+      supplierHotelFiltersSummary.style.display = "none";
+      supplierHotelFiltersSummary.innerHTML = "";
+    } else {
+      supplierHotelFiltersSummary.style.display = "";
+      supplierHotelFiltersSummary.innerHTML = entries
+        .map(
+          (e) =>
+            `<span class="filter-chip">${e.label}: ${e.value}<button type="button" data-clear-filter="${e.key}" aria-label="Clear ${e.label} filter">×</button></span>`
+        )
+        .join("");
+    }
+  }
+
+  function setFiltersPanelOpen(open) {
+    supplierHotelFiltersPanel.style.display = open ? "grid" : "none";
+    supplierHotelFiltersToggleBtn.classList.toggle("open", open);
+    supplierHotelFiltersToggleBtn.setAttribute("aria-expanded", String(open));
+    updateFiltersSummary();
+  }
+
+  supplierHotelFiltersToggleBtn.addEventListener("click", () => {
+    setFiltersPanelOpen(supplierHotelFiltersPanel.style.display === "none");
+  });
+
+  // Picking a Supplier is the one thing (besides Reset) that still renders
+  // immediately, bypassing the "wait for Search" gate below — the table is
+  // entirely non-functional without one, so showing *something* right away
+  // matters more than staying consistent with the deferred convention here.
+  supplierFilter.addEventListener("change", () => {
+    state.supplier = supplierFilter.value;
+    state.page = 1;
+    state.country = "";
+    state.hotelState = "";
+    state.city = "";
+    state.status = "all";
+    state.starRating = "";
+    state.sysCountry = "";
+    state.sysState = "";
+    state.sysCity = "";
+    state.sysHotelIdQuery = "";
+    state.sysHotelNameQuery = "";
+    state.sysStarRating = "";
+    state.mapping = "all";
+    state.query = "";
+    state.fuzzy = false;
+    state.idQuery = "";
+    state.providerIdQuery = "";
+    hotelSearch.value = "";
+    supplierHotelNameFilter.value = "";
+    supplierHotelFuzzyToggle.checked = false;
+    supplierHotelIdSearch.value = "";
+    supplierHotelProviderIdSearch.value = "";
+    statusFilterSelect.value = "all";
+    supplierHotelStarRatingFilter.value = "";
+    sysHotelIdFilter.value = "";
+    sysHotelNameFilter.value = "";
+    sysStarRatingFilter.value = "";
+    mappingStatusFilterSelect.value = "all";
+    hotelSearch.disabled = !state.supplier;
+    supplierHotelFuzzyToggle.disabled = !state.supplier;
+    supplierHotelSearchBtn.disabled = !state.supplier;
+    supplierHotelFiltersToggleBtn.disabled = !state.supplier;
+    revealValuesToggle.disabled = !state.supplier;
+    if (!state.supplier) setFiltersPanelOpen(false);
+    updateFilterOptions();
+    updateSysFilterOptions();
+    render();
+  });
+
+  revealValuesToggle.addEventListener("change", () => {
+    document.getElementById("supplierHotelTable").classList.toggle("reveal-values", revealValuesToggle.checked);
+    refreshValueOverflowState();
+  });
+
+  // Reset is the other action (besides Search/Enter/picking a Supplier)
+  // that touches the table immediately — "start over" should show the
+  // supplier's unfiltered list right away, not leave stale results shown.
+  document.getElementById("resetSupplierHotelFilterBtn").addEventListener("click", () => {
+    supplierFilter.value = "";
+    supplierFilter.dispatchEvent(new Event("change"));
+  });
+
+  // Everything below only updates `state` + the live Filters badge/chip
+  // summary (updateFiltersSummary()) — never render() directly. The table
+  // only ever re-queries via runSearchNow() (Search button / Enter in a
+  // search box) or Reset/picking a Supplier (above). Cascading option
+  // population (Country -> State -> City) still happens live here, since
+  // that's populating the pickers themselves, not filtering the table.
+
+  countryFilterSelect.addEventListener("change", () => {
+    state.country = countryFilterSelect.value;
+    state.hotelState = "";
+    state.city = "";
+    updateFilterOptions();
+    updateFiltersSummary();
+  });
+
+  stateFilterSelect.addEventListener("change", () => {
+    state.hotelState = stateFilterSelect.value;
+    state.city = "";
+    updateFilterOptions();
+    updateFiltersSummary();
+  });
+
+  cityFilterSelect.addEventListener("change", () => {
+    state.city = cityFilterSelect.value;
+    updateFiltersSummary();
+  });
+
+  statusFilterSelect.addEventListener("change", () => {
+    state.status = statusFilterSelect.value;
+    updateFiltersSummary();
+  });
+
+  supplierHotelStarRatingFilter.addEventListener("change", () => {
+    state.starRating = supplierHotelStarRatingFilter.value;
+    updateFiltersSummary();
+  });
+
+  // Country -> State -> City cascade, mirroring the Supplier section's own
+  // (candidatesForFilters()/updateFilterOptions()) but resolved from the
+  // matched System Hotel via systemCandidatesForFilters()/updateSysFilterOptions().
+  sysCountryFilterSelect.addEventListener("change", () => {
+    state.sysCountry = sysCountryFilterSelect.value;
+    state.sysState = "";
+    state.sysCity = "";
+    updateSysFilterOptions();
+    updateFiltersSummary();
+  });
+
+  sysStateFilterSelect.addEventListener("change", () => {
+    state.sysState = sysStateFilterSelect.value;
+    state.sysCity = "";
+    updateSysFilterOptions();
+    updateFiltersSummary();
+  });
+
+  sysCityFilterSelect.addEventListener("change", () => {
+    state.sysCity = sysCityFilterSelect.value;
+    updateFiltersSummary();
+  });
+
+  sysStarRatingFilter.addEventListener("change", () => {
+    state.sysStarRating = sysStarRatingFilter.value;
+    updateFiltersSummary();
+  });
+
+  mappingStatusFilterSelect.addEventListener("change", () => {
+    state.mapping = mappingStatusFilterSelect.value;
+    updateFiltersSummary();
+  });
+
+  sysHotelIdFilter.addEventListener("input", () => {
+    state.sysHotelIdQuery = sysHotelIdFilter.value;
+    updateFiltersSummary();
+  });
+
+  sysHotelNameFilter.addEventListener("input", () => {
+    state.sysHotelNameQuery = sysHotelNameFilter.value;
+    updateFiltersSummary();
+  });
+
+  // Hotel Name is deliberately the same filter (state.query) as the main
+  // toolbar's own search box, just also exposed inside the Supplier section
+  // for visibility — kept in sync both ways rather than being a second,
+  // independent criterion.
+  hotelSearch.addEventListener("input", () => {
+    state.query = hotelSearch.value;
+    supplierHotelNameFilter.value = hotelSearch.value;
+    updateFiltersSummary();
+  });
+
+  supplierHotelNameFilter.addEventListener("input", () => {
+    state.query = supplierHotelNameFilter.value;
+    hotelSearch.value = supplierHotelNameFilter.value;
+    updateFiltersSummary();
+  });
+
+  supplierHotelFuzzyToggle.addEventListener("change", () => {
+    state.fuzzy = supplierHotelFuzzyToggle.checked;
+    updateFiltersSummary();
+  });
+
+  supplierHotelIdSearch.addEventListener("input", () => {
+    state.idQuery = supplierHotelIdSearch.value;
+    updateFiltersSummary();
+  });
+
+  supplierHotelProviderIdSearch.addEventListener("input", () => {
+    state.providerIdQuery = supplierHotelProviderIdSearch.value;
+    updateFiltersSummary();
+  });
+
+  function runSearchNow() {
+    state.page = 1;
+    setFiltersPanelOpen(false);
+    render();
+  }
+
+  supplierHotelSearchBtn.addEventListener("click", runSearchNow);
+
+  function onEnterKey(input, handler) {
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handler();
+    });
+  }
+  onEnterKey(hotelSearch, runSearchNow);
+  onEnterKey(supplierHotelIdSearch, runSearchNow);
+  onEnterKey(supplierHotelProviderIdSearch, runSearchNow);
+
+  let currentDetailsJson = "";
+
+  document.addEventListener("click", (e) => {
+    const hotelBtn = e.target.closest("[data-hotel-name]");
+    if (hotelBtn) {
+      openDetailPopover(hotelBtn, [
+        { label: "Name", value: hotelBtn.dataset.hotelName },
+        { label: "Address", value: hotelBtn.dataset.hotelAddress },
+      ]);
+      return;
+    }
+    const locationBtn = e.target.closest("[data-location-city]");
+    if (locationBtn) {
+      openDetailPopover(locationBtn, [
+        { label: "City", value: locationBtn.dataset.locationCity },
+        { label: "State", value: locationBtn.dataset.locationState },
+        { label: "Country", value: locationBtn.dataset.locationCountryName },
+        { label: "Country ID", value: locationBtn.dataset.locationCountryId },
+      ]);
+      return;
+    }
+    const gpsBtn = e.target.closest("[data-gps-lat]");
+    if (gpsBtn) {
+      openDetailPopover(gpsBtn, [
+        { label: "Latitude", value: gpsBtn.dataset.gpsLat },
+        { label: "Longitude", value: gpsBtn.dataset.gpsLng },
+      ]);
+      return;
+    }
+    const contactBtn = e.target.closest("[data-contact-email]");
+    if (contactBtn) {
+      openDetailPopover(contactBtn, [
+        { label: "Email", value: contactBtn.dataset.contactEmail },
+        { label: "Phone", value: contactBtn.dataset.contactPhone },
+      ]);
+      return;
+    }
+    const sysHotelBtn = e.target.closest("[data-syshotel-name]");
+    if (sysHotelBtn) {
+      openDetailPopover(sysHotelBtn, [
+        { label: "Name", value: sysHotelBtn.dataset.syshotelName },
+        { label: "Address", value: sysHotelBtn.dataset.syshotelAddress },
+      ]);
+      return;
+    }
+    const sysLocBtn = e.target.closest("[data-sysloc-city]");
+    if (sysLocBtn) {
+      openDetailPopover(sysLocBtn, [
+        { label: "City", value: sysLocBtn.dataset.syslocCity },
+        { label: "State", value: sysLocBtn.dataset.syslocState },
+        { label: "Country", value: sysLocBtn.dataset.syslocCountryName },
+        { label: "Country Code", value: sysLocBtn.dataset.syslocCountryCode },
+      ]);
+      return;
+    }
+    const sysGpsBtn = e.target.closest("[data-sysgps-lat]");
+    if (sysGpsBtn) {
+      openDetailPopover(sysGpsBtn, [
+        { label: "Latitude", value: sysGpsBtn.dataset.sysgpsLat },
+        { label: "Longitude", value: sysGpsBtn.dataset.sysgpsLng },
+      ]);
+      return;
+    }
+    const sysContactBtn = e.target.closest("[data-syscontact-email]");
+    if (sysContactBtn) {
+      openDetailPopover(sysContactBtn, [
+        { label: "Email", value: sysContactBtn.dataset.syscontactEmail },
+        { label: "Phone", value: sysContactBtn.dataset.syscontactPhone },
+      ]);
+      return;
+    }
+
+    const historyBtn = e.target.closest("[data-history-btn]");
+    if (historyBtn) {
+      const record = currentRows().find((h) => h.id === historyBtn.dataset.rowId);
+      if (!record) return;
+      document.getElementById("historyHotelName").textContent = `— ${record.name}`;
+      showHistoryList(record.history, "No edit history yet");
+      openModal(document.getElementById("historyModal"));
+      return;
+    }
+
+    const toggleBtn = e.target.closest("[data-toggle-active-btn]");
+    if (toggleBtn) {
+      const record = currentRows().find((h) => h.id === toggleBtn.dataset.rowId);
+      if (!record) return;
+      const wasActive = record.active;
+      record.active = !record.active;
+      record.history.push({
+        operation: "Status Change",
+        status: record.active,
+        description: `Status: ${wasActive ? "Active" : "Inactive"} -> ${record.active ? "Active" : "Inactive"}`,
+        userName: CURRENT_USER.name,
+        userEmail: CURRENT_USER.email,
+        timestamp: new Date(),
+      });
+      saveToStorage("supplierHotels", supplierHotels);
+      renderRows();
+      showToast(`${record.name} marked ${record.active ? "Active" : "Inactive"}`);
+      return;
+    }
+
+    const detailsBtn = e.target.closest("[data-details-btn]");
+    if (detailsBtn) {
+      const record = currentRows().find((h) => h.id === detailsBtn.dataset.rowId);
+      if (!record) return;
+      const { history, ...detailsRecord } = record; // history has its own action, not "details"
+      currentDetailsJson = JSON.stringify(detailsRecord, null, 2);
+      document.getElementById("detailsHotelName").textContent = `— ${record.name}`;
+      document.getElementById("detailsJson").textContent = currentDetailsJson;
+      openModal(document.getElementById("detailsModal"));
+      return;
+    }
+
+    const editCityBtn = e.target.closest("[data-edit-city-btn]");
+    if (editCityBtn) {
+      const record = currentRows().find((h) => h.id === editCityBtn.dataset.rowId);
+      if (record) openEditCityForm(record);
+    }
+  });
+
+  document.getElementById("copyDetailsJsonBtn").addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    writeToClipboard(currentDetailsJson).then(() => flashCopied(btn));
+  });
+
+  // ---------- Edit City (only the city — everything else on the row is
+  // untouched) ----------
+  const editCityModal = document.getElementById("editCityModal");
+  const editCityHotelName = document.getElementById("editCityHotelName");
+  const editCityCountry = document.getElementById("editCityCountry");
+  const editCityState = document.getElementById("editCityState");
+  const editCityCity = document.getElementById("editCityCity");
+
+  function populateEditCityStates(countryCode, selectedState) {
+    const states = getStatesForCountryCode(countryCode);
+    if (states.length) {
+      editCityState.disabled = false;
+      editCityState.innerHTML = `<option value="">Select state</option>` + states.map((s) => `<option value="${s}">${s}</option>`).join("");
+      if (selectedState) editCityState.value = selectedState;
+    } else {
+      editCityState.disabled = true;
+      editCityState.innerHTML = `<option value="">No state required</option>`;
+    }
+  }
+
+  // City is picked from this supplier's own city list (supplierCities[state.supplier])
+  // — same "country gates the list, state narrows it but never gates" convention
+  // as hotel-system.html's own Add/Edit form uses against SYSTEM_CITIES.
+  function populateEditCityCities(countryCode, stateValue, selectedCityId) {
+    if (!countryCode) {
+      editCityCity.disabled = true;
+      editCityCity.innerHTML = `<option value="">Select country first</option>`;
+      return;
+    }
+    let candidates = (supplierCities[state.supplier] || []).filter((c) => c.countryCode === countryCode);
+    if (stateValue) candidates = candidates.filter((c) => c.state === stateValue);
+    editCityCity.disabled = candidates.length === 0;
+    editCityCity.innerHTML = candidates.length
+      ? `<option value="">Select city</option>` + candidates.map((c) => `<option value="${c.id}">${c.name}${c.state ? ` - ${c.state}` : ""}</option>`).join("")
+      : `<option value="">No eligible cities here</option>`;
+    if (selectedCityId !== null && selectedCityId !== undefined) {
+      editCityCity.value = selectedCityId;
+    }
+  }
+
+  editCityCountry.addEventListener("change", () => {
+    populateEditCityStates(editCityCountry.value, "");
+    populateEditCityCities(editCityCountry.value, "", null);
+  });
+
+  editCityState.addEventListener("change", () => {
+    populateEditCityCities(editCityCountry.value, editCityState.value, null);
+  });
+
+  // "ZZ" (the stress-test country) is deliberately excluded here — see its
+  // own seed comment in js/data.js — so it never shows up as something a
+  // real edit can pick.
+  function openEditCityForm(record) {
+    editCityModal.dataset.activeRow = record.id;
+    editCityHotelName.textContent = `— ${record.name}`;
+
+    editCityCountry.innerHTML =
+      `<option value="">Select country</option>` +
+      (supplierCountries[state.supplier] || [])
+        .filter((c) => c.code !== "ZZ")
+        .map((c) => `<option value="${c.code}">${supplierCountryOptionLabel(state.supplier, c.code)}</option>`)
+        .join("");
+    editCityCountry.value = record.country.code;
+    populateEditCityStates(record.country.code, record.state);
+    populateEditCityCities(record.country.code, record.state, record.supplierCityId);
+
+    openModal(editCityModal);
+  }
+
+  document.getElementById("editCitySaveBtn").addEventListener("click", () => {
+    const record = currentRows().find((h) => h.id === editCityModal.dataset.activeRow);
+    if (!record) return;
+    const countryCode = editCityCountry.value;
+    if (!countryCode) {
+      showToast("Please select a country", "error");
+      return;
+    }
+    const cityRecord = editCityCity.value ? (supplierCities[state.supplier] || []).find((c) => c.id === editCityCity.value) : null;
+    if (!cityRecord) {
+      showToast("Please select a city", "error");
+      return;
+    }
+    const countryMeta = supplierCountries[state.supplier].find((c) => c.code === countryCode);
+
+    const oldCityLabel = record.city ? `${record.city}${record.state ? `, ${record.state}` : ""}` : "Not set";
+    const newCityLabel = `${cityRecord.name}${cityRecord.state ? `, ${cityRecord.state}` : ""}`;
+
+    record.city = cityRecord.name;
+    record.state = cityRecord.state;
+    record.country = { name: countryMeta.name, code: countryMeta.code };
+    record.supplierCityId = cityRecord.id;
+    record.history.push({
+      operation: "Edit",
+      description: `City: ${oldCityLabel} -> ${newCityLabel}`,
+      userName: CURRENT_USER.name,
+      userEmail: CURRENT_USER.email,
+      timestamp: new Date(),
+    });
+
+    saveToStorage("supplierHotels", supplierHotels);
+    closeModal(editCityModal);
+    renderRows();
+    showToast(`${record.name}'s city updated`);
+  });
+
+  // Pre-select supplier/city when arriving from a deep link, e.g.
+  // hotel-supplier.html?supplier=agoda&supplierCityId=AG-US-001 (used by the
+  // "View Hotels" action on the Supplier City List page) — same pattern
+  // city-supplier.html's own deep-link handling uses.
+  const urlParams = new URLSearchParams(location.search);
+  const linkedSupplier = urlParams.get("supplier");
+  const linkedSupplierCityId = urlParams.get("supplierCityId");
+
+  if (linkedSupplier && supplierFilter.querySelector(`option[value="${linkedSupplier}"]`)) {
+    supplierFilter.value = linkedSupplier;
+    supplierFilter.dispatchEvent(new Event("change"));
+
+    if (linkedSupplierCityId) {
+      const cityRecord = (supplierCities[linkedSupplier] || []).find((c) => c.id === linkedSupplierCityId);
+      if (cityRecord) {
+        const countryName = getSupplierCountryName(linkedSupplier, cityRecord.countryCode);
+
+        // The dropdowns only list values that already have hotel rows for
+        // this supplier, but the deep link can point at a city with none
+        // yet — add the missing option(s) so the filter still narrows to
+        // that exact city instead of silently falling back to "all".
+        if (!countryFilterSelect.querySelector(`option[value="${countryName}"]`)) {
+          countryFilterSelect.insertAdjacentHTML("beforeend", `<option value="${countryName}">${countryName}</option>`);
+        }
+        countryFilterSelect.value = countryName;
+        countryFilterSelect.dispatchEvent(new Event("change"));
+
+        if (cityRecord.state) {
+          if (!stateFilterSelect.querySelector(`option[value="${cityRecord.state}"]`)) {
+            stateFilterSelect.insertAdjacentHTML("beforeend", `<option value="${cityRecord.state}">${cityRecord.state}</option>`);
+          }
+          stateFilterSelect.value = cityRecord.state;
+          stateFilterSelect.dispatchEvent(new Event("change"));
+        }
+
+        if (!cityFilterSelect.querySelector(`option[value="${cityRecord.name}"]`)) {
+          cityFilterSelect.insertAdjacentHTML("beforeend", `<option value="${cityRecord.name}">${cityRecord.name}</option>`);
+        }
+        cityFilterSelect.value = cityRecord.name;
+        cityFilterSelect.dispatchEvent(new Event("change"));
+
+        runSearchNow();
+      }
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>
