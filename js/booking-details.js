@@ -140,8 +140,8 @@
     const place = [s.city, s.country_name].map(v => String(v ?? '').trim()).filter(Boolean).join(', ');
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
     const info = `<button type="button" class="hd-info" data-hotel-info aria-label="Show the hotel's full details" data-tooltip="Hotel details">${fa('info-circle')}</button>`;
-    // Booking ID on the hotel name's line, at its size, the stars below it (user, 2026-12-21)
-    const bid = `<div class="hd2-bidl"><span class="hd2-bid">${esc(b.txn)}</span> ${COPY('booking ID', b.txn, true)}</div>`;
+    // Booking ID on the hotel name's line, at its size, the stars below it; its copy button before it (user, 2026-12-21)
+    const bid = `<div class="hd2-bidl">${COPY('booking ID', b.txn, true)} <span class="hd2-bid">${esc(b.txn)}</span></div>`;
     const body = `<div class="hd2-hotel"><div class="hd2-hl"><div class="hd2-top"><div class="hd2-name">${plain(s.hotel_name, 'hd2-fill')}</div>${info}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div><div class="hd2-hr">${bid}${stars}</div></div>
       <div class="sp-flow hd2-band">${bandHtml()}</div>`;
     /* the summary merged in (user, 2026-12-21): HCN · phone and email | Stay · Booking Date · Deadline · Booking Status */
@@ -506,7 +506,8 @@
       // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
       // sections only (Summary, Supplier and Price, Hotel Details redesign).
       if (cp.closest('#spCard, #cpriceCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
-        const prev = cp.previousElementSibling; blink(cp.matches('.hd-hcn') ? cp : prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
+        const prev = cp.previousElementSibling, next = cp.nextElementSibling;   // Booking ID: the button comes first
+        blink(cp.matches('.hd-hcn') ? cp : next && next.matches('.hd2-bid') ? next : prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;
     }
