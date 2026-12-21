@@ -95,6 +95,7 @@ Use dummy data only in published pages - no real customer names, booking refs, e
 | [Hotel Booking Form](booking-form.html) | Whole page (manual Add / Edit booking) — own CSS/JS (`css/booking-form.css`, `js/booking-form.js`), not yet on the shared components | Draft | 2026-11-22 |
 | [Hotel Booking Details](booking-details.html?id=NZH100000000012345) | Whole page: every section, header buttons by raw status (buttons don't work yet) — `css/booking-details.css`, `js/booking-details.js` | Draft | 2026-12-10 |
 | Hotel Map › 9 Map-UI screens: [Dashboard](dashboard.html), [System Country List](country-system.html), [Supplier Country List](country-supplier.html), [System City List](city-system.html), [Supplier City List](city-supplier.html), [City Mapping](city-mapping.html), [System Hotel List](hotel-system.html), [Supplier Hotel List](hotel-supplier.html), [Hotel Mapping](hotel-mapping.html) | Whole pages, copied as-is from Map-UI (see below) | Draft | 2026-12-20 |
+| Hotel Map › [Offline Hotels](offline-hotels.html) | Whole page (list, filters, add/edit, history): new page in the System Hotel List look (Map-UI CSS/JS); records follow the backend `OfflineHotel` class, ID `O-<number>`; page-local data saved as `mynztrip:OFFLINE_HOTELS`; rules in the page's Developer Notes | Draft | 2026-12-21 |
 | Hotel Map › [Meal Mapping](meal-mapping.html) | Whole page, copied as-is from meal-supplier-mapping/output (see below) | Draft | 2026-12-20 |
 
 ## Map-UI screens (Hotel Map)

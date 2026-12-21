@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Offline Hotels · Admin Redesign</title>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon/favicon-32x32.png?v=2">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon/favicon-16x16.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png?v=2">
+<link rel="stylesheet" href="css/shell.css?v=33">
+<link rel="stylesheet" href="css/map-ui-frame.css?v=4">
+<link rel="stylesheet" href="css/map-ui/styles.css?v=1" />
+<style>
+  /* Page-only: required field left empty = red border only; a wrong value adds a line under the field. */
+  .form-group.is-invalid input,
+  .form-group.is-invalid .searchable-select-trigger { border-color: var(--accent-red); }
+  .form-error { font-size: 12px; color: var(--accent-red); margin-top: 4px; }
+  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-2 .form-group { margin-bottom: 16px; }
+  .req { color: var(--accent-red); }
+</style>
+</head>
+<body data-page="offline-hotels">
+<div class="app-shell shell-main">
+  <div class="app-body">
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-title-row">
+          <h1 class="page-title">Offline Hotels</h1>
+          <button class="info-icon-btn" data-info-target="#offlineHotelInfo" data-info-title="Offline Hotels" aria-label="About this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+          </button>
+          <button class="info-icon-btn" data-info-target="#offlineHotelDevNotes" data-info-title="Developer Notes — Offline Hotels" aria-label="Developer notes for this page">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 8l-4 4 4 4M15 8l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      <hr class="page-divider" />
+
+      <template id="offlineHotelInfo">
+        <p>Hotels added to the system by hand — hotels that no supplier feed brings in. They are listed the same way as the System Hotel List.</p>
+        <ul>
+          <li><strong>+ Add Hotel</strong> — creates an offline hotel. Name, Country and City are required; the ID (O-number) is given on save.</li>
+          <li><strong>Hotel</strong> — name, address and post code. Click the info icon to see them in full.</li>
+          <li><strong>Location</strong> — city, state and country, picked from the system city list.</li>
+          <li><strong>Contact</strong> — email and phone numbers (several phones separated by commas).</li>
+          <li><strong>Edit</strong> — every field except the ID.</li>
+          <li><strong>History</strong> — creation, edits and status changes, with who and when.</li>
+          <li><strong>Active/Inactive toggle</strong> — changes at once and is logged to History.</li>
+          <li>Nothing you type or pick filters the list until you click <strong>Search</strong> (or press Enter). <strong>Reset</strong> clears every filter and shows the full list.</li>
+        </ul>
+      </template>
+
+      <template id="offlineHotelDevNotes">
+        <p>Offline hotels are a separate list from system hotels (record <code>OfflineHotel</code>). Everything not listed here works as on the System Hotel List.</p>
+        <ul>
+          <li><strong>ID</strong> — <code>SystemHotelId</code>, <em>O-&lt;number&gt;</em>, the next number after the highest one; set on create, never editable.</li>
+          <li><strong>Fields</strong> — Name, Address, PostCode, Latitude, Longitude, Rating, Phones, Email, IsActive, the city fields and the created / updated stamps.</li>
+          <li><strong>City</strong> — picked from the system city list: Country first, State narrows the list (never required), then City. Saving stores <code>SystemCityId</code> and copies <code>SystemCityName</code>, <code>SystemStateName</code>, <code>SystemCountryCode</code>, <code>SystemCountryName</code> from that city.</li>
+          <li><strong>FullName</strong> — built on save: <em>City, Country</em>, or <em>City, State, Country</em> when the country is US or CA, as for system hotels.</li>
+          <li><strong>Required</strong> — Name, Country, City. A required field left empty only gets a red border.</li>
+          <li><strong>Checks</strong> — Email, when given, must be a valid email. Latitude must be −90 to 90 and Longitude −180 to 180; each may be left empty. Phones: one or several, separated by commas; on leaving the field the list is tidied to <em>a, b</em> (a ";" counts as a comma, empty pieces are dropped). Phones are not checked.</li>
+          <li><strong>Rating</strong> — 0 to 5 in whole stars, as on the System Hotel List.</li>
+          <li><strong>Created / Updated</strong> — <code>CreatedAt/By</code> on create; <code>UpdatedAt/By</code> on every save that changed something and on every status change.</li>
+          <li><strong>Active</strong> — new hotels are created Active.</li>
+          <li><strong>History</strong> — newest first, each with who + when:
+            <ul>
+              <li><strong>Create</strong> — <em>Name: {name}, City: {city}, State: {state}, Country: {country name} ({code})</em> (State left out when the city has none).</li>
+              <li><strong>Edit</strong> — only the fields that changed, each <em>{Field}: {old} -&gt; {new}</em>, "—" for empty. Field names: <em>Name, Address, Post Code, City, State, Country, Latitude, Longitude, Star Rating, Email, Phones</em>.</li>
+              <li><strong>Status Change</strong> — <em>Status: {Active|Inactive} -&gt; {Active|Inactive}</em>.</li>
+            </ul>
+          </li>
+          <li><strong>Filters</strong> — Hotel name (with Fuzzy), Hotel ID, Country, State, City, Star rating, Active / Inactive. Applied on Search / Enter only; Reset clears all and reloads.</li>
+        </ul>
+      </template>
+
+      <section class="content-card">
+        <div class="card-toolbar">
+          <div class="toolbar-controls">
+            <div class="toolbar-search">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="text" id="hotelSearch" placeholder="Search by hotel name..." />
+            </div>
+            <label class="toggle-row" for="hotelFuzzyToggle" style="margin-bottom:0;">
+              <input type="checkbox" id="hotelFuzzyToggle" />
+              Fuzzy
+            </label>
+            <button class="btn btn-primary" id="hotelSearchBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+              Search
+            </button>
+            <button type="button" class="filters-toggle-btn" id="hotelFiltersToggleBtn" aria-expanded="false" aria-controls="hotelFiltersPanel">
+              Filters
+              <span class="pill info" id="hotelActiveFilterCount" style="display:none;">0</span>
+              <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="btn btn-danger" id="resetHotelFilterBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Reset
+            </button>
+            <label class="toggle-row" for="hotelRevealValuesToggle" style="margin-bottom:0;">
+              <input type="checkbox" id="hotelRevealValuesToggle" />
+              Show full values
+            </label>
+            <button class="btn btn-primary toolbar-push-right" id="addHotelBtn">+ Add Hotel</button>
+          </div>
+
+          <div class="filters-summary" id="hotelFiltersSummary" style="display:none;"></div>
+
+          <div class="filters-panel" id="hotelFiltersPanel" style="display:none;">
+            <div class="filters-section-label">Hotel</div>
+            <div class="filter-field">
+              <label for="hotelNameFilter">Hotel Name</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="hotelNameFilter" placeholder="Search by hotel name..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="hotelIdSearch">Hotel ID</label>
+              <div class="toolbar-search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                <input type="text" id="hotelIdSearch" placeholder="Search by hotel ID..." />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="hotelCountryFilter">Country</label>
+              <select class="filter-select" id="hotelCountryFilter">
+                <option value="">All Countries</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelStateFilter">State</label>
+              <select class="filter-select" id="hotelStateFilter" disabled>
+                <option value="">Select State</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelCityFilter">City</label>
+              <select class="filter-select" id="hotelCityFilter" disabled>
+                <option value="">All Cities</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="hotelStarRatingFilter">Star Rating</label>
+              <select class="filter-select" id="hotelStarRatingFilter">
+                <option value="">All Ratings</option>
+                <option value="5">5 ★</option>
+                <option value="4">4 ★</option>
+                <option value="3">3 ★</option>
+                <option value="2">2 ★</option>
+                <option value="1">1 ★</option>
+                <option value="0">0 ★</option>
+              </select>
+            </div>
+
+            <div class="filters-section-label">Other</div>
+            <div class="filter-field">
+              <label for="hotelStatusFilter">Active / Inactive</label>
+              <select class="filter-select" id="hotelStatusFilter">
+                <option value="all">All</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table" id="hotelTable">
+            <thead>
+              <tr>
+                <th class="table-num">#</th>
+                <th>ID</th>
+                <th>Hotel</th>
+                <th>Location</th>
+                <th>GPS</th>
+                <th>Star Rating</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th class="table-action">Action</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="table-footer pagination-bar" id="paginationBar"></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Add / Edit offline hotel -->
+<div class="modal-overlay" id="hotelFormModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="hotelFormTitle">Add Offline Hotel</h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" id="hotelFormIdGroup">
+        <label for="hotelFormId">ID</label>
+        <input type="text" id="hotelFormId" disabled />
+      </div>
+      <div class="form-group" data-field="name">
+        <label for="hotelFormName">Hotel Name <span class="req">*</span></label>
+        <input type="text" id="hotelFormName" placeholder="e.g. Harbour View Hostel" />
+      </div>
+      <div class="form-group">
+        <label for="hotelFormAddress">Address</label>
+        <input type="text" id="hotelFormAddress" placeholder="e.g. 21 Keppel Road" />
+      </div>
+      <div class="form-group">
+        <label for="hotelFormPostCode">Post Code</label>
+        <input type="text" id="hotelFormPostCode" placeholder="e.g. 089057" />
+      </div>
+      <div class="form-group" data-field="country">
+        <label for="hotelFormCountry">Country <span class="req">*</span></label>
+        <select id="hotelFormCountry" class="filter-select" style="width:100%; min-width:0;">
+          <option value="">Select country</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="hotelFormState">State</label>
+        <select id="hotelFormState" class="filter-select" style="width:100%; min-width:0;" disabled>
+          <option value="">Select country first</option>
+        </select>
+      </div>
+      <div class="form-group" data-field="city">
+        <label for="hotelFormCity">City <span class="req">*</span></label>
+        <select id="hotelFormCity" class="filter-select" style="width:100%; min-width:0;" disabled>
+          <option value="">Select country first</option>
+        </select>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group" data-field="latitude">
+          <label for="hotelFormLatitude">Latitude</label>
+          <input type="number" step="any" id="hotelFormLatitude" placeholder="e.g. 1.2644" />
+        </div>
+        <div class="form-group" data-field="longitude">
+          <label for="hotelFormLongitude">Longitude</label>
+          <input type="number" step="any" id="hotelFormLongitude" placeholder="e.g. 103.8222" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="hotelFormStarRating">Star Rating</label>
+        <select id="hotelFormStarRating" class="filter-select" style="width:100%; min-width:0;">
+          <option value="0">0</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+        </select>
+      </div>
+      <div class="form-group" data-field="email">
+        <label for="hotelFormEmail">Email</label>
+        <input type="email" id="hotelFormEmail" placeholder="e.g. reservations@hotel.com" />
+      </div>
+      <div class="form-group">
+        <label for="hotelFormPhones">Phones (separate with commas)</label>
+        <input type="text" id="hotelFormPhones" placeholder="e.g. +65 6271 4400, +65 6271 4401" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-modal-close>Cancel</button>
+      <button class="btn btn-primary" id="saveHotelBtn">Save Hotel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit History -->
+<div class="modal-overlay" id="historyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Edit History <span id="historyHotelName" style="color:var(--text-muted); font-weight:600;"></span></h3>
+      <button class="modal-close" data-modal-close aria-label="Close">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell.js?v=43"></script>
+<script src="js/map-ui/app.js?v=1"></script>
+<script src="js/map-ui/data.js?v=1"></script>
+<script>
+  /* ---------- data: OfflineHotel records (page-local; saved under the Map-UI prefix so Reset Demo Data clears it) ---------- */
+  const SEED_BY = { name: "Farhan Ahmed", email: "farhan.ahmed@mynztrip.com" };
+  const OFFLINE_HOTELS = [
+    { id: 1001, name: "Harbour View Hostel", address: "21 Keppel Road", postCode: "089057", latitude: 1.2644, longitude: 103.8222, rating: 2, phones: "+65 6271 4400, +65 6271 4401", email: "reservations@harbourviewhostel.example.com", active: true, systemCityId: 23, at: "2026-11-02T10:15:00" },
+    { id: 1002, name: "Al Seef Heritage Inn", address: "Al Seef Road, Bur Dubai", postCode: "", latitude: 25.2635, longitude: 55.3001, rating: 3, phones: "+971 4 352 0000", email: "stay@alseefheritage.example.com", active: true, systemCityId: 24, at: "2026-11-05T14:40:00" },
+    { id: 1003, name: "Riverside Suites Silom", address: "88 Charoen Krung Road", postCode: "10500", latitude: 13.7246, longitude: 100.5141, rating: 4, phones: "+66 2 266 9000", email: "", active: true, systemCityId: 26, at: "2026-11-09T09:05:00" },
+    { id: 1004, name: "Kensington Garden Court", address: "30 Kensington Gardens Square", postCode: "W2 4BG", latitude: 51.5139, longitude: -0.1916, rating: 3, phones: "+44 20 7229 2553", email: "reservations@gardencourthotel.example.com", active: false, systemCityId: 17, at: "2026-11-12T16:20:00" },
+    { id: 1005, name: "Bukit Bintang Residence", address: "12 Jalan Example, Bukit Bintang", postCode: "55100", latitude: 3.1466, longitude: 101.7108, rating: 3, phones: "+60 3 2141 7788, +60 3 2141 7789", email: "frontdesk@bbresidence.example.com", active: true, systemCityId: 27, at: "2026-11-18T11:30:00" },
+    { id: 1006, name: "Lakeshore Lodge Toronto", address: "455 Queens Quay W", postCode: "M5V 3A9", latitude: 43.6387, longitude: -79.3928, rating: 4, phones: "+1 416 555 0144", email: "lodge@lakeshoretoronto.example.com", active: true, systemCityId: 10, at: "2026-11-24T13:10:00" },
+    { id: 1007, name: "Marina Bay Serviced Apartments", address: "8 Marina View", postCode: "018960", latitude: 1.2799, longitude: 103.8535, rating: 4, phones: "+65 6532 1100", email: "reservations@marinabaysa.example.com", active: true, systemCityId: 23, at: "2026-12-01T10:00:00" },
+    { id: 1008, name: "Shinjuku Business Stay", address: "3-2-1 Nishi-Shinjuku", postCode: "160-0023", latitude: 35.6896, longitude: 139.6921, rating: 3, phones: "+81 3 5555 0188", email: "", active: true, systemCityId: 21, at: "2026-12-08T15:45:00" },
+    { id: 1009, name: "Ocean Breeze Inn", address: "1200 Collins Ave", postCode: "33139", latitude: 25.7812, longitude: -80.1316, rating: 2, phones: "+1 305 555 0112", email: "hello@oceanbreezeinn.example.com", active: true, systemCityId: 4, at: "2026-12-14T08:25:00" },
+  ].map((h) => ({
+    id: h.id, name: h.name, address: h.address, postCode: h.postCode, latitude: h.latitude, longitude: h.longitude,
+    rating: h.rating, phones: h.phones, email: h.email, active: h.active, systemCityId: h.systemCityId,
+    createdAt: h.at, createdBy: SEED_BY.name, updatedAt: null, updatedBy: null, history: [],
+  }));
+
+  const cityOf = (h) => SYSTEM_CITIES.find((c) => c.id === h.systemCityId) || null;
+  const countryNameOf = (city) => (city ? getSystemCountryName(city.country.code) || city.country.name : "");
+  const displayId = (id) => `O-${id}`;
+
+  // Copies the city fields + FullName onto the record, as the backend stores them.
+  function stampCity(h) {
+    const city = cityOf(h);
+    h.systemCityName = city ? city.name : null;
+    h.systemStateName = city ? city.state : null;
+    h.systemCountryCode = city ? city.country.code : null;
+    h.systemCountryName = city ? countryNameOf(city) : null;
+    h.fullName = city
+      ? (["US", "CA"].includes(city.country.code) && city.state ? `${city.name}, ${city.state}, ${h.systemCountryName}` : `${city.name}, ${h.systemCountryName}`)
+      : null;
+  }
+
+  function createDescription(h) {
+    const city = cityOf(h);
+    return [`Name: ${h.name}`, `City: ${city.name}`, city.state ? `State: ${city.state}` : null, `Country: ${countryNameOf(city)} (${city.country.code})`]
+      .filter(Boolean).join(", ");
+  }
+
+  OFFLINE_HOTELS.forEach((h) => {
+    stampCity(h);
+    h.history.push({ operation: "Create", name: h.name, description: createDescription(h), userName: SEED_BY.name, userEmail: SEED_BY.email, timestamp: new Date(h.createdAt) });
+  });
+  hydrateArray(OFFLINE_HOTELS, loadFromStorage("OFFLINE_HOTELS"));
+  const persist = () => saveToStorage("OFFLINE_HOTELS", OFFLINE_HOTELS);
+
+  /* ---------- list ---------- */
+  const countryFilterSelect = document.getElementById("hotelCountryFilter");
+  countryFilterSelect.insertAdjacentHTML(
+    "beforeend",
+    SYSTEM_COUNTRIES.map((c) => `<option value="${c.name}">${systemCountryOptionLabel(c.name)}</option>`).join("")
+  );
+
+  const stateFilterSelect = document.getElementById("hotelStateFilter");
+  const cityFilterSelect = document.getElementById("hotelCityFilter");
+  const starRatingFilterSelect = document.getElementById("hotelStarRatingFilter");
+  const statusFilterSelect = document.getElementById("hotelStatusFilter");
+  const tbody = document.querySelector("#hotelTable tbody");
+  const paginationBar = document.getElementById("paginationBar");
+  const hotelSearch = document.getElementById("hotelSearch");
+  const hotelNameFilter = document.getElementById("hotelNameFilter");
+  const hotelFuzzyToggle = document.getElementById("hotelFuzzyToggle");
+  const hotelSearchBtn = document.getElementById("hotelSearchBtn");
+  const hotelIdSearch = document.getElementById("hotelIdSearch");
+  const hotelTableEl = document.getElementById("hotelTable");
+  const revealValuesToggle = document.getElementById("hotelRevealValuesToggle");
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  const DEFAULT_STATE = { page: 1, pageSize: 10, query: "", fuzzy: false, idQuery: "", country: "", hotelState: "", city: "", starRating: "", status: "all" };
+  let state = { ...DEFAULT_STATE };
+  // The row just added / edited is highlighted until the next query.
+  let flashId = null;
+
+  function fuzzyMatches(name, query) {
+    let i = 0;
+    for (let j = 0; j < name.length && i < query.length; j++) if (name[j] === query[i]) i++;
+    return i === query.length;
+  }
+
+  function getFiltered() {
+    // newest first, so a hotel just added is on page 1
+    let rows = [...OFFLINE_HOTELS].sort((a, b) => b.id - a.id);
+    const q = state.query.trim().toLowerCase();
+    if (q) rows = rows.filter((h) => (state.fuzzy ? fuzzyMatches(h.name.toLowerCase(), q) : h.name.toLowerCase().includes(q)));
+    const idQ = state.idQuery.trim().toLowerCase();
+    if (idQ) rows = rows.filter((h) => displayId(h.id).toLowerCase().includes(idQ));
+    if (state.country) rows = rows.filter((h) => countryNameOf(cityOf(h)) === state.country);
+    if (state.hotelState) rows = rows.filter((h) => cityOf(h)?.state === state.hotelState);
+    if (state.city) rows = rows.filter((h) => cityOf(h)?.name === state.city);
+    if (state.starRating) rows = rows.filter((h) => String(h.rating) === state.starRating);
+    if (state.status === "active") rows = rows.filter((h) => h.active);
+    if (state.status === "inactive") rows = rows.filter((h) => !h.active);
+    return rows;
+  }
+
+  function updateCityFilterOptions() {
+    if (!state.country) {
+      cityFilterSelect.innerHTML = `<option value="">Select country first</option>`;
+      cityFilterSelect.disabled = true;
+      state.city = "";
+      return;
+    }
+    let candidates = OFFLINE_HOTELS.map(cityOf).filter((c) => c && countryNameOf(c) === state.country);
+    if (state.hotelState) candidates = candidates.filter((c) => c.state === state.hotelState);
+    const cityStateByName = new Map();
+    candidates.forEach((c) => { if (!cityStateByName.has(c.name)) cityStateByName.set(c.name, c.state); });
+    const cities = [...cityStateByName.keys()].sort();
+    const current = state.city;
+    cityFilterSelect.innerHTML =
+      `<option value="">All Cities</option>` +
+      cities.map((c) => `<option value="${esc(c)}">${esc(cityStateByName.get(c) ? `${c} - ${cityStateByName.get(c)}` : c)}</option>`).join("");
+    cityFilterSelect.disabled = cities.length === 0;
+    if (cities.includes(current)) cityFilterSelect.value = current;
+    else state.city = "";
+  }
+
+  const tableWrap = hotelTableEl.closest(".table-wrap");
+  const HOTEL_COLUMN_COUNT = hotelTableEl.querySelectorAll("thead th").length;
+
+  function render() {
+    flashId = null;
+    tableWrap.classList.add("skeleton");
+    paginationBar.innerHTML = "";
+    withTableLoading(tbody, skeletonRowsHtml(HOTEL_COLUMN_COUNT), () => {
+      tableWrap.classList.remove("skeleton");
+      renderRows();
+    });
+  }
+
+  const INFO_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>`;
+  const MUTED_DASH = `<span style="color:var(--text-muted)">—</span>`;
+
+  function renderRows() {
+    const filtered = getFiltered();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / state.pageSize));
+    state.page = Math.min(state.page, totalPages);
+    const startIdx = (state.page - 1) * state.pageSize;
+    const pageItems = filtered.slice(startIdx, startIdx + state.pageSize);
+
+    const truncatableCell = (value, modifier) =>
+      value ? `<div class="truncatable truncatable--${modifier}" title="${esc(value)}"><span class="truncatable-text">${esc(value)}</span></div>` : MUTED_DASH;
+    const idBadgeCell = (value) =>
+      `<div class="code-badge truncatable truncatable--id truncatable--badge-value" title="${value}"><span class="truncatable-text">${value}</span></div>`;
+
+    tbody.innerHTML = pageItems.length
+      ? pageItems.map((h, i) => {
+          const city = cityOf(h);
+          const countryName = countryNameOf(city);
+          const locSub = city ? `${city.state ? `${city.state}, ` : ""}${countryName} (${city.country.code})` : "";
+          const addressLine = [h.address, h.postCode].filter(Boolean).join(", ");
+          const hasGps = h.latitude !== null && h.latitude !== "" && h.longitude !== null && h.longitude !== "";
+          return `
+      <tr data-row-id="${h.id}"${h.id === flashId ? ' style="background:#eef4ff;"' : ""}>
+        <td class="table-num">${startIdx + i + 1}</td>
+        <td>${idBadgeCell(displayId(h.id))}</td>
+        <td data-col="name">
+          <div class="supplier-hotel-cell">
+            <button type="button" class="info-icon-btn" data-hotel-id="${h.id}" data-popover="hotel" aria-label="View full name & address">${INFO_SVG}</button>
+            <div class="supplier-hotel-text">
+              <div class="truncatable truncatable--supplierhotel" title="${esc(h.name)}">
+                <span class="truncatable-text" style="font-weight:600;">${esc(h.name)}</span>
+              </div>
+              <div class="truncatable truncatable--supplierhotel" title="${esc(addressLine || "—")}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${esc(addressLine || "—")}</span>
+              </div>
+            </div>
+          </div>
+        </td>
+        <td>
+          ${city ? `<div class="location-cell">
+            <button type="button" class="info-icon-btn" data-hotel-id="${h.id}" data-popover="location" aria-label="View full location details">${INFO_SVG}</button>
+            <div class="location-text">
+              <div class="location-city-line">
+                <div class="truncatable truncatable--location" title="${esc(city.name)}">
+                  <span class="truncatable-text" style="font-weight:600;">${esc(city.name)}</span>
+                </div>
+              </div>
+              <div class="truncatable truncatable--location" title="${esc(locSub)}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${esc(locSub)}</span>
+              </div>
+            </div>
+          </div>` : MUTED_DASH}
+        </td>
+        <td>
+          ${hasGps ? `<div class="gps-cell">
+            <button type="button" class="info-icon-btn" data-hotel-id="${h.id}" data-popover="gps" aria-label="View full GPS coordinates">${INFO_SVG}</button>
+            <div class="gps-text">
+              <div class="truncatable truncatable--gps" title="Lat: ${h.latitude}">
+                <span class="truncatable-text" style="font-size:12px;"><strong>Lat:</strong> ${h.latitude}</span>
+              </div>
+              <div class="truncatable truncatable--gps" title="Long: ${h.longitude}" style="margin-top:2px;">
+                <span class="truncatable-text" style="font-size:12px;"><strong>Long:</strong> ${h.longitude}</span>
+              </div>
+            </div>
+          </div>` : MUTED_DASH}
+        </td>
+        <td>${truncatableCell("⭐".repeat(h.rating || 0), "starrating")}</td>
+        <td>
+          <div class="contact-cell">
+            <button type="button" class="info-icon-btn" data-hotel-id="${h.id}" data-popover="contact" aria-label="View full contact details">${INFO_SVG}</button>
+            <div class="contact-text">
+              <div class="truncatable truncatable--contact" title="${esc(h.email || "—")}">
+                ${h.email ? `<span class="truncatable-text" style="font-weight:600;">${esc(h.email)}</span>` : MUTED_DASH}
+              </div>
+              <div class="truncatable truncatable--contact" title="${esc(h.phones || "—")}" style="margin-top:2px;">
+                ${h.phones ? `<span class="truncatable-text" style="font-size:12px; color:var(--text-muted);">${esc(h.phones)}</span>` : '<span style="font-size:12px; color:var(--text-muted);">—</span>'}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td><span class="pill ${h.active ? "success" : "danger"}">${h.active ? "Active" : "Inactive"}</span></td>
+        <td>
+          <div class="row-actions">
+            <button class="action-btn" data-edit-btn data-row-id="${h.id}" aria-label="Edit ${esc(h.name)}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-history-btn data-row-id="${h.id}" aria-label="View edit history for ${esc(h.name)}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9 9 0 00-7 3.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3 3.5V8h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button class="action-btn" data-toggle-active-btn data-row-id="${h.id}" aria-label="${h.active ? "Deactivate" : "Activate"} ${esc(h.name)}">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M12 2v10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M6 5a8 8 0 106.5-1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+        }).join("")
+      : `<tr><td colspan="${HOTEL_COLUMN_COUNT}" class="empty-state">No hotels found</td></tr>`;
+
+    renderPagination(paginationBar, {
+      total: filtered.length,
+      page: state.page,
+      pageSize: state.pageSize,
+      onChange: ({ page, pageSize }) => { state.page = page; state.pageSize = pageSize; render(); },
+    });
+
+    refreshValueOverflowState();
+    updateFiltersSummary();
+  }
+
+  /* ---------- filters ---------- */
+  const hotelFiltersToggleBtn = document.getElementById("hotelFiltersToggleBtn");
+  const hotelFiltersPanel = document.getElementById("hotelFiltersPanel");
+  const hotelFiltersSummary = document.getElementById("hotelFiltersSummary");
+  const hotelActiveFilterCount = document.getElementById("hotelActiveFilterCount");
+
+  function activeFilterEntries() {
+    const entries = [];
+    if (state.query.trim()) entries.push({ key: "query", label: state.fuzzy ? "Hotel Name (fuzzy)" : "Hotel Name", value: state.query.trim() });
+    if (state.idQuery.trim()) entries.push({ key: "idQuery", label: "Hotel ID", value: state.idQuery.trim() });
+    if (state.country) entries.push({ key: "country", label: "Country", value: state.country });
+    if (state.hotelState) entries.push({ key: "hotelState", label: "State", value: state.hotelState });
+    if (state.city) entries.push({ key: "city", label: "City", value: state.city });
+    if (state.starRating) entries.push({ key: "starRating", label: "Star Rating", value: `${state.starRating} ★` });
+    if (state.status !== "all") entries.push({ key: "status", label: "Active / Inactive", value: state.status === "active" ? "Active" : "Inactive" });
+    return entries;
+  }
+
+  const clearSelect = (sel, value = "") => { sel.value = value; sel.dispatchEvent(new Event("change")); };
+  const FILTER_CLEARERS = {
+    query: () => { state.query = ""; hotelSearch.value = ""; hotelNameFilter.value = ""; updateFiltersSummary(); },
+    idQuery: () => { state.idQuery = ""; hotelIdSearch.value = ""; updateFiltersSummary(); },
+    country: () => clearSelect(countryFilterSelect),
+    hotelState: () => clearSelect(stateFilterSelect),
+    city: () => clearSelect(cityFilterSelect),
+    starRating: () => clearSelect(starRatingFilterSelect),
+    status: () => clearSelect(statusFilterSelect, "all"),
+  };
+
+  hotelFiltersSummary.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-clear-filter]");
+    if (btn) FILTER_CLEARERS[btn.dataset.clearFilter]?.();
+  });
+
+  function updateFiltersSummary() {
+    const entries = activeFilterEntries();
+    hotelActiveFilterCount.textContent = String(entries.length);
+    hotelActiveFilterCount.style.display = entries.length ? "" : "none";
+    const isOpen = hotelFiltersPanel.style.display !== "none";
+    if (isOpen || !entries.length) {
+      hotelFiltersSummary.style.display = "none";
+      hotelFiltersSummary.innerHTML = "";
+    } else {
+      hotelFiltersSummary.style.display = "";
+      hotelFiltersSummary.innerHTML = entries
+        .map((e) => `<span class="filter-chip">${e.label}: ${esc(e.value)}<button type="button" data-clear-filter="${e.key}" aria-label="Clear ${e.label} filter">×</button></span>`)
+        .join("");
+    }
+  }
+
+  function setFiltersPanelOpen(open) {
+    hotelFiltersPanel.style.display = open ? "grid" : "none";
+    hotelFiltersToggleBtn.classList.toggle("open", open);
+    hotelFiltersToggleBtn.setAttribute("aria-expanded", String(open));
+    updateFiltersSummary();
+  }
+  hotelFiltersToggleBtn.addEventListener("click", () => setFiltersPanelOpen(hotelFiltersPanel.style.display === "none"));
+
+  function refreshValueOverflowState() {
+    document.querySelectorAll("#hotelTable .truncatable").forEach((el) => {
+      el.classList.toggle("is-overflowing", el.scrollWidth > el.clientWidth + 1);
+    });
+  }
+  revealValuesToggle.addEventListener("change", () => {
+    hotelTableEl.classList.toggle("reveal-values", revealValuesToggle.checked);
+    refreshValueOverflowState();
+  });
+
+  function runSearchNow() {
+    state.page = 1;
+    setFiltersPanelOpen(false);
+    render();
+  }
+  hotelSearchBtn.addEventListener("click", runSearchNow);
+  [hotelSearch, hotelNameFilter, hotelIdSearch].forEach((input) =>
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearchNow(); }));
+
+  hotelSearch.addEventListener("input", () => { state.query = hotelSearch.value; hotelNameFilter.value = hotelSearch.value; updateFiltersSummary(); });
+  hotelNameFilter.addEventListener("input", () => { state.query = hotelNameFilter.value; hotelSearch.value = hotelNameFilter.value; updateFiltersSummary(); });
+  hotelFuzzyToggle.addEventListener("change", () => { state.fuzzy = hotelFuzzyToggle.checked; updateFiltersSummary(); });
+  hotelIdSearch.addEventListener("input", () => { state.idQuery = hotelIdSearch.value; updateFiltersSummary(); });
+  starRatingFilterSelect.addEventListener("change", () => { state.starRating = starRatingFilterSelect.value; updateFiltersSummary(); });
+  statusFilterSelect.addEventListener("change", () => { state.status = statusFilterSelect.value; updateFiltersSummary(); });
+  cityFilterSelect.addEventListener("change", () => { state.city = cityFilterSelect.value; updateFiltersSummary(); });
+
+  countryFilterSelect.addEventListener("change", () => {
+    state.country = countryFilterSelect.value;
+    state.hotelState = "";
+    const countryMeta = SYSTEM_COUNTRIES.find((c) => c.name === state.country);
+    const states = countryMeta ? getStatesForCountryCode(countryMeta.code) : [];
+    if (states.length) {
+      stateFilterSelect.disabled = false;
+      stateFilterSelect.innerHTML = `<option value="">All States</option>` + states.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    } else {
+      stateFilterSelect.disabled = true;
+      stateFilterSelect.innerHTML = `<option value="">${countryMeta ? "No state required" : "Select State"}</option>`;
+    }
+    updateCityFilterOptions();
+    updateFiltersSummary();
+  });
+  stateFilterSelect.addEventListener("change", () => {
+    state.hotelState = stateFilterSelect.value;
+    updateCityFilterOptions();
+    updateFiltersSummary();
+  });
+
+  document.getElementById("resetHotelFilterBtn").addEventListener("click", () => {
+    hotelSearch.value = "";
+    hotelNameFilter.value = "";
+    hotelFuzzyToggle.checked = false;
+    hotelIdSearch.value = "";
+    countryFilterSelect.value = "";
+    stateFilterSelect.disabled = true;
+    stateFilterSelect.innerHTML = `<option value="">Select State</option>`;
+    starRatingFilterSelect.value = "";
+    statusFilterSelect.value = "all";
+    state = { ...DEFAULT_STATE, pageSize: state.pageSize };
+    updateCityFilterOptions();
+    render();
+  });
+
+  updateCityFilterOptions();
+  render();
+
+  /* ---------- row actions ---------- */
+  const findHotel = (id) => OFFLINE_HOTELS.find((h) => String(h.id) === String(id));
+
+  function stampUpdated(h) {
+    h.updatedAt = new Date().toISOString();
+    h.updatedBy = CURRENT_USER.name;
+  }
+
+  document.addEventListener("click", (e) => {
+    const pop = e.target.closest("[data-popover]");
+    if (pop) {
+      const h = findHotel(pop.dataset.hotelId);
+      const city = cityOf(h);
+      const fields = {
+        hotel: [{ label: "Name", value: h.name }, { label: "Address", value: h.address || "—" }, { label: "Post Code", value: h.postCode || "—" }],
+        location: [
+          { label: "City", value: city?.name || "—" }, { label: "State", value: city?.state || "—" },
+          { label: "Country", value: countryNameOf(city) || "—" }, { label: "Country Code", value: city?.country.code || "—" },
+        ],
+        gps: [{ label: "Latitude", value: String(h.latitude) }, { label: "Longitude", value: String(h.longitude) }],
+        contact: [{ label: "Email", value: h.email || "—" }, { label: "Phones", value: h.phones || "—" }],
+      }[pop.dataset.popover];
+      openDetailPopover(pop, fields);
+      return;
+    }
+
+    const editBtn = e.target.closest("[data-edit-btn]");
+    if (editBtn) { openHotelForm(findHotel(editBtn.dataset.rowId)); return; }
+
+    const historyBtn = e.target.closest("[data-history-btn]");
+    if (historyBtn) {
+      const record = findHotel(historyBtn.dataset.rowId);
+      if (!record) return;
+      document.getElementById("historyHotelName").textContent = `— ${record.name} (ID: ${displayId(record.id)})`;
+      showHistoryList(record.history, "No edit history yet");
+      openModal(document.getElementById("historyModal"));
+      return;
+    }
+
+    const toggleBtn = e.target.closest("[data-toggle-active-btn]");
+    if (toggleBtn) {
+      const record = findHotel(toggleBtn.dataset.rowId);
+      if (!record) return;
+      const wasActive = record.active;
+      record.active = !record.active;
+      stampUpdated(record);
+      record.history.push({
+        operation: "Status Change",
+        status: record.active,
+        description: `Status: ${wasActive ? "Active" : "Inactive"} -> ${record.active ? "Active" : "Inactive"}`,
+        userName: CURRENT_USER.name,
+        userEmail: CURRENT_USER.email,
+        timestamp: new Date(),
+      });
+      persist();
+      renderRows();
+      showToast(`${record.name} marked ${record.active ? "Active" : "Inactive"}`);
+    }
+  });
+
+  /* ---------- Add / Edit form ---------- */
+  const hotelFormModal = document.getElementById("hotelFormModal");
+  const hotelFormTitle = document.getElementById("hotelFormTitle");
+  const hotelFormIdGroup = document.getElementById("hotelFormIdGroup");
+  const hotelFormId = document.getElementById("hotelFormId");
+  const hotelFormName = document.getElementById("hotelFormName");
+  const hotelFormAddress = document.getElementById("hotelFormAddress");
+  const hotelFormPostCode = document.getElementById("hotelFormPostCode");
+  const hotelFormCountry = document.getElementById("hotelFormCountry");
+  const hotelFormState = document.getElementById("hotelFormState");
+  const hotelFormCity = document.getElementById("hotelFormCity");
+  const hotelFormLatitude = document.getElementById("hotelFormLatitude");
+  const hotelFormLongitude = document.getElementById("hotelFormLongitude");
+  const hotelFormStarRating = document.getElementById("hotelFormStarRating");
+  const hotelFormEmail = document.getElementById("hotelFormEmail");
+  const hotelFormPhones = document.getElementById("hotelFormPhones");
+  const saveHotelBtn = document.getElementById("saveHotelBtn");
+
+  hotelFormCountry.insertAdjacentHTML(
+    "beforeend",
+    SYSTEM_COUNTRIES.map((c) => `<option value="${c.name}">${systemCountryOptionLabel(c.name)}</option>`).join("")
+  );
+
+  function populateHotelFormStates(countryName, selectedState) {
+    const meta = SYSTEM_COUNTRIES.find((c) => c.name === countryName);
+    const states = meta ? getStatesForCountryCode(meta.code) : [];
+    if (states.length) {
+      hotelFormState.disabled = false;
+      hotelFormState.innerHTML = `<option value="">Select state</option>` + states.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      hotelFormState.value = selectedState || "";
+    } else {
+      hotelFormState.disabled = true;
+      hotelFormState.innerHTML = `<option value="">${meta ? "No state required" : "Select country first"}</option>`;
+    }
+  }
+
+  function populateHotelFormCities(countryName, stateValue, selectedCityId) {
+    if (!countryName) {
+      hotelFormCity.disabled = true;
+      hotelFormCity.innerHTML = `<option value="">Select country first</option>`;
+      return;
+    }
+    const countryMeta = SYSTEM_COUNTRIES.find((c) => c.name === countryName);
+    let candidates = countryMeta ? SYSTEM_CITIES.filter((c) => c.country.code === countryMeta.code) : [];
+    if (stateValue) candidates = candidates.filter((c) => c.state === stateValue);
+    hotelFormCity.disabled = candidates.length === 0;
+    hotelFormCity.innerHTML = candidates.length
+      ? `<option value="">Select city</option>` + candidates.map((c) => `<option value="${c.id}">${esc(c.name)}${c.state ? ` - ${esc(c.state)}` : ""}</option>`).join("")
+      : `<option value="">No cities here</option>`;
+    if (selectedCityId !== null && selectedCityId !== undefined) hotelFormCity.value = String(selectedCityId);
+  }
+
+  hotelFormCountry.addEventListener("change", () => {
+    populateHotelFormStates(hotelFormCountry.value, "");
+    populateHotelFormCities(hotelFormCountry.value, "", null);
+  });
+  hotelFormState.addEventListener("change", () => populateHotelFormCities(hotelFormCountry.value, hotelFormState.value, null));
+
+  // Phones: "a, b" — a ";" counts as a comma, empty pieces dropped.
+  const tidyPhones = (v) => v.split(/[,;]/).map((s) => s.trim()).filter(Boolean).join(", ");
+  hotelFormPhones.addEventListener("blur", () => { hotelFormPhones.value = tidyPhones(hotelFormPhones.value); });
+
+  /* validation: empty required = red border only; wrong value = red border + a line under the field */
+  const groupOf = (field) => hotelFormModal.querySelector(`.form-group[data-field="${field}"]`);
+  function setInvalid(field, message) {
+    const g = groupOf(field);
+    g.classList.add("is-invalid");
+    g.querySelector(".form-error")?.remove();
+    if (message) g.insertAdjacentHTML("beforeend", `<div class="form-error">${message}</div>`);
+  }
+  function clearInvalid(field) {
+    const g = groupOf(field);
+    g.classList.remove("is-invalid");
+    g.querySelector(".form-error")?.remove();
+  }
+  const clearAllInvalid = () => hotelFormModal.querySelectorAll(".form-group[data-field]").forEach((g) => clearInvalid(g.dataset.field));
+  hotelFormName.addEventListener("input", () => clearInvalid("name"));
+  hotelFormEmail.addEventListener("input", () => clearInvalid("email"));
+  hotelFormLatitude.addEventListener("input", () => clearInvalid("latitude"));
+  hotelFormLongitude.addEventListener("input", () => clearInvalid("longitude"));
+  hotelFormCountry.addEventListener("change", () => { clearInvalid("country"); clearInvalid("city"); });
+  hotelFormCity.addEventListener("change", () => clearInvalid("city"));
+
+  function openHotelForm(record) {
+    const isEdit = Boolean(record);
+    clearAllInvalid();
+    hotelFormModal.dataset.activeRow = isEdit ? record.id : "";
+    hotelFormTitle.textContent = isEdit ? `Edit Offline Hotel ${displayId(record.id)}` : "Add Offline Hotel";
+    saveHotelBtn.textContent = isEdit ? "Save Changes" : "Save Hotel";
+    hotelFormIdGroup.style.display = isEdit ? "" : "none";
+
+    const city = isEdit ? cityOf(record) : null;
+    const countryName = countryNameOf(city);
+    hotelFormId.value = isEdit ? displayId(record.id) : "";
+    hotelFormName.value = isEdit ? record.name : "";
+    hotelFormAddress.value = isEdit ? record.address || "" : "";
+    hotelFormPostCode.value = isEdit ? record.postCode || "" : "";
+    hotelFormLatitude.value = isEdit && record.latitude !== null ? record.latitude : "";
+    hotelFormLongitude.value = isEdit && record.longitude !== null ? record.longitude : "";
+    hotelFormStarRating.value = String(isEdit ? record.rating || 0 : 0);
+    hotelFormEmail.value = isEdit ? record.email || "" : "";
+    hotelFormPhones.value = isEdit ? record.phones || "" : "";
+    hotelFormCountry.value = countryName;
+    populateHotelFormStates(countryName, city?.state || "");
+    populateHotelFormCities(countryName, city?.state || "", city ? city.id : null);
+
+    openModal(hotelFormModal);
+    hotelFormName.focus();
+  }
+
+  document.getElementById("addHotelBtn").addEventListener("click", () => openHotelForm());
+
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const numOrNull = (v) => (v === "" ? null : Number(v));
+
+  saveHotelBtn.addEventListener("click", () => {
+    const name = hotelFormName.value.trim();
+    const cityRecord = hotelFormCity.value ? SYSTEM_CITIES.find((c) => c.id === Number(hotelFormCity.value)) : null;
+    const email = hotelFormEmail.value.trim();
+    const latitude = numOrNull(hotelFormLatitude.value);
+    const longitude = numOrNull(hotelFormLongitude.value);
+    hotelFormPhones.value = tidyPhones(hotelFormPhones.value);
+
+    clearAllInvalid();
+    let ok = true;
+    if (!name) { setInvalid("name"); ok = false; }
+    if (!hotelFormCountry.value) { setInvalid("country"); ok = false; }
+    if (!cityRecord) { setInvalid("city"); ok = false; }
+    if (email && !EMAIL_RE.test(email)) { setInvalid("email", "Enter a valid email."); ok = false; }
+    if (hotelFormLatitude.value !== "" && (Number.isNaN(latitude) || latitude < -90 || latitude > 90)) { setInvalid("latitude", "Must be between -90 and 90."); ok = false; }
+    if (hotelFormLongitude.value !== "" && (Number.isNaN(longitude) || longitude < -180 || longitude > 180)) { setInvalid("longitude", "Must be between -180 and 180."); ok = false; }
+    if (!ok) return;
+
+    const values = {
+      name,
+      address: hotelFormAddress.value.trim(),
+      postCode: hotelFormPostCode.value.trim(),
+      systemCityId: cityRecord.id,
+      latitude,
+      longitude,
+      rating: Number(hotelFormStarRating.value),
+      email,
+      phones: hotelFormPhones.value,
+    };
+
+    const rowId = hotelFormModal.dataset.activeRow;
+    let record;
+    if (!rowId) {
+      const id = OFFLINE_HOTELS.reduce((m, h) => Math.max(m, h.id), 1000) + 1;
+      record = { id, ...values, active: true, createdAt: new Date().toISOString(), createdBy: CURRENT_USER.name, updatedAt: null, updatedBy: null, history: [] };
+      stampCity(record);
+      record.history.push({ operation: "Create", name, description: createDescription(record), userName: CURRENT_USER.name, userEmail: CURRENT_USER.email, timestamp: new Date() });
+      OFFLINE_HOTELS.push(record);
+      showToast(`${name} added as ${displayId(id)}`);
+    } else {
+      record = findHotel(rowId);
+      if (!record) return;
+      const oldCity = cityOf(record);
+      const changes = [];
+      const diff = (label, oldVal, newVal) => {
+        const o = oldVal === "" || oldVal === undefined ? null : oldVal;
+        const n = newVal === "" || newVal === undefined ? null : newVal;
+        if (o !== n) changes.push(`${label}: ${o ?? "—"} -> ${n ?? "—"}`);
+      };
+      diff("Name", record.name, values.name);
+      diff("Address", record.address, values.address);
+      diff("Post Code", record.postCode, values.postCode);
+      diff("City", oldCity?.name, cityRecord.name);
+      diff("State", oldCity?.state, cityRecord.state);
+      diff("Country", countryNameOf(oldCity), countryNameOf(cityRecord));
+      diff("Latitude", record.latitude, values.latitude);
+      diff("Longitude", record.longitude, values.longitude);
+      diff("Star Rating", record.rating, values.rating);
+      diff("Email", record.email, values.email);
+      diff("Phones", record.phones, values.phones);
+
+      Object.assign(record, values);
+      stampCity(record);
+      if (changes.length) {
+        stampUpdated(record);
+        record.history.push({ operation: "Edit", name, description: changes.join(", "), userName: CURRENT_USER.name, userEmail: CURRENT_USER.email, timestamp: new Date() });
+        showToast("Hotel updated successfully");
+      } else {
+        showToast("No changes to save");
+      }
+    }
+
+    persist();
+    closeModal(hotelFormModal);
+    updateCityFilterOptions();
+    // show the saved row: a new one goes to page 1 (newest first) if the filters let it through
+    if (!rowId) state.page = 1;
+    flashId = record.id;
+    renderRows();
+  });
+</script>
+</body>
+</html>

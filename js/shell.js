@@ -34,6 +34,7 @@
       { label: 'Supplier City List', icon: 'list-alt', page: 'city-supplier', href: 'city-supplier.html' },
       { label: 'City Mapping', icon: 'map', page: 'city-mapping', href: 'city-mapping.html' },
       { label: 'System Hotel List', icon: 'list-alt', page: 'hotel-system', href: 'hotel-system.html' },
+      { label: 'Offline Hotels', icon: 'list-alt', page: 'offline-hotels', href: 'offline-hotels.html' },
       { label: 'Supplier Hotel List', icon: 'list-alt', page: 'hotel-supplier', href: 'hotel-supplier.html' },
       { label: 'Hotel Mapping', icon: 'map', page: 'hotel-mapping', href: 'hotel-mapping.html' },
       { label: 'Meal Mapping', icon: 'list-alt', page: 'meal-mapping', href: 'meal-mapping.html' },
