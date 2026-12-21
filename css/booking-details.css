@@ -392,12 +392,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 /* Booking ID at the right of the hotel name's line, at the name's size, the stars below it (user, 2026-12-21); the
    name side takes the rest and fades. Narrow cards (< 560px): under the address, left-aligned */
 .hd .hd2-hotel { display: flex; align-items: flex-start; gap: 16px; }
-.hd .hd2-hl { flex: 1 1 auto; min-width: 0; }
+.hd .hd2-hl { flex: 1 1 auto; min-width: 0; max-width: 100%; }   /* never wider than the card: a long name fades, its info button stays */
 .hd .hd2-hr { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
 .hd .hd2-bidl { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; line-height: 24px; white-space: nowrap; color: #141a2e; }
 .hd .hd2-hr .hd2-stars { line-height: 20px; align-items: center; }
 @container spb (max-width: 559px) {
-  .hd .hd2-hotel { flex-direction: column; gap: 4px; }
+  /* stretch, not flex-start: flex-start sized the name block to the whole name, past the card's edge (2026-12-21) */
+  .hd .hd2-hotel { flex-direction: column; align-items: stretch; gap: 4px; }
   .hd .hd2-hr { align-items: flex-start; }
 }
 /* a popup with two boxes: the values line up in both; the price popup's labels are longer */
