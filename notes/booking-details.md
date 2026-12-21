@@ -147,7 +147,7 @@ Full width
 - 2026-12-11: Old Guest Details and Room Details cards removed; Guest and Room Details covers all their data (user).
 
 ## Page layout (2026-12-12)
-Top to bottom, every card full width unless noted: Summary · Supplier and Price · Hotel Details · Guest and Room Details · Cancellation Policies · Contracting Comment & Special Requests · Remarks | Commission Remarks (side by side on desktop, one below the other on tablets and phones) · Other Section.
+Top to bottom, every card full width unless noted: Summary · Hotel Details · Guest and Room Details · Supplier and Price · Cancellation Policies · Contracting Comment & Special Requests · Remarks | Commission Remarks (side by side on desktop, one below the other on tablets and phones) · Other Section.
 - 2026-12-12: Supplier and Price: Supplier Reference moved from its own line into the row of values, right after Supplier.
 - 2026-12-12: Hotel Details: the hotel's telephone and email are part of the HCN / Booking Date / Deadline table: its last column at desktop width, its last row on narrower screens.
 - 2026-12-12: Guest and Room Details: one room per row at every width (one rule for every booking; two rooms side by side was tried and dropped). A guest's nationality · Adult / Child · age show together at the right of the name's line (second line on small screens).
@@ -200,3 +200,4 @@ Top to bottom, every card full width unless noted: Summary · Supplier and Price
 - 2026-12-16: Remarks: the new-remark field starts as one line with Add beside it and grows with the text (was a two-line box with Add inside). Adding works as before.
 - 2026-12-16: All-widths check. When a guest's line or a remark's first line wraps, no "·" is left at a line's end or start. On phones, editing the commission shows the amount on its own row with Cancel and Save under it. Same data, order and wording.
 - 2026-12-17: Section heads are filled blue again, with a white title (user; replaces the light heads of 2026-12-16).
+- 2026-12-21: Supplier and Price moved below Guest and Room Details (order: Summary · Hotel Details · Guest and Room Details · Supplier and Price · Cancellation Policies · …).

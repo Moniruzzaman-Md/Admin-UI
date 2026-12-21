@@ -457,9 +457,9 @@
     <div class="hd-sum-box"><div class="hd-summary" id="hdSummary">${summary}</div></div>
     <!-- layout (user, 2026-12-12): every card full width, one below the other -->
     <div class="content row"><div class="col-12 hd-stack">
-      ${spCard}
       ${hd2Card}
       ${grCard}
+      ${spCard}
       ${cpCard}
       ${ccCard}
       <div class="rm-pair"><div class="rm-pair-in">

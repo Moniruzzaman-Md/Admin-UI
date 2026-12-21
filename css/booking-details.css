@@ -624,8 +624,9 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .cc-more:hover { text-decoration: underline; }
 
 /* ---------- page layout (user, 2026-12-12): every card full width, 1.5rem apart ---------- */
-.hd .hd-stack .hd2-card { margin-bottom: 0; margin-top: 1.5rem; }   /* Hotel Details comes after Supplier and Price (user, 2026-12-12) */
-.hd .hd-stack > #spCard { margin-top: 0; }
+.hd .hd-stack .hd2-card { margin-bottom: 0; margin-top: 1.5rem; }
+.hd .hd-stack > #spCard { margin-top: 1.5rem; }   /* below Guest and Room Details (user, 2026-12-21) */
+.hd .hd-stack > :first-child { margin-top: 0; }   /* first card (Hotel Details) sits right under the summary */
 
 /* ---------- Remarks (Back office only), redesigned (user, 2026-12-12) ---------- */
 .hd .rm-card { margin-top: 1.5rem; }
