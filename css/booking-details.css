@@ -326,13 +326,13 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 100px; }
   .hd .sp-flow-6 > .hf:last-child .sp-k { white-space: nowrap; }
   .hd .sp-flow-6 > .hf:last-child .sp-final { min-width: 130px; }
-  .hd .hd2-band > .hf:first-child { grid-template-columns: max-content minmax(110px, max-content) minmax(200px, 1fr); }
-  /* two rows (the seven boxes need ~1290px): Booking ID · HCN · contacts, then Stay · Booking Date · Deadline · Booking
+  .hd .hd2-band > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(200px, 1fr); }
+  /* two rows (the six boxes need ~1090px): HCN · contacts, then Stay · Booking Date · Deadline · Booking
      Status. Every box but the contacts and Stay only as wide as its content (user, 2026-12-21); those two take the rest */
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr); }
   .hd .hd2-band > .hf:last-child { grid-template-columns: minmax(max-content, 1fr) max-content max-content max-content; border-left: 0; border-top: 1px solid #e4e7ef; }
 }
-@container spb (min-width: 1300px) {   /* wide screens: one row, the contacts take the rest */
+@container spb (min-width: 1100px) {   /* wide screens: one row, the contacts take the rest */
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr) max-content; }
   .hd .hd2-band > .hf:last-child { grid-template-columns: repeat(4, max-content); border-top: 0; border-left: 1px solid #e4e7ef; }
 }
@@ -389,7 +389,17 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .hd2-top .hd2-name { flex: 0 1 auto; min-width: 0; }
 .hd .hd2-top .hd2-name .hd2-fill.blur-overflow { width: auto; min-width: 0; }
 .hd .hd2-top .hd-info { flex: none; margin-left: -6px; font-size: 13px; }
-.hd .hd2-top .hd2-stars { flex: none; margin-left: auto; }
+/* Booking ID at the right of the hotel name's line, at the name's size, the stars below it (user, 2026-12-21); the
+   name side takes the rest and fades. Narrow cards (< 560px): under the address, left-aligned */
+.hd .hd2-hotel { display: flex; align-items: flex-start; gap: 16px; }
+.hd .hd2-hl { flex: 1 1 auto; min-width: 0; }
+.hd .hd2-hr { flex: none; display: flex; flex-direction: column; align-items: flex-end; }
+.hd .hd2-bidl { display: flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; line-height: 24px; white-space: nowrap; color: #141a2e; }
+.hd .hd2-hr .hd2-stars { line-height: 20px; align-items: center; }
+@container spb (max-width: 559px) {
+  .hd .hd2-hotel { flex-direction: column; gap: 4px; }
+  .hd .hd2-hr { align-items: flex-start; }
+}
 /* a popup with two boxes: the values line up in both; the price popup's labels are longer */
 @media (min-width: 481px) {
   .modal-details:has(+ .more), .modal-details.more { grid-template-columns: 136px minmax(0, 1fr); }
@@ -424,18 +434,17 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
    as wide as it is (a very long one fades so the contacts keep 200px), the contacts take the rest of the left half; the two
    dates share the right half (columns: with the .hf rules at Supplier and Price) */
 .hd .hd2-band .hd2-contacts { margin-top: 0; justify-content: center; gap: 4px; }
-/* Booking ID and Stay (from the summary, user 2026-12-21): one line each, the copy / info button after the value */
-.hd .hd2-band :is(.hd2-id, .hd2-stay) .sp-v { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* Stay (from the summary, user 2026-12-21): one line, the info button after the dates */
+.hd .hd2-band .hd2-stay .sp-v { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .hd .hd2-stay .sp-k { display: flex; align-items: center; flex-wrap: wrap; }
 .hd .hd2-stay .sp-v { font-variant-numeric: tabular-nums; }
-/* below 760: in halves, Booking ID | HCN, the contacts (a full row), Stay | Booking Date, Deadline | Booking Status */
+/* below 760: in halves, HCN | contacts, Stay | Booking Date, Deadline | Booking Status */
 @container spb (max-width: 759px) {
   .hd .sp-flow.hd2-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .hd2-band .hd2-contacts { grid-column: 1 / -1; }
 }
 /* phones: a full row each, but Booking Date | Deadline */
 @container spb (max-width: 559px) {
-  .hd .hd2-band :is(.hd2-id, .hd2-hcn, .hd2-stay, .hd2-st) { grid-column: 1 / -1; }
+  .hd .hd2-band :is(.hd2-hcn, .hd2-contacts, .hd2-stay, .hd2-st) { grid-column: 1 / -1; }
 }
 @container spb (max-width: 299px) {
   .hd .hd2-stay .sp-v { gap: 4px; }   /* both dates + info fit at 320px */
