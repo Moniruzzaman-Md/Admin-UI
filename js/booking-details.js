@@ -141,20 +141,12 @@
     const where = [String(s.address ?? '').trim(), place].filter(Boolean);
     const info = `<button type="button" class="hd-info" data-hotel-info aria-label="Show the hotel's full details" data-tooltip="Hotel details">${fa('info-circle')}</button>`;
     const body = `<div class="hd2-hotel"><div class="hd2-top"><div class="hd2-name">${plain(s.hotel_name, 'hd2-fill')}</div>${info}${stars}</div><div class="hd2-addr">${where.length ? `<span class="hd2-fill blur-overflow">${where.map(esc).join(' <span class="hd2-dot">·</span> ')}</span>` : NA}</div></div>
-      <div class="sp-flow hd2-band"><div class="hf">${kv('HCN', hcn, ` sp-cell hd2-hcn${s.hcn ? ' has-hcn' : ''}`)}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div><div class="hf">${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}</div></div>`;
+      <div class="sp-flow hd2-band">${bandHtml()}</div>`;
+    /* the summary merged in (user, 2026-12-21): Booking ID · HCN · phone and email | Stay · Booking Date · Deadline · Booking Status */
+    function bandHtml() { return `<div class="hf">${kv('Booking ID', `<span class="hd2-bid">${esc(b.txn)}</span> ${COPY('booking ID', b.txn, true)}`, ' sp-cell hd2-id')}${kv('HCN', hcn, ` sp-cell hd2-hcn${s.hcn ? ' has-hcn' : ''}`)}<div class="sp-cell hd2-contacts">${crow('phone-alt', 'Telephone', contact('telephone number', 'telephone numbers', s.hotel_phone_number, 'data-hotel-info'))}${crow('envelope', 'Email', contact('email', 'emails', s.hotel_email, 'data-hotel-info'))}</div></div><div class="hf">${stayItem()}${kv('Booking Date', esc(dMY(s.booking_date)) || NA, ' sp-cell')}${kv('Deadline', deadline, ' sp-cell hd2-dl')}${kv('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, ' sp-cell hd2-st')}</div>`; }
     return `<section class="sp-card hd2-card" id="hotelCardNew"><div class="sp-h" data-toggle><h2>Hotel Details</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b hd2-b">${body}</div></section>`;
   })();
 
-  /* ---------- Summary (redesign, filled bit by bit as the user moves items here) ----------
-     Booking ID (was in the Hotel Details title) · Booking Status (was the last Hotel Details row; same label + colour) */
-  const sumItem = (label, value, k) => `<div class="hd-sum-item hd-sum-${k}"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${value}</span></div>`;
-  // order: Booking ID · Client · Stay · Booking Status. Client price removed from the summary (user, 2026-12-12: redundant;
-  // it stays in Supplier and Price, whose info button opens the breakdown popup with the payment rows)
-  // Client moved to the Client Price card (user, 2026-12-21): Booking ID | Stay · Booking Status
-  const summary = '<div class="hf">' + sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
-    + '</div><div class="hf">'
-    + stayItem()
-    + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status') + '</div>';
   function amt(cur, v) { return v === '' || v == null ? '—' : price(cur, v); }
   // payment + refund icons after Supplier and Price's Client Price (user, 2026-12-12; were beside the Summary's client
   // price): the All Booking list's icons: paid green ✓, partial amber ◐, unpaid red ✕ (Refunded counts as Fully Paid),
@@ -233,7 +225,7 @@
     const arrow = '<span class="hd-sum-arrow" aria-label="to">→</span>';
     // the guests-per-room hover moved to a popup behind an info button after the dates (user, 2026-12-12)
     const info = !rooms.length ? '' : `<button type="button" class="hd-info" data-stay-info aria-label="Show the stay details" data-tooltip="Stay details">${fa('info-circle')}</button>`;
-    return `<div class="hd-sum-item hd-sum-stay"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${esc(dMY(s.check_in)) || NA} ${arrow} ${esc(dMY(s.check_out)) || NA}${info}</span></div>`;
+    return `<div class="hd2-kv-item sp-cell hd2-stay"><div class="sp-k">${label}</div><div class="sp-v">${esc(dMY(s.check_in)) || NA} ${arrow} ${esc(dMY(s.check_out)) || NA}${info}</div></div>`;
   }
   // Stay popup (user, 2026-12-12; was the Stay hover): each room's guests (child ages)
   function stayInfo() {
@@ -464,7 +456,6 @@
       <h6><span class="cursor-pointer" role="button" tabindex="0" id="hdBack" aria-label="Back">${fa('arrow-left')}</span> Booking Details </h6>
       <div class="hd-actions" id="hdActions">${ACTIONS}</div>
     </div>
-    <div class="hd-sum-box"><div class="hd-summary" id="hdSummary">${summary}</div></div>
     <!-- layout (user, 2026-12-12): every card full width, one below the other -->
     <div class="content row"><div class="col-12 hd-stack">
       ${hd2Card}
@@ -512,7 +503,7 @@
       navigator.clipboard?.writeText(cp.dataset.copy)?.catch(() => {}); toast(cp.dataset.copied || `${cp.dataset.copy} copied`);
       // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
       // sections only (Summary, Supplier and Price, Hotel Details redesign).
-      if (cp.closest('.hd-sum-box, #spCard, #cpriceCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
+      if (cp.closest('#spCard, #cpriceCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
         const prev = cp.previousElementSibling; blink(cp.matches('.hd-hcn') ? cp : prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;

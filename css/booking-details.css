@@ -117,17 +117,10 @@
 @keyframes hd-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hd-pop, .hd-pop::backdrop { animation: none !important; } .hd-sub, .hd .hd-caret { transition: none !important; } }
 .hd .custom-card { border: 1px solid #ddd; border-radius: 8px; overflow: hidden; }
-/* redesign: summary section at the top (filled bit by bit) */
-/* dividers = the 1px gaps showing the grey background, so they stay right however the items wrap */
-/* the box is a size container: the layout follows the summary's own width (sidebar open or collapsed), not the screen */
-.hd .hd-sum-box { container: hdsum / inline-size; margin-bottom: 1.5rem; }
-.hd .hd-summary { border: 1px solid #e4e7ef; border-radius: 10px; background: #e4e7ef; display: flex; flex-wrap: wrap; gap: 1px; overflow: hidden; }
-/* the middle line (user, 2026-12-16): the summary, Supplier and Price and Hotel Details each hold two halves (.hf). In one
+/* the middle line (user, 2026-12-16): Supplier and Price and Hotel Details each hold two halves (.hf). In one
    row the line between them is the card's centre, as in the sections below; only when the right half's values need more
    than half, it moves left by what they need, so nothing is cut. In the narrower layouts the halves dissolve */
 .hd .hf { display: contents; }
-.hd .hd-sum-item { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: #fff; min-width: 0; }
-.hd .hd-sum-label { font-size: 12px; color: #666e87; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 /* info button after Supplier and Price's "Client Price" (user, 2026-12-12): opens the price breakdown popup */
 .hd .hd-info { display: inline-flex; align-items: center; justify-content: center; padding: 0; margin: 0; border: 0; background: none; color: #666e87; font-size: 12px; line-height: 1; cursor: pointer; border-radius: 50%; }
 .hd .hd-info:hover, .hd .hd-info:focus-visible { color: #0000aa; }
@@ -147,47 +140,16 @@
 .hd .hd-pay-ico.paid { color: #10b981; }
 .hd .hd-pay-ico.partial { color: #f59e0b; }
 .hd .hd-pay-ico.unpaid { color: #ef4444; }
-/* Layouts by the summary's width. Three boxes since Client moved to the Client Price card (user, 2026-12-21):
-   >= 704px one row in two halves: Booking ID | Stay, Booking Status. Mins (longest normal content, so boxes don't move
-            between bookings): Booking ID 198, Stay 256 = "3 rooms · 5 adults, 3 children" + nights, Booking Status 244 =
-            "CANCELLATION IN PROGRESS"; + dividers + border = 702px
-   520–703 Booking ID | Stay, then Booking Status (a full row)
-   < 520    one column, same order (phones) */
-@container hdsum (max-width: 703px) {
-  .hd .hd-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "id stay" "status status"; }
-  .hd .hd-sum-id { grid-area: id; } .hd .hd-sum-stay { grid-area: stay; } .hd .hd-sum-status { grid-area: status; }
-  .hd .hd-sum-status .hd-sum-value { white-space: normal; flex-wrap: wrap; row-gap: 0; }
-  .hd .hd-sum-label { flex-wrap: wrap; white-space: normal; }
-}
-@container hdsum (max-width: 519px) {
-  .hd .hd-summary { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "stay" "status"; }
-  .hd .hd-sum-item { padding: 10px 16px; }
-}
-@container hdsum (max-width: 399px) {
-  .hd .hd-sum-stay .hd-sum-value { gap: 4px; }   /* both dates + info fit at 320px, with a scrollbar too */
-}
-
 .hd .hd-sum-nights { margin-left: 4px; font-size: 11px; font-weight: 600; line-height: 16px; color: #1a1ab9; background: #f2f3fc; border: 1px solid #4A2BF11A; border-radius: 10px; padding: 0 8px; }
 .hd .hd-sum-value { font-size: 14px; font-weight: 600; color: #141a2e; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-@container hdsum (min-width: 704px) {   /* one row only: Booking Status never drops to a second row */
-  /* Stay and Booking Status only as wide as their content (user, 2026-12-21); Booking ID takes the rest */
-  .hd .hd-summary { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) max-content; }
-  .hd .hd-summary > .hf { display: grid; gap: 1px; min-width: 0; }
-  .hd .hd-summary > .hf:last-child { grid-template-columns: max-content max-content; border-left: 1px solid #e4e7ef; }
-  .hd .hd-sum-id { min-width: 198px; }
-}
-/* the last box of each row ends at the card's right edge: Booking Status, Client Price, Deadline (user, 2026-12-16).
-   On phones, where such a box has a row to itself, it stays left like the boxes above it */
-@container hdsum (min-width: 704px) {
-  .hd .hd-sum-status { align-items: flex-end; text-align: right; }
-  .hd .hd-sum-status .hd-sum-value { justify-content: flex-end; }
-}
 @container spb (min-width: 420px) {
   .hd .sp-flow-6 .sp-final { text-align: right; }
   .hd .sp-flow-6 .sp-final .sp-v { justify-content: flex-end; }
 }
-@container spb (min-width: 350px) {
-  .hd .hd2-band .hd2-dl { text-align: right; }
+/* the last box of each row ends at the card's right edge: Booking Status, Client Price (user, 2026-12-16). On phones,
+   where such a box has a row to itself, it stays left like the boxes above it */
+@container spb (min-width: 560px) {
+  .hd .hd2-band .hd2-st { text-align: right; }
 }
 /* Client (Client Price card, moved from the summary; user 2026-12-21): platform › code (copy) over the name. The name fades
    inside the box's width; the info button (user, 2026-12-12) stays visible right after it */
@@ -364,10 +326,15 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 100px; }
   .hd .sp-flow-6 > .hf:last-child .sp-k { white-space: nowrap; }
   .hd .sp-flow-6 > .hf:last-child .sp-final { min-width: 130px; }
-  .hd .hd2-band > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(200px, 1fr); }
-  /* Booking Date and Deadline only as wide as their content (user, 2026-12-21); the contacts take the rest */
+  .hd .hd2-band > .hf:first-child { grid-template-columns: max-content minmax(110px, max-content) minmax(200px, 1fr); }
+  /* two rows (the seven boxes need ~1290px): Booking ID · HCN · contacts, then Stay · Booking Date · Deadline · Booking
+     Status. Every box but the contacts and Stay only as wide as its content (user, 2026-12-21); those two take the rest */
+  .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr); }
+  .hd .hd2-band > .hf:last-child { grid-template-columns: minmax(max-content, 1fr) max-content max-content max-content; border-left: 0; border-top: 1px solid #e4e7ef; }
+}
+@container spb (min-width: 1300px) {   /* wide screens: one row, the contacts take the rest */
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr) max-content; }
-  .hd .hd2-band > .hf:last-child { grid-template-columns: max-content max-content; }
+  .hd .hd2-band > .hf:last-child { grid-template-columns: repeat(4, max-content); border-top: 0; border-left: 1px solid #e4e7ef; }
 }
 @container spb (min-width: 760px) and (max-width: 1007px) {   /* laptops: as the summary */
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 80px; padding-right: 8px; }
@@ -457,13 +424,21 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
    as wide as it is (a very long one fades so the contacts keep 200px), the contacts take the rest of the left half; the two
    dates share the right half (columns: with the .hf rules at Supplier and Price) */
 .hd .hd2-band .hd2-contacts { margin-top: 0; justify-content: center; gap: 4px; }
-/* below: HCN | contacts, then Booking Date | Deadline, in halves in line with Supplier and Price's */
+/* Booking ID and Stay (from the summary, user 2026-12-21): one line each, the copy / info button after the value */
+.hd .hd2-band :is(.hd2-id, .hd2-stay) .sp-v { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hd .hd2-stay .sp-k { display: flex; align-items: center; flex-wrap: wrap; }
+.hd .hd2-stay .sp-v { font-variant-numeric: tabular-nums; }
+/* below 760: in halves, Booking ID | HCN, the contacts (a full row), Stay | Booking Date, Deadline | Booking Status */
 @container spb (max-width: 759px) {
   .hd .sp-flow.hd2-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .hd2-band .hd2-contacts { grid-column: 1 / -1; }
 }
-/* phones: HCN and the contacts a full row each, the two dates share the next */
+/* phones: a full row each, but Booking Date | Deadline */
 @container spb (max-width: 559px) {
-  .hd .hd2-band .hd2-hcn, .hd .hd2-band .hd2-contacts { grid-column: 1 / -1; }
+  .hd .hd2-band :is(.hd2-id, .hd2-hcn, .hd2-stay, .hd2-st) { grid-column: 1 / -1; }
+}
+@container spb (max-width: 299px) {
+  .hd .hd2-stay .sp-v { gap: 4px; }   /* both dates + info fit at 320px */
 }
 @container spb (max-width: 349px) {
   .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr); }   /* side by side, the deadline cell needs ~170px: one per row below 350px */
