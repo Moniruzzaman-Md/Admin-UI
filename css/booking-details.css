@@ -184,8 +184,8 @@
   .hd .hd-sum-status .hd-sum-value { justify-content: flex-end; }
 }
 @container spb (min-width: 420px) {
-  .hd .sp-flow-6 .sp-final, .hd .sp-flow-sup .sp-sprice { text-align: right; }
-  .hd .sp-flow-6 .sp-final .sp-v, .hd .sp-flow-sup .sp-sprice .sp-v { justify-content: flex-end; }
+  .hd .sp-flow-6 .sp-final { text-align: right; }
+  .hd .sp-flow-6 .sp-final .sp-v { justify-content: flex-end; }
 }
 @container spb (min-width: 350px) {
   .hd .hd2-band .hd2-dl { text-align: right; }
@@ -358,6 +358,8 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow > .hf { display: grid; gap: 1px; min-width: 0; }
   .hd .sp-flow > .hf:last-child { border-left: 1px solid #e4e7ef; }
   .hd .sp-flow-sup > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(140px, 1fr); }
+  .hd .sp-flow-sup .sp-sprice { text-align: right; }   /* the row's last box, at the card's edge */
+  .hd .sp-flow-sup .sp-sprice .sp-v { justify-content: flex-end; }
   .hd .sp-flow-6 > .hf:first-child { grid-template-columns: minmax(0, 1fr); }   /* Client */
   .hd .sp-flow-6 > .hf:last-child { grid-template-columns: repeat(4, minmax(min-content, auto)); }   /* never narrower than its values */
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 100px; }
@@ -390,20 +392,18 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 @container spb (max-width: 759px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr) minmax(0, 6fr); }   /* Client Price + its payment icons need more than Markup; both halves stay equal */
   .hd .sp-flow-6 .sp-client { grid-column: 1 / -1; }
-  .hd .sp-flow.sp-flow-sup { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hd .sp-flow.sp-flow-sup { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Supplier | Reference, then Supplier Price: as many rows as Client Price's card */
+  .hd .sp-flow-sup .sp-sprice { grid-column: 1 / -1; }
 }
 /* below 560px: Supplier and Supplier Reference a full row each, the figures 2 × 2 */
 @container spb (max-width: 559px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .sp-flow.sp-flow-sup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .sp-flow-sup .sp-sup { grid-column: 1 / -1; }
+  .hd .sp-flow.sp-flow-sup { grid-template-columns: minmax(0, 1fr); }   /* one per row: 3 rows, as Client Price's card */
 }
-/* phones: Client Price (the larger figure, with its payment icons) gets its own row; the very narrowest stack every box */
-@container spb (max-width: 419px) {
+/* phones: Client Price (the larger figure, with its payment icons) gets its own row; the very narrowest stack every box.
+   339 (not 419): beside Supplier Price the card is ~430px, and its figures stay 2 x 2 so both cards keep 3 rows */
+@container spb (max-width: 339px) {
   .hd .sp-flow-6 .sp-final, .hd .sp-flow-6 .sp-mk { grid-column: 1 / -1; }   /* Markup too, so no empty cell */
-}
-@container spb (max-width: 419px) {
-  .hd .sp-flow.sp-flow-sup { grid-template-columns: minmax(0, 1fr); }
 }
 @container spb (max-width: 259px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: minmax(0, 1fr); }
@@ -618,7 +618,16 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 
 /* ---------- page layout (user, 2026-12-12): every card full width, 1.5rem apart ---------- */
 .hd .hd-stack .hd2-card { margin-bottom: 0; margin-top: 1.5rem; }
-.hd .hd-stack > :is(#spCard, #cpriceCard) { margin-top: 1.5rem; }   /* below Guest and Room Details (user, 2026-12-21) */
+.hd .hd-stack > .pr-pair { margin-top: 1.5rem; }   /* below Guest and Room Details (user, 2026-12-21) */
+/* Supplier Price | Client Price side by side (user, 2026-12-21), the same rule as Remarks | Commission Remarks: halves
+   from 880px, one below the other when narrower. Both cards have the same rows at every width, so they end level */
+.hd .pr-pair { container: prpair / inline-size; }
+.hd .pr-pair-in > #cpriceCard { margin-top: 1.5rem; }
+@container prpair (min-width: 880px) {
+  .hd .pr-pair-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  .hd .pr-pair-in:has(> .sp-card > .sp-b[hidden]) { align-items: start; }
+  .hd .pr-pair-in > #cpriceCard { margin-top: 0; }
+}
 .hd .hd-stack > :first-child { margin-top: 0; }   /* first card (Hotel Details) sits right under the summary */
 
 /* ---------- Remarks (Back office only), redesigned (user, 2026-12-12) ---------- */

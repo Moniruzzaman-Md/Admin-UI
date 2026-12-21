@@ -308,7 +308,8 @@
     };
   })();
   const priceCard = (id, title, body) => `<section class="sp-card" id="${id}"><div class="sp-h" data-toggle><h2>${title}</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
-  const spCard = priceCard('spCard', 'Supplier Price', spBody.sup) + priceCard('cpriceCard', 'Client Price', spBody.cli);
+  // side by side (user, 2026-12-21), as Remarks | Commission Remarks
+  const spCard = `<div class="pr-pair"><div class="pr-pair-in">${priceCard('spCard', 'Supplier Price', spBody.sup)}${priceCard('cpriceCard', 'Client Price', spBody.cli)}</div></div>`;
 
   /* Agent Rate & Financial Details: removed (user, 2026-12-11); its data now lives in Supplier and Price */
 
