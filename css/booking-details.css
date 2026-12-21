@@ -170,12 +170,11 @@
 .hd .hd-sum-nights { margin-left: 4px; font-size: 11px; font-weight: 600; line-height: 16px; color: #1a1ab9; background: #f2f3fc; border: 1px solid #4A2BF11A; border-radius: 10px; padding: 0 8px; }
 .hd .hd-sum-value { font-size: 14px; font-weight: 600; color: #141a2e; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 @container hdsum (min-width: 704px) {   /* one row only: Booking Status never drops to a second row */
-  .hd .hd-summary { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); }
+  /* Stay and Booking Status only as wide as their content (user, 2026-12-21); Booking ID takes the rest */
+  .hd .hd-summary { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) max-content; }
   .hd .hd-summary > .hf { display: grid; gap: 1px; min-width: 0; }
-  .hd .hd-summary > .hf:last-child { grid-template-columns: repeat(2, minmax(min-content, 1fr)); border-left: 1px solid #e4e7ef; }
+  .hd .hd-summary > .hf:last-child { grid-template-columns: max-content max-content; border-left: 1px solid #e4e7ef; }
   .hd .hd-sum-id { min-width: 198px; }
-  .hd .hd-sum-stay { min-width: 256px; }
-  .hd .hd-sum-status { min-width: 244px; }
 }
 /* the last box of each row ends at the card's right edge: Booking Status, Client Price, Deadline (user, 2026-12-16).
    On phones, where such a box has a row to itself, it stays left like the boxes above it */
@@ -366,7 +365,9 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
   .hd .sp-flow-6 > .hf:last-child .sp-k { white-space: nowrap; }
   .hd .sp-flow-6 > .hf:last-child .sp-final { min-width: 130px; }
   .hd .hd2-band > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(200px, 1fr); }
-  .hd .hd2-band > .hf:last-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Booking Date and Deadline only as wide as their content (user, 2026-12-21); the contacts take the rest */
+  .hd .sp-flow.hd2-band { grid-template-columns: minmax(0, 1fr) max-content; }
+  .hd .hd2-band > .hf:last-child { grid-template-columns: max-content max-content; }
 }
 @container spb (min-width: 760px) and (max-width: 1007px) {   /* laptops: as the summary */
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 80px; padding-right: 8px; }
