@@ -150,8 +150,9 @@
   const sumItem = (label, value, k) => `<div class="hd-sum-item hd-sum-${k}"><span class="hd-sum-label">${label}</span><span class="hd-sum-value">${value}</span></div>`;
   // order: Booking ID · Client · Stay · Booking Status. Client price removed from the summary (user, 2026-12-12: redundant;
   // it stays in Supplier and Price, whose info button opens the breakdown popup with the payment rows)
+  // Client moved to the Client Price card (user, 2026-12-21): Booking ID | Stay · Booking Status
   const summary = '<div class="hf">' + sumItem('Booking ID', `${esc(b.txn)} ${COPY('booking ID', b.txn, true)}`, 'id')
-    + clientItem() + '</div><div class="hf">'
+    + '</div><div class="hf">'
     + stayItem()
     + sumItem('Booking Status', `<span style="color: ${stColor};">${esc(stLabel)}</span>`, 'status') + '</div>';
   function amt(cur, v) { return v === '' || v == null ? '—' : price(cur, v); }
@@ -245,10 +246,11 @@
   }
   // Client, as the All Booking list's Client column (user, 2026-12-10): grey "‹platform› › ‹client code›" (copy) over the
   // client name; the Platform / Client Code / Client Name hover moved to a popup behind an info button after the name (user, 2026-12-12)
-  function clientItem() {
+  // Client (was in the Summary; moved to the Client Price card, user 2026-12-21): platform › code (copy) over the name + info button
+  function clientCell() {
     const cl = RefData.partners.find(p => p.id === s.customer_id);
     const info = `<button type="button" class="hd-info" data-client-info aria-label="Show the client details" data-tooltip="Client details">${fa('info-circle')}</button>`;
-    return `<div class="hd-sum-item hd-sum-client"><span class="hd-sum-label">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</span><span class="hd-sum-value"><span class="hd-sum-name blur-overflow">${cl ? esc(cl.name) : '—'}</span>${info}</span></div>`;
+    return `<div class="sp-cell sp-client"><div class="sp-k">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</div><div class="sp-v"><span class="sp-cname blur-overflow">${cl ? esc(cl.name) : '—'}</span>${info}</div></div>`;
   }
   // Guest and Room Details contact popup (user, 2026-12-12; was the copy menu): every email and contact number, each with its copy
   const guestPhone = s.contact_mobile ? `${s.contact_dial || ''} ${s.contact_mobile}`.trim() : '';
@@ -297,9 +299,16 @@
     // fine print (rate lines, calculation line, flat-markup note) moved into the Client Price breakdown popup, opened from
     // the info button after "Client Price" (user, 2026-12-12)
     const info = ps.finalPrice === '' || ps.finalPrice == null ? '' : `<button type="button" class="hd-info" data-price-calc aria-label="Show how the client price is calculated" data-tooltip="Calculation breakdown">${fa('info-circle')}</button>`;
-    return `<div class="sp-flow sp-flow-6"><div class="hf">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}</div><div class="hf">${cell('Supplier Price', price(ps.supplierCurrency, ps.supplierPrice))}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk, ' sp-mk')}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${price(ps.portalCurrency, ps.finalPrice)}${payIcons()}`, ' sp-final')}</div></div>`;
+    /* split into two cards (user, 2026-12-21): Supplier Price = Supplier, Supplier Reference | Supplier Price;
+       Client Price = Client | Supplier Price, Conversion Rate, Markup, Client Price */
+    const supPrice = cell('Supplier Price', price(ps.supplierCurrency, ps.supplierPrice), ' sp-sprice');
+    return {
+      sup: `<div class="sp-flow sp-flow-sup"><div class="hf">${cell('Supplier', `<span class="sp-name blur-overflow cursor-pointer" data-tooltip="${esc(sup ? sup.name : ps.supplier || '')}">${sup ? esc(sup.name) : orNA(ps.supplier)}</span>`, ' sp-sup')}${cell('Supplier Reference', ref, ' sp-ref')}</div><div class="hf">${supPrice}</div></div>`,
+      cli: `<div class="sp-flow sp-flow-6"><div class="hf">${clientCell()}</div><div class="hf">${supPrice}${cell('Conversion Rate', raw(rate))}${cell('Markup', mk, ' sp-mk')}${cell(`<span class="sp-klink">Client Price${info}</span>`, `${price(ps.portalCurrency, ps.finalPrice)}${payIcons()}`, ' sp-final')}</div></div>`,
+    };
   })();
-  const spCard = `<section class="sp-card" id="spCard"><div class="sp-h" data-toggle><h2>Supplier and Price</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${spBody}</div></section>`;
+  const priceCard = (id, title, body) => `<section class="sp-card" id="${id}"><div class="sp-h" data-toggle><h2>${title}</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${body}</div></section>`;
+  const spCard = priceCard('spCard', 'Supplier Price', spBody.sup) + priceCard('cpriceCard', 'Client Price', spBody.cli);
 
   /* Agent Rate & Financial Details: removed (user, 2026-12-11); its data now lives in Supplier and Price */
 
@@ -502,7 +511,7 @@
       navigator.clipboard?.writeText(cp.dataset.copy)?.catch(() => {}); toast(cp.dataset.copied || `${cp.dataset.copy} copied`);
       // inline copy blink, as the All Booking list (user, 2026-12-11): the copied value blinks once (1s) — in the redesigned
       // sections only (Summary, Supplier and Price, Hotel Details redesign).
-      if (cp.closest('.hd-sum-box, #spCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
+      if (cp.closest('.hd-sum-box, #spCard, #cpriceCard, #hotelCardNew, #grCard, #cpCard, #osCard')) {
         const prev = cp.previousElementSibling; blink(cp.matches('.hd-hcn') ? cp : prev && !prev.classList.contains('hd-sum-sep') ? prev : cp.parentElement);
       }
       return;

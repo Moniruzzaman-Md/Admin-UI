@@ -147,68 +147,55 @@
 .hd .hd-pay-ico.paid { color: #10b981; }
 .hd .hd-pay-ico.partial { color: #f59e0b; }
 .hd .hd-pay-ico.unpaid { color: #ef4444; }
-/* Layouts by the summary's width (user, 2026-12-10: same order everywhere, every view tidy). Four boxes since Client
-   price left the summary (user, 2026-12-12; it is in Supplier and Price):
-   ≥ 844px  one row. Sizing (user, 2026-12-11): every box takes the width of its content but at least its minimum
-            (min = its longest normal content, so boxes don't move from booking to booking: Booking ID 198, Stay 256 =
-            "3 rooms · 5 adults, 3 children" + nights, Booking Status 244 = "CANCELLATION IN PROGRESS"); Client takes the
-            rest (at least 140). Mins + dividers = 841px, plus the 2px border = 843px; the row never wraps.
-   600–843 two aligned columns: Booking ID | Client / Stay | Booking Status
-   < 600    Booking ID | Client, then Stay (full), Booking Status (full)
-   < 400    one column, same order (phones)
-   Booking ID's column is as wide as its value, Client takes the rest; wrapping inside a cell is the last resort. */
-@container hdsum (max-width: 843px) {
-  .hd .hd-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "id client" "stay status"; }
-  .hd .hd-sum-id { grid-area: id; } .hd .hd-sum-client { grid-area: client; }
-  .hd .hd-sum-status { grid-area: status; } .hd .hd-sum-stay { grid-area: stay; }
+/* Layouts by the summary's width. Three boxes since Client moved to the Client Price card (user, 2026-12-21):
+   >= 704px one row in two halves: Booking ID | Stay, Booking Status. Mins (longest normal content, so boxes don't move
+            between bookings): Booking ID 198, Stay 256 = "3 rooms · 5 adults, 3 children" + nights, Booking Status 244 =
+            "CANCELLATION IN PROGRESS"; + dividers + border = 702px
+   520–703 Booking ID | Stay, then Booking Status (a full row)
+   < 520    one column, same order (phones) */
+@container hdsum (max-width: 703px) {
+  .hd .hd-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "id stay" "status status"; }
+  .hd .hd-sum-id { grid-area: id; } .hd .hd-sum-stay { grid-area: stay; } .hd .hd-sum-status { grid-area: status; }
   .hd .hd-sum-status .hd-sum-value { white-space: normal; flex-wrap: wrap; row-gap: 0; }
   .hd .hd-sum-label { flex-wrap: wrap; white-space: normal; }
 }
-@container hdsum (max-width: 599px) {
-  .hd .hd-summary { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "id client" "stay stay" "status status"; }
+@container hdsum (max-width: 519px) {
+  .hd .hd-summary { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "stay" "status"; }
   .hd .hd-sum-item { padding: 10px 16px; }
 }
 @container hdsum (max-width: 399px) {
-  .hd .hd-summary { grid-template-columns: minmax(0, 1fr); grid-template-areas: "id" "client" "stay" "status"; }
   .hd .hd-sum-stay .hd-sum-value { gap: 4px; }   /* both dates + info fit at 320px, with a scrollbar too */
 }
 
 .hd .hd-sum-nights { margin-left: 4px; font-size: 11px; font-weight: 600; line-height: 16px; color: #1a1ab9; background: #f2f3fc; border: 1px solid #4A2BF11A; border-radius: 10px; padding: 0 8px; }
 .hd .hd-sum-value { font-size: 14px; font-weight: 600; color: #141a2e; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-/* long client name (user, 2026-12-11): one line that fades out on the right (.blur-overflow, as Hotel Details), full name
-   in the hover. The name takes exactly the width of its item, whatever that is (no fixed cap): width 0 + min-width 100%
-   means it never widens the item itself, so it can't push Booking Status onto a second row; the Client item takes the
-   row's spare space in the one-row layout, and the Client column's in the grids. */
-@container hdsum (min-width: 844px) {   /* one row only: Booking Status never drops to a second row */
+@container hdsum (min-width: 704px) {   /* one row only: Booking Status never drops to a second row */
   .hd .hd-summary { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); }
   .hd .hd-summary > .hf { display: grid; gap: 1px; min-width: 0; }
-  .hd .hd-summary > .hf:first-child { grid-template-columns: auto minmax(140px, 1fr); }
   .hd .hd-summary > .hf:last-child { grid-template-columns: repeat(2, minmax(min-content, 1fr)); border-left: 1px solid #e4e7ef; }
   .hd .hd-sum-id { min-width: 198px; }
-  .hd .hd-sum-stay { min-width: 256px; }   /* "3 rooms · 5 adults, 3 children" + nights badge (fix, 2026-12-12: was 234, too small) */
+  .hd .hd-sum-stay { min-width: 256px; }
   .hd .hd-sum-status { min-width: 244px; }
-}
-@container hdsum (min-width: 844px) and (max-width: 1002px) {   /* laptops: less empty space after the right half's values, so it fits half; only the long "Cancellation in progress" still needs more below ~976px */
-  .hd .hd-sum-stay { min-width: 248px; padding-right: 8px; }
-  .hd .hd-sum-status { min-width: 0; padding-left: 8px; }   /* right-aligned: the spare space is on its left */
 }
 /* the last box of each row ends at the card's right edge: Booking Status, Client Price, Deadline (user, 2026-12-16).
    On phones, where such a box has a row to itself, it stays left like the boxes above it */
-@container hdsum (min-width: 600px) {
+@container hdsum (min-width: 704px) {
   .hd .hd-sum-status { align-items: flex-end; text-align: right; }
   .hd .hd-sum-status .hd-sum-value { justify-content: flex-end; }
 }
 @container spb (min-width: 420px) {
-  .hd .sp-flow-6 .sp-final { text-align: right; }
-  .hd .sp-flow-6 .sp-final .sp-v { justify-content: flex-end; }
+  .hd .sp-flow-6 .sp-final, .hd .sp-flow-sup .sp-sprice { text-align: right; }
+  .hd .sp-flow-6 .sp-final .sp-v, .hd .sp-flow-sup .sp-sprice .sp-v { justify-content: flex-end; }
 }
 @container spb (min-width: 350px) {
   .hd .hd2-band .hd2-dl { text-align: right; }
 }
-/* the name fades inside the item's width; the info button (user, 2026-12-12) stays visible right after it */
-.hd .hd-sum-client .hd-sum-value { display: flex; min-width: 0; }
-.hd .hd-sum-name.blur-overflow { display: block; flex: 0 1 auto; width: auto; min-width: 0; }
-.hd .hd-sum-value .hd-info { flex: none; font-size: 13px; }
+/* Client (Client Price card, moved from the summary; user 2026-12-21): platform › code (copy) over the name. The name fades
+   inside the box's width; the info button (user, 2026-12-12) stays visible right after it */
+.hd .sp-client .sp-k { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.hd .sp-client .sp-v { min-width: 0; }
+.hd .sp-cname.blur-overflow { display: block; flex: 0 1 auto; width: auto; min-width: 0; }
+.hd .sp-client .hd-info { flex: none; font-size: 13px; }
 .hd .card-header { background: #1a1ab9; color: #fff; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 600; border-radius: 12px; user-select: none; }
 .hd .header-text { font-weight: 500; font-size: 14px; line-height: 20px; }
 .hd .icon-copy { cursor: pointer; display: inline-block; line-height: 0; vertical-align: middle; }
@@ -367,10 +354,11 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
    and a long supplier name fades out at whatever width it gets. Supplier Reference (6th box, user 2026-12-12) takes a
    bigger share of the rest and fades too. Mins + dividers = 697px, under the 760px switch. */
 @container spb (min-width: 760px) {
-  .hd .sp-flow:is(.sp-flow-6, .hd2-band) { gap: 0; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); }
+  .hd .sp-flow:is(.sp-flow-6, .sp-flow-sup, .hd2-band) { gap: 0; grid-template-columns: minmax(0, 1fr) minmax(min-content, 1fr); }
   .hd .sp-flow > .hf { display: grid; gap: 1px; min-width: 0; }
   .hd .sp-flow > .hf:last-child { border-left: 1px solid #e4e7ef; }
-  .hd .sp-flow-6 > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(140px, 1fr); }
+  .hd .sp-flow-sup > .hf:first-child { grid-template-columns: minmax(110px, max-content) minmax(140px, 1fr); }
+  .hd .sp-flow-6 > .hf:first-child { grid-template-columns: minmax(0, 1fr); }   /* Client */
   .hd .sp-flow-6 > .hf:last-child { grid-template-columns: repeat(4, minmax(min-content, auto)); }   /* never narrower than its values */
   .hd .sp-flow-6 > .hf:last-child .sp-cell { min-width: 100px; }
   .hd .sp-flow-6 > .hf:last-child .sp-k { white-space: nowrap; }
@@ -384,7 +372,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 }
 /* Supplier only as wide as its name (user, 2026-12-12; at least 110px, a long name still fades); Supplier Reference takes
    the spare width. The name counts toward its box's width here (the default width-0 trick would hide it) */
-.hd .sp-flow-6 .sp-name.blur-overflow { width: auto; min-width: 0; }
+.hd .sp-flow-sup .sp-name.blur-overflow { width: auto; min-width: 0; }
 .hd .sp-flow .sp-sup .sp-v { display: block; }
 .hd .sp-name.blur-overflow { display: block; width: 0; min-width: 100%; }
 /* calculation fine print: bottom, as on the Agent Rate card (user 2026-12-11) */
@@ -401,16 +389,21 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
    divider meets the middle one of the four figures below (user, 2026-12-16) */
 @container spb (max-width: 759px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 4fr) minmax(0, 6fr); }   /* Client Price + its payment icons need more than Markup; both halves stay equal */
-  .hd .sp-flow-6 .sp-sup, .hd .sp-flow-6 .sp-ref { grid-column: span 2; }
+  .hd .sp-flow-6 .sp-client { grid-column: 1 / -1; }
+  .hd .sp-flow.sp-flow-sup { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* below 560px: Supplier and Supplier Reference a full row each, the figures 2 × 2 */
 @container spb (max-width: 559px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hd .sp-flow-6 .sp-sup, .hd .sp-flow-6 .sp-ref { grid-column: 1 / -1; }
+  .hd .sp-flow.sp-flow-sup { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd .sp-flow-sup .sp-sup { grid-column: 1 / -1; }
 }
 /* phones: Client Price (the larger figure, with its payment icons) gets its own row; the very narrowest stack every box */
 @container spb (max-width: 419px) {
   .hd .sp-flow-6 .sp-final, .hd .sp-flow-6 .sp-mk { grid-column: 1 / -1; }   /* Markup too, so no empty cell */
+}
+@container spb (max-width: 419px) {
+  .hd .sp-flow.sp-flow-sup { grid-template-columns: minmax(0, 1fr); }
 }
 @container spb (max-width: 259px) {
   .hd .sp-flow.sp-flow-6 { grid-template-columns: minmax(0, 1fr); }
@@ -625,7 +618,7 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 
 /* ---------- page layout (user, 2026-12-12): every card full width, 1.5rem apart ---------- */
 .hd .hd-stack .hd2-card { margin-bottom: 0; margin-top: 1.5rem; }
-.hd .hd-stack > #spCard { margin-top: 1.5rem; }   /* below Guest and Room Details (user, 2026-12-21) */
+.hd .hd-stack > :is(#spCard, #cpriceCard) { margin-top: 1.5rem; }   /* below Guest and Room Details (user, 2026-12-21) */
 .hd .hd-stack > :first-child { margin-top: 0; }   /* first card (Hotel Details) sits right under the summary */
 
 /* ---------- Remarks (Back office only), redesigned (user, 2026-12-12) ---------- */
