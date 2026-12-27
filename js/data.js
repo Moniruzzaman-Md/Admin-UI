@@ -41,22 +41,29 @@
       { name: 'Rahim Uddin', email: 'rahim@mynztrip.com' },
     ],
     // B2B agents = the portal's Partners (Partner Management > Partner List): code = partner code, slNo = "Agent SL No." in the logs;
+    // type = agent type: only In-House is known so far (user, 2026-12-27); the others have none yet
+    // address = the client's address, on the invoice (sample addresses)
     // email + phone = the client profile's contact details (the booking form's Contact details come from these)
     partners: [
-      { id: 1021, code: 'BDP118', slNo: '26040001', name: 'Skyline Travels', enabled: true, email: 'booking@skylinetravels.example.com', phone: { dial: '+880', number: '1711000222' } },
-      { id: 1034, code: 'MYP117', slNo: '26100506', name: 'Bluewave Holidays', enabled: true, email: 'reservations@bluewave.example.com', phone: { dial: '+60', number: '123456789' } },
-      { id: 1047, code: 'BDP116', slNo: '25100137', name: 'Northstar Tours', enabled: true, email: 'ops@northstartours.example.com', phone: { dial: '+880', number: '1819555333' } },
-      { id: 1052, code: 'INP115', slNo: '26020044', name: 'Green Leaf Travel', enabled: true, email: 'hotels@greenleaf.example.com', phone: { dial: '+91', number: '9820012345' } },
-      { id: 1068, code: 'SGP114', slNo: '26070199', name: 'Coral Bay Trips', enabled: true, email: 'book@coralbay.example.com', phone: { dial: '+65', number: '81234567' } },
-      { id: 1075, code: 'BDP113', slNo: '25090321', name: 'Sunrise Journeys', enabled: false, email: 'info@sunrisejourneys.example.com', phone: { dial: '+880', number: '1912444666' } },
+      { id: 1021, code: 'BDP118', slNo: '26040001', name: 'Skyline Travels', enabled: true, email: 'booking@skylinetravels.example.com', address: '12 Kemal Ataturk Avenue, Banani, Dhaka 1213, Bangladesh', phone: { dial: '+880', number: '1711000222' } },
+      { id: 1034, code: 'MYP117', slNo: '26100506', name: 'Bluewave Holidays', enabled: true, email: 'reservations@bluewave.example.com', address: '8 Jalan Sultan Ismail, 50250 Kuala Lumpur, Malaysia', phone: { dial: '+60', number: '123456789' } },
+      { id: 1047, code: 'BDP116', slNo: '25100137', name: 'Northstar Tours', enabled: true, email: 'ops@northstartours.example.com', address: '45 Agrabad Commercial Area, Chattogram 4100, Bangladesh', phone: { dial: '+880', number: '1819555333' } },
+      { id: 1052, code: 'INP115', slNo: '26020044', name: 'Green Leaf Travel', enabled: true, email: 'hotels@greenleaf.example.com', address: '21 Linking Road, Bandra West, Mumbai 400050, India', phone: { dial: '+91', number: '9820012345' } },
+      { id: 1068, code: 'SGP114', slNo: '26070199', name: 'Coral Bay Trips', type: 'In-House', enabled: true, email: 'book@coralbay.example.com', address: '101 Cecil Street, #10-02, Singapore 069533', phone: { dial: '+65', number: '81234567' } },
+      { id: 1075, code: 'BDP113', slNo: '25090321', name: 'Sunrise Journeys', enabled: false, email: 'info@sunrisejourneys.example.com', address: '7 Zindabazar, Sylhet 3100, Bangladesh', phone: { dial: '+880', number: '1912444666' } },
       // a long partner name, to see how name columns cope (user, 2026-12-08)
-      { id: 1089, code: 'MYP112', slNo: '26110723', name: 'Golden Horizon International Travel & Tours Sdn Bhd', enabled: true, email: 'reservations@goldenhorizon.example.com', phone: { dial: '+60', number: '198765432' } },
+      { id: 1089, code: 'MYP112', slNo: '26110723', name: 'Golden Horizon International Travel & Tours Sdn Bhd', type: 'In-House', enabled: true, email: 'reservations@goldenhorizon.example.com', address: 'Suite 18-05, Level 18, Menara Example, Jalan Tun Razak, 50400 Kuala Lumpur, Wilayah Persekutuan Kuala Lumpur, Malaysia', phone: { dial: '+60', number: '198765432' } },
     ],
     // B2C customers: everyone opens an account before booking (user, 2026-12-27); code = account ID (made-up format). Kept apart from
     // partners, so B2B client lists never offer them
     customers: [
       { id: 5001, code: 'INC1042', name: 'Vikram Iyer', email: 'vikram.iyer@example.com', phone: { dial: '+91', number: '9820054321' } },
     ],
+    // invoice (as the live PDF): who issues it, and our office shown as Customer details / Sales by: the Bangladesh company for BDT
+    // bookings, the Malaysian one for the rest (seen live for BDT and MYR; other currencies assumed)
+    issuer: { name: 'NZ World Tours & Travels Sdn Bhd', email: 'hotel@mynztrip.com', phone: '+60 1-8222 7220', address: 'Kuala Lumpur, Malaysia' },
+    officeFor: cur => cur === 'BDT' ? { name: 'NZ WORLD TOURS & TRAVELS', address: '13 Sonargaon Janapath, Dhaka 1230, Bangladesh' }
+      : { name: 'NZ WORLD TOURS & TRAVELS SDN BHD', address: 'Lot No. G1, Ground Floor, Cosmo Hotel, Lebuh Ampang, City Centre, 50050 Kuala Lumpur, Wilayah Persekutuan Kuala Lumpur, Malaysia' },
     // a booking's client by customer_id: a B2B partner or a B2C customer
     clientOf: id => RefData.partners.find(p => p.id === id) || RefData.customers.find(c => c.id === id),
     // customer (source) markets, each with its currency; listed as "NAME (CUR)"
@@ -505,7 +512,7 @@
     };
     // which sample shows which: every variation 2–3 times; per room only on multi-room bookings; UTC only on manual ones
     const PICK = {
-      NZH100000000012345: 'refundable', NZH100000000012552: 'refundable', NZH100000000012564: 'refundable',
+      NZH100000000012510: 'refundable', NZH100000000012345: 'refundable', NZH100000000012552: 'refundable', NZH100000000012564: 'refundable',
       NZH100000000012402: 'per room', NZH100000000012582: 'per room',
       NZH100000000012513: 'non-refundable', NZH100000000012546: 'non-refundable',
       NZH100000000012419: 'stepped', NZH100000000012531: 'stepped', NZH100000000012576: 'stepped',
@@ -522,11 +529,22 @@
     if (b.txn === 'NZH100000000012534') { s.ps.markupType = 'Fixed'; s.ps.markupRule = s.rooms[0]._mk; }
     // the one B2C booking (user, 2026-12-27): online, Reconfirmed. Its client is a B2C customer account (RefData.customers)
     if (b.txn === 'NZH100000000012513') Object.assign(s, { platform: 'B2C', customer_id: 5001, guest_email: 'vikram.iyer@example.com', contact_dial: '+91', contact_mobile: '9820054321' });
+    // an in-house client's bookings carry the walk in sales amount, in the client currency (made up here). It can be more or
+    // less than the client price, but less only by up to the added markup: never under client price − markup (user, 2026-12-27).
+    // WALKIN = the difference in markups: + above the client price, − below it, −1 = the lowest allowed
+    const WALKIN = { NZH100000000012419: -0.4, NZH100000000012519: 0.5, NZH100000000012534: -1, NZH100000000012552: 1.2, NZH100000000012561: -0.7, NZH100000000012579: 0, NZH100000000012582: 0.8 };
+    if (s.platform === 'B2B' && RefData.clientOf(s.customer_id)?.type === 'In-House') {
+      b.walkInSales = r2(F + s.ps.markupAmount * (WALKIN[b.txn] ?? 0));
+      // a walk in customer: the booking's contact is the lead guest's own (made up), not the client's; the invoice is billed to them
+      const g = s.rooms.flatMap(r => r.guests).find(x => x.is_lead), w = v => String(v).toLowerCase().split(/\s+/);
+      if (g) { s.guest_email = `${w(g.first_name)[0]}.${w(g.last_name).pop()}@example.com`; s.contact_mobile = String(100000000 + b.id * 7654321).slice(0, 9); }
+    }
     return b;
   }
   /* duplicates retired 2026-12-12 (same status × payment × manual/online as another sample), and the 8 policy-only samples
      that were added for one day; a saved, never-edited copy is dropped from the stored list too */
-  const RETIRED_SAMPLES = new Set(['NZH100000000012388', 'NZH100000000012395', 'NZH100000000012510', 'NZH100000000012522', 'NZH100000000012555',
+  // (NZH100000000012510 is back since 2026-12-27: the ordinary B2B Reconfirmed one, next to the in-house and the B2C ones)
+  const RETIRED_SAMPLES = new Set(['NZH100000000012388', 'NZH100000000012395', 'NZH100000000012522', 'NZH100000000012555',
     'NZH100000000012567', 'NZH100000000012573', ...['600', '603', '606', '609', '612', '615', '618', '621'].map(x => `NZH100000000012${x}`)]);
   const bookings = load('hotelBookings') || seedBookings();
   /* 2026-12-12: drop retired samples from a saved list (only copies never saved from the form) */
@@ -579,9 +597,9 @@
       if (f.state.platform !== 'B2B' && b.state.customer_id !== f.state.customer_id) { ['platform', 'customer_id', 'guest_email', 'contact_dial', 'contact_mobile'].forEach(k => { b.state[k] = f.state[k]; }); changed = true; }
       // an edited one (adding a remark saves it) still takes the seed's sample remarks, keeping its added ones (2026-12-12)
       if (JSON.stringify(b.remarksLog || []) !== JSON.stringify(g.remarksLog || [])) { if (g.remarksLog) b.remarksLog = g.remarksLog; else delete b.remarksLog; changed = true; }
-      if (b.payment !== f.payment || b.refund !== f.refund || b.paid !== f.paid) {
+      if (b.payment !== f.payment || b.refund !== f.refund || b.paid !== f.paid || b.walkInSales !== f.walkInSales) {
         b.payment = f.payment; changed = true;
-        ['refund', 'paid'].forEach(k => { if (f[k] != null) b[k] = f[k]; else delete b[k]; });
+        ['refund', 'paid', 'walkInSales'].forEach(k => { if (f[k] != null) b[k] = f[k]; else delete b[k]; });
       }
     });
     if (changed) save('hotelBookings', bookings);
@@ -602,6 +620,12 @@
     getByTxn: txn => bookings.find(b => b.txn === txn) || null,
     // visa booking (live is_visa_booking): a Confirmed kind that pays part up front — Partially Paid (user, 2026-12-07)
     isVisa: b => b.payment === 'Partially Paid',
+    // Invoice (live rule): Reconfirmed, or a Confirmed visa booking; by the stored status, so not while a cancellation is in progress
+    hasInvoice: b => b.state.status === 'RE CONFIRMED' || (b.state.status === 'CONFIRMED' && Bookings.isVisa(b)),
+    // in-house: a B2B client whose agent type is In-House
+    isInHouse: b => b.state.platform === 'B2B' && RefData.clientOf(b.state.customer_id)?.type === 'In-House',
+    // the invoice's amount: the walk in sales amount for an in-house booking (user, 2026-12-27), else the client price; an in-house one without an amount falls back to the client price
+    invoiceAmount: b => Bookings.isInHouse(b) && b.walkInSales != null ? b.walkInSales : b.state.ps.finalPrice,
     // amount paid / refunded (client currency): Fully Paid = the total; Partially Paid = saved; refund saved (Cancelled / Failed)
     paidOf: b => b.paid != null ? b.paid : ['Fully Paid', 'Refunded'].includes(b.payment) ? b.state.ps.finalPrice : 0,
     refundOf: b => b.refund != null ? b.refund : b.payment === 'Refunded' ? b.state.ps.finalPrice : null,

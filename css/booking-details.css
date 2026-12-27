@@ -709,6 +709,8 @@ body > .searchable-select-panel .searchable-select-option { white-space: normal;
 .hd .os2-part:last-child { border-radius: 0 0 9px 9px; overflow: hidden; }
 .hd .os2-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px; cursor: pointer; user-select: none; }
 .hd .os2-h h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: #000088; }
+.hd .os2-flat { flex-wrap: wrap; cursor: default; user-select: auto; }   /* a title row with a value, nothing to open */
+.hd .os2-amt { margin-left: auto; font-size: 14px; font-weight: 600; line-height: 20px; color: #141a2e; white-space: nowrap; }
 .hd .os2-h .arrow-btn { margin-left: auto; border: 0; padding: 0; color: #000088; line-height: 1; }
 .hd .os2-h .arrow-btn i { font-size: 12px; }
 .hd .os2-h .arrow { transform: rotate(-90deg); transition: transform .15s; }   /* closed: points right, like the card chevrons */

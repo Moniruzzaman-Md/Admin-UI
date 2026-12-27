@@ -49,12 +49,12 @@
       const flatN = x.state.ps?.markupType === 'Fixed' && (Number(x.state.ps.noOfRooms) || 1) > 1;   // flat markup on several rooms gets its own entry
       // a visa booking gets its own entry in every status (e.g. a failed visa booking: its part-payment is refunded)
       // every sample is its own kind since the 2026-12-12 trim (status × payment × manual/online): all are listed
-      const key = [x.state.status, x.payment, Bookings.isManual(x), Bookings.isVisa(x), flatN, !!x.state.ps?.auto].join('|');   // auto markup gets its own entry too
+      const key = [x.state.status, x.payment, Bookings.isManual(x), Bookings.isVisa(x), flatN, !!x.state.ps?.auto, x.state.platform, Bookings.isInHouse(x)].join('|');   // auto markup gets its own entry too
       if (!seen.has(key) || (b && x.txn === b.txn)) seen.set(key, x);
     });
     const opts = [...seen.values()].sort((p, q) => order.indexOf(p.state.status) - order.indexOf(q.state.status) || Bookings.isManual(q) - Bookings.isManual(p)).map(x => {
       const s = x.state, shown = s.status === 'CANCELLATION IN PROGRESS' ? ` (shown as ${Bookings.statusOf(s)[0]})` : '';
-      const tags = [s.platform !== 'B2B' ? s.platform : '', Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : String(x.payment || '').toLowerCase(), s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : '', s.ps?.auto ? 'auto markup' : '', x.policyNote ? `policy: ${x.policyNote}` : ''].filter(Boolean).join(', ');
+      const tags = [s.platform !== 'B2B' ? s.platform : Bookings.isInHouse(x) ? 'in-house' : '', Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : String(x.payment || '').toLowerCase(), s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : '', s.ps?.auto ? 'auto markup' : '', x.policyNote ? `policy: ${x.policyNote}` : ''].filter(Boolean).join(', ');
       return `<option value="${esc(x.txn)}"${b && x.txn === b.txn ? ' selected' : ''}>${esc(RAW[s.status] || s.status)}${shown} · ${tags}</option>`;
     });
     const sel = $('#protoSample');
@@ -90,7 +90,7 @@
   const when = (...list) => list.includes(st);
   const MENU = [
     [when('RE CONFIRMED'), () => more('Download', fa('download'), 'green', b2bAgent ? ['Agent (No Price)', 'Agent (With Price)', 'In-House (No Price)', 'In-House (With Price)'] : ['No Price', 'With Price'])],
-    [when('RE CONFIRMED') || (when('CONFIRMED') && visa), () => btn('Invoice', fa('download'), 'light')],
+    [Bookings.hasInvoice(b), () => btn('Invoice', fa('download'), 'light')],
     [manual && when('CONFIRMED', 'RE CONFIRMED'), () => btn('Modify', fa('pen'), 'light')],
     [when('CONFIRMED') && !visa, () => btn('Reconfirm', fa('check'), 'navy')],
     [true, () => more('History', fa('undo'), 'light', ['Status History', ...(s.hcn ? ['HCN History'] : []), 'Booking History'])],
@@ -254,8 +254,8 @@
   function clientInfo() {
     const cl = RefData.clientOf(s.customer_id);
     const t = v => esc(String(v ?? '').trim());
-    // Type: B2B clients only; 'Agent Type' stands in for the value until the real types are known (user, 2026-12-27)
-    const details = [['Platform', t(s.platform)], ...(s.platform === 'B2B' ? [['Type', 'Agent Type']] : []), ['Client code', t(cl?.code), !!cl?.code], ['Client name', t(cl?.name), !!cl?.name]];
+    // Type: B2B clients only; 'Agent Type' stands in where the client's type isn't known yet (user, 2026-12-27)
+    const details = [['Platform', t(s.platform)], ...(s.platform === 'B2B' ? [['Type', t(cl?.type) || 'Agent Type']] : []), ['Client code', t(cl?.code), !!cl?.code], ['Client name', t(cl?.name), !!cl?.name]];
     Modal.open({ tone: 'info', title: 'Client', details, confirm: 'Got it', cancel: null });
   }
 
@@ -452,7 +452,10 @@
   const REASONS = ['Supplier returned: room no longer available at this rate.', 'Supplier timeout: no booking confirmation within 120 seconds.', 'Supplier returned: price changed (rate mismatch).'];
   const failReason = st === 'FAILED' ? (s.failed_reason || REASONS[b.id % REASONS.length]) : '';
   const failBlock = () => part('fail', 'Booking Failure Reason', `<p class="os2-fail">${fa('exclamation-circle')}<span>${esc(failReason)}</span></p>`);
-  const osCard = `<section class="sp-card os2-card" id="osCard"><div class="sp-h" data-toggle><h2>Other Section</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${failReason ? failBlock() : ''}${st === 'CANCELLED' ? cancelBlock() : ''}${txnBlock()}</div></section>`;
+  // Walk in Sales Amount: bookings of in-house B2B clients only, every status. A title row with the amount, nothing to open (user, 2026-12-27)
+  const inHouse = Bookings.isInHouse(b);
+  const walkInBlock = () => `<div class="os2-part" data-os="walkin"><div class="os2-h os2-flat"><h3>Walk in Sales Amount</h3><span class="os2-amt">${b.walkInSales != null ? m(cur, b.walkInSales) : NA}</span></div></div>`;
+  const osCard = `<section class="sp-card os2-card" id="osCard"><div class="sp-h" data-toggle><h2>Other Section</h2><span class="arrow-btn" role="button" tabindex="0" aria-label="Collapse or expand" aria-expanded="true">${fa('chevron-down', 'arrow rotate')}</span></div><div class="sp-b">${failReason ? failBlock() : ''}${st === 'CANCELLED' ? cancelBlock() : ''}${inHouse ? walkInBlock() : ''}${txnBlock()}</div></section>`;
   /* ---------- the page (live structure) ---------- */
   $('#hdPage').innerHTML = `<section class="bg-custom-color"><div class="m-3 p-3 bg-white rounded-3">
     <div class="title-row">
@@ -525,6 +528,8 @@
       return;
     }
     const a = e.target.closest('[data-act]');
+    // live downloads the PDF; here it opens in a new tab (user, 2026-12-27)
+    if (a?.dataset.act === 'Invoice') { closeMenus(); window.open(`booking-invoice.html?id=${encodeURIComponent(b.txn)}`, '_blank', 'noopener'); return; }
     if (a) { closeMenus(); toast(`${a.dataset.act} — not part of this prototype yet`); return; }
     if (e.target.closest('[data-price-calc]')) { priceBreakdown(); return; }
     if (e.target.closest('[data-client-info]')) { clientInfo(); return; }
