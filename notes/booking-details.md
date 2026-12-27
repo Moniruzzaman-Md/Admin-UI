@@ -86,16 +86,18 @@ Full width
 
 ## Invoice
 
-The Invoice button downloads a PDF (A4, one page). In the prototype it opens the same document in a new tab (`booking-invoice.html?id=‹booking ID›`), with Save as PDF. Content, wording and look are the live PDF's (checked again on 2026-12-27).
+The Invoice button downloads a PDF (A4, one page). In the prototype it opens the document in a new tab (`booking-invoice.html?id=‹booking ID›`), with Save as PDF. Design, wording and formats are the original voucher design's (`voucher-v2.html`; user, 2026-12-27), **not** today's live PDF, which drifted from it.
 
 - **When**: Reconfirmed, or a Confirmed visa booking (stored status: none while a cancellation is in progress).
-- **Header**: Booking ID; Date of Issue = the booking date and time ("24 Dec 2026 2:54 PM"), the same however often it is downloaded.
+- **Header**: Booking ID; Date of Issue = the booking date and time ("24 Dec 2026, 2:54 PM"), the same however often it is downloaded.
 - **Issued By**: always NZ World Tours & Travels Sdn Bhd, hotel@mynztrip.com, +60 1-8222 7220, Kuala Lumpur, Malaysia.
-- **Billed To**: the client's name (capitals), email, phone, address. **In-house booking**: the lead guest instead (title and name), with the email and contact number given on the booking; no address, as the booking has none. An empty value leaves its line out.
-- **Customer details / Customer legal address / Sales By**: our own office. BDT bookings: NZ World Tours & Travels, Dhaka. MYR bookings: NZ World Tours & Travels Sdn Bhd, Kuala Lumpur.
-- **Service**: "Hotel booking ID ‹id›, guests: ‹lead guest›, ‹DD.MM.YYYY› – ‹DD.MM.YYYY›, ‹hotel›, ‹address›, Phone: ‹hotel phone›" (address as saved on the booking; the city is not added), then nights · rooms · guests. Amount and Total, in the client currency: an in-house booking (B2B, agent type In-House) shows its **walk in sales amount**, every other booking the client price. Assumption: an in-house booking with no walk in sales amount shows the client price.
-- **To fix on live**: the PDF comes out as two pages, with only the footer ("Page 1 of 1") on the second. It must be one page with the footer at its bottom.
-- Assumptions: currencies other than BDT and MYR use the Malaysian office; a B2C booking is billed to the customer's account (no live B2C invoice seen); client addresses are samples.
+- **Billed To**: always the lead guest (title and name), with the email and phone given on the booking. No address. An empty value leaves its line out.
+- **Customer details / Customer legal address**: only on a B2B booking whose agent is not in-house: the agency's company name and address ("—" when it has no address). **In-house and B2C bookings do not show this block at all.**
+- **Service**: "Hotel booking ID ‹id›, guests: ‹lead guest›, ‹DD.MM.YYYY› – ‹DD.MM.YYYY›, ‹hotel›, ‹address›, Phone: ‹hotel phone›" (address as saved on the booking; the city is not added), then nights · rooms · guests.
+- **Amount and Total**: amount then currency ("88.81 MYR"), client currency. An in-house booking shows its **walk in sales amount**, every other booking the client price. Assumption: an in-house booking with no walk in sales amount shows the client price.
+- **Sales By**: the agency on a B2B booking that is not in-house. In-house and B2C (assumption): our own office, NZ World Tours & Travels (Dhaka) for BDT bookings, NZ World Tours & Travels Sdn Bhd for the rest.
+- **To change on live**: Billed To shows the agency instead of the lead guest; Customer details and Sales By show our own office instead of the agency; the customer block shows on every booking; the PDF comes out as two pages, with only the footer on the second (it must be one page, footer at its bottom).
+- Client addresses in the prototype are samples.
 
 ## Prototype data (assumptions — dummy, not live rules)
 
@@ -231,3 +233,5 @@ Top to bottom, every card full width unless noted: Summary · Hotel Details · G
 - 2026-12-27: Invoice of an in-house booking shows the walk in sales amount instead of the client price.
 - 2026-12-27: Invoice of an in-house booking is billed to the lead guest, not the client.
 - 2026-12-27: Sample `NZH100000000012510` is back: the ordinary B2B Reconfirmed booking.
+- 2026-12-27: Invoice: Customer details and Customer legal address show the agency on B2B bookings, except in-house ones.
+- 2026-12-27: Invoice rebuilt to match the original design (`voucher-v2.html`) instead of the live PDF: Billed To = lead guest always, Sales By = the agency on B2B; Customer details left out for in-house and B2C.
