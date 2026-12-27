@@ -38,16 +38,17 @@ Shared filter bar (same as Hotel API Logs / Markup). Nothing filters until **Sea
 - **Default: today's bookings** (as live): Booking date From = To = today; every other field empty. The default doesn't count or show a chip; Booking date emptied (Clear in both) shows the chip "Any date" and lists every date; its chip × goes back to today.
 
 - **Search box**: Booking ID (contains, any case).
+- **Backend rule — a Booking ID search ignores dates**: when the request has a Booking ID, the backend must not apply any date constraint: Booking date (its default of today included), Status date, Check-in date and Deadline date are all ignored, even when the request carries them. The booking is found whatever its dates are. Every other filter and the status switcher still apply. With no Booking ID, the dates apply as usual.
 - **Panel fields**
   - Supplier reference, Hotel name, Guest name (lead guest): separate text fields, each its own API parameter (contains, any case).
   - Booking type: Online / Manual (`booking_type` online / offline).
   - Panel sections, in order: Client (Platform type, Client) · Supplier (Supplier, Supplier reference) · Booking (Booking type, Hotel name, Hotel country, Guest name, Staff, Has HCN, Has special request) · Dates.
-  - Client depends on Platform type: no platform = Client can't be picked ("Select platform first"); a platform = that platform's clients. Changing the platform empties Client if the chosen client isn't on the new platform's list. B2B clients = partners (disabled partners included, so their old bookings can still be found). Assumption: the prototype has a client list for B2B only; other platforms show "No clients for this platform".
+  - Client depends on Platform type: no platform = Client can't be picked ("Select platform first"); a platform = that platform's clients. Changing the platform empties Client if the chosen client isn't on the new platform's list. B2B clients = partners (disabled partners included, so their old bookings can still be found). Assumption: the prototype has client lists for B2B (partners) and B2C (customer accounts) only; other platforms show "No clients for this platform".
   - Supplier (every supplier: API and offline), Hotel country (countries that have hotels).
   - Staff: the admin user who created or last saved the booking (assumption: live's Staff list was empty, so its source isn't confirmed).
   - Has HCN: Yes = HCN filled. Has special request: Yes = special request filled.
 - **Dates** (live: Date Filters drawer; last section of the panel): 4 From / To pairs, as live, each end its own field: Booking date, Status date, Check-in date, Deadline date. Either end may be empty: From only = on or after, To only = on or before, both = between (inclusive). To can't be before From. Booking and status dates can't be in the future; check-in and deadline can. A × in a filled date field clears it. Status date = the booking's last save (the prototype keeps no status history). Chip: "from 01-Jan-2027", "until 31-Oct-2026" or "01-Jan-2027 – 31-Jan-2027".
-- All set filters must match (AND).
+- All set filters must match (AND), except the dates when a Booking ID is searched (see the backend rule above).
 
 ## Coming back from the booking form
 
@@ -103,3 +104,4 @@ Shared filter bar (same as Hotel API Logs / Markup). Nothing filters until **Sea
 - 2026-12-08: phones (list narrower than 600px): the pinned Action column is narrower (30px buttons, 6px gap and side padding: 79px instead of 93px) so more of the row shows. Checked at 320, 375, 414, 768, 1024px: no page-level sideways scroll, table scrolls inside its card, filter panel fields fit, tooltips stay on screen.
 - 2026-12-08: Supplier / Ref. tooltip is now: "Supplier Name: <name>", "Supplier Code: <short code>" (only when the supplier has one; offline suppliers have none), "Supplier Type: Online | Offline", "Booking Type: Manual | Online", "Supplier Ref: <ref>".
 - 2026-12-10: Booking ID and the eye open the new Booking Details page (`booking-details.html?id=<booking ID>&returnUrl=hotel-bookings.html`): the ID in a new tab, the eye in the same tab, as live. Status labels and paid / refund amounts now come from the shared data file, so the list and the details page always agree.
+- 2026-12-27: Rule added: a Booking ID search ignores every date filter (backend); the prototype's search does the same.

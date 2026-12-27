@@ -52,6 +52,13 @@
       // a long partner name, to see how name columns cope (user, 2026-12-08)
       { id: 1089, code: 'MYP112', slNo: '26110723', name: 'Golden Horizon International Travel & Tours Sdn Bhd', enabled: true, email: 'reservations@goldenhorizon.example.com', phone: { dial: '+60', number: '198765432' } },
     ],
+    // B2C customers: everyone opens an account before booking (user, 2026-12-27); code = account ID (made-up format). Kept apart from
+    // partners, so B2B client lists never offer them
+    customers: [
+      { id: 5001, code: 'INC1042', name: 'Vikram Iyer', email: 'vikram.iyer@example.com', phone: { dial: '+91', number: '9820054321' } },
+    ],
+    // a booking's client by customer_id: a B2B partner or a B2C customer
+    clientOf: id => RefData.partners.find(p => p.id === id) || RefData.customers.find(c => c.id === id),
     // customer (source) markets, each with its currency; listed as "NAME (CUR)"
     markets: [
       { id: 11, name: 'Malaysia', currency: 'MYR' }, { id: 12, name: 'Malaysia Corporate', currency: 'MYR' },
@@ -513,6 +520,8 @@
     if (pick) { VARIATION[pick](); b.policyNote = pick; }
     // a flat markup on one room ("‹rule› (F)"), the one sample of it
     if (b.txn === 'NZH100000000012534') { s.ps.markupType = 'Fixed'; s.ps.markupRule = s.rooms[0]._mk; }
+    // the one B2C booking (user, 2026-12-27): online, Reconfirmed. Its client is a B2C customer account (RefData.customers)
+    if (b.txn === 'NZH100000000012513') Object.assign(s, { platform: 'B2C', customer_id: 5001, guest_email: 'vikram.iyer@example.com', contact_dial: '+91', contact_mobile: '9820054321' });
     return b;
   }
   /* duplicates retired 2026-12-12 (same status × payment × manual/online as another sample), and the 8 policy-only samples
@@ -566,6 +575,8 @@
       const g = b.commission ? { ...g0, commission: b.commission } : g0;
       if (b.updatedAt === f.updatedAt) { if (JSON.stringify({ ...b, id: 0 }) !== JSON.stringify({ ...g, id: 0 })) { bookings[i] = { ...g, id: b.id }; changed = true; } return; }
       if (f.booking_type && b.booking_type !== f.booking_type) { b.booking_type = f.booking_type; changed = true; }
+      // so does the B2C sample: online, so the form never changed its platform or client (2026-12-27)
+      if (f.state.platform !== 'B2B' && b.state.customer_id !== f.state.customer_id) { ['platform', 'customer_id', 'guest_email', 'contact_dial', 'contact_mobile'].forEach(k => { b.state[k] = f.state[k]; }); changed = true; }
       // an edited one (adding a remark saves it) still takes the seed's sample remarks, keeping its added ones (2026-12-12)
       if (JSON.stringify(b.remarksLog || []) !== JSON.stringify(g.remarksLog || [])) { if (g.remarksLog) b.remarksLog = g.remarksLog; else delete b.remarksLog; changed = true; }
       if (b.payment !== f.payment || b.refund !== f.refund || b.paid !== f.paid) {

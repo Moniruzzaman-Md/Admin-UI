@@ -54,7 +54,7 @@
     });
     const opts = [...seen.values()].sort((p, q) => order.indexOf(p.state.status) - order.indexOf(q.state.status) || Bookings.isManual(q) - Bookings.isManual(p)).map(x => {
       const s = x.state, shown = s.status === 'CANCELLATION IN PROGRESS' ? ` (shown as ${Bookings.statusOf(s)[0]})` : '';
-      const tags = [Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : String(x.payment || '').toLowerCase(), s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : '', s.ps?.auto ? 'auto markup' : '', x.policyNote ? `policy: ${x.policyNote}` : ''].filter(Boolean).join(', ');
+      const tags = [s.platform !== 'B2B' ? s.platform : '', Bookings.isManual(x) ? 'manual' : 'online', Bookings.isVisa(x) ? 'visa' : String(x.payment || '').toLowerCase(), s.ps?.markupType === 'Fixed' && (Number(s.ps.noOfRooms) || 1) > 1 ? 'flat markup × rooms' : '', s.ps?.auto ? 'auto markup' : '', x.policyNote ? `policy: ${x.policyNote}` : ''].filter(Boolean).join(', ');
       return `<option value="${esc(x.txn)}"${b && x.txn === b.txn ? ' selected' : ''}>${esc(RAW[s.status] || s.status)}${shown} · ${tags}</option>`;
     });
     const sel = $('#protoSample');
@@ -79,7 +79,7 @@
      Reconfirmed · Reconfirm Confirmed, not visa · History ▾ always · Cancel Booking (Confirmed,
      Reconfirmed) / Show Quotation (Cancellation in progress) · Force Cancel (Requested for cancel, Force cancel) ·
      Add HCN / Update HCN Confirmed, Reconfirmed (user, 2026-12-16; live: every status but Cancelled) */
-  const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every prototype client is a B2B agent)
+  const b2bAgent = s.platform === 'B2B';   // live: platform B2B and agent_type ≠ 1 (every B2B client in the prototype is an agent)
   const cancelIcon = `<span class="bookmark-remove-btn">${fa('bookmark')}${fa('times', 'overlay-x')}</span>`;
   /* Only two buttons outside (user, 2026-12-16): Refresh · Actions. Actions holds the portal's own buttons for the status, with
      their names, icons and colours, in the portal's order but the cancelling one last. Download and History open their
@@ -242,7 +242,7 @@
   // client name; the Platform / Client Code / Client Name hover moved to a popup behind an info button after the name (user, 2026-12-12)
   // Client (was in the Summary; moved to the Client Price card, user 2026-12-21): platform › code (copy) over the name + info button
   function clientCell() {
-    const cl = RefData.partners.find(p => p.id === s.customer_id);
+    const cl = RefData.clientOf(s.customer_id);
     const info = `<button type="button" class="hd-info" data-client-info aria-label="Show the client details" data-tooltip="Client details">${fa('info-circle')}</button>`;
     return `<div class="sp-cell sp-client"><div class="sp-k">${esc(s.platform || '—')}${cl ? `<span class="hd-sum-sep" aria-hidden="true">›</span><span>${esc(cl.code)}</span> ${COPY('client code', cl.code, true)}` : ''}</div><div class="sp-v"><span class="sp-cname blur-overflow">${cl ? esc(cl.name) : '—'}</span>${info}</div></div>`;
   }
@@ -252,9 +252,10 @@
     Modal.open({ tone: 'info', title: 'Contact', details: [['Email', list(s.guest_email), true], ['Contact no', list(guestPhone), true]], confirm: 'Got it', cancel: null });
   }
   function clientInfo() {
-    const cl = RefData.partners.find(p => p.id === s.customer_id);
+    const cl = RefData.clientOf(s.customer_id);
     const t = v => esc(String(v ?? '').trim());
-    const details = [['Platform', t(s.platform)], ['Client code', t(cl?.code), !!cl?.code], ['Client name', t(cl?.name), !!cl?.name]];
+    // Type: B2B clients only; 'Agent Type' stands in for the value until the real types are known (user, 2026-12-27)
+    const details = [['Platform', t(s.platform)], ...(s.platform === 'B2B' ? [['Type', 'Agent Type']] : []), ['Client code', t(cl?.code), !!cl?.code], ['Client name', t(cl?.name), !!cl?.name]];
     Modal.open({ tone: 'info', title: 'Client', details, confirm: 'Got it', cancel: null });
   }
 

@@ -88,7 +88,8 @@ Full width
 - Transactions are made up from the booking's payment: one payment (Visa for a visa booking, Reconfirm for a Reconfirmed one, else Hold); a cancelled or failed booking that was paid and gets something back gets a full Refund credit and, when not everything comes back, a separate Cancellation Charge debit. When nothing comes back (non-refundable, e.g. a cancelled visa booking) nothing is posted: non-refundable is not a ledger entry (user, 2026-12-13). Wallet balances are made up.
 - Cancellation details: the charge is what was paid minus the refund; the supplier charge is the same share of the supplier price. Initiated by: manual → Cancellation Request (Admin); online → Admin or Agent (Quotation). Offset time is always -24 H.
 - Failure reasons are sample texts.
-- Every prototype client is a B2B agent, so Download always lists the 4 options.
+- Client popup: the portal does not expose the client type now (user, 2026-12-27), so the backend has to add it to the booking details data. Until then the prototype shows the stand-in text "Agent Type" as the value; the possible values are not known yet.
+- Every prototype B2B client is an agent, so Download lists the 4 options for B2B. One sample is B2C (`NZH100000000012513`, online, Reconfirmed): Download lists No Price / With Price, and the Client popup has no Type. A B2C customer always has an account (user, 2026-12-27), so its account ID and name show exactly where B2B shows client code and name. The account ID `INC1042` is made up; the real format is to be confirmed.
 - Commission Remarks (Back office only) is a new card on this page (2026-12-12), not on live.
 
 ## Changelog
@@ -206,3 +207,6 @@ Top to bottom, every card full width unless noted: Summary · Hotel Details · G
 - 2026-12-21: on one-row layouts, Stay and Booking Status (summary) and Booking Date and Deadline (Hotel Details) take only the width their content needs; Booking ID and the hotel contacts take the rest.
 - 2026-12-21: Summary merged into Hotel Details: Booking ID first (before HCN), Stay before Booking Date, Booking Status after Deadline.
 - 2026-12-21: Booking ID moved to the hotel name's line (right, the name's size, no label), the stars below it.
+- 2026-12-27: Client popup: Type added after Platform, for B2B clients only (no row for any other platform).
+- 2026-12-27: The online Reconfirmed sample is now a B2C booking (the only one); the sample picker says so.
+- 2026-12-27: B2C shows the customer's account ID and name, the same way B2B shows its client.

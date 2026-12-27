@@ -42,7 +42,7 @@
     return [`Payment: ${paidAs}`, `Paid: ${amt(ps.portalCurrency, paidOf(b))} of ${amt(ps.portalCurrency, ps.finalPrice)}`,
       refund != null ? `Refunded: ${amt(ps.portalCurrency, refund)}` : ''].filter(Boolean).join('&#10;'); };
 
-  const client = id => RefData.partners.find(p => p.id === id);
+  const client = id => RefData.clientOf(id);
   const supplier = id => HotelApis.list.find(a => a.id === id);
   const leadGuest = s => {
     const g = s.rooms.flatMap(r => r.guests).find(x => x.is_lead);
@@ -98,8 +98,8 @@
   fill('#f-supplier', HotelApis.list.map(a => [a.id, HotelApis.label(a)]));
   HotelApis.list.forEach(a => { if (a.offline) $(`#f-supplier option[value="${a.id}"]`).dataset.tag = 'Offline'; });   // every supplier (API + offline, active or not), offline ones marked
   // Client lists the chosen platform's clients (B2B = Partners, disabled ones too: their old bookings stay findable);
-  // no platform = locked. The prototype has a client list for B2B only.
-  const CLIENTS = { B2B: RefData.partners.map(p => [p.id, p.name]) };
+  // no platform = locked. The prototype has client lists for B2B and B2C.
+  const CLIENTS = { B2B: RefData.partners.map(p => [p.id, p.name]), B2C: RefData.customers.map(c => [c.id, c.name]) };
   function loadClients() {
     const sel = $('#f-client'), list = CLIENTS[$('#f-platform').value] || [], keep = list.some(([id]) => String(id) === sel.value);
     [...sel.options].slice(1).forEach(o => o.remove());
@@ -147,7 +147,8 @@
       && (!f.city || s.city === f.city)
       && (!f.staff || b.createdBy === f.staff || b.updatedBy === f.staff)
       && yesNo(f.hcn, !!s.hcn) && yesNo(f.special, !!String(s.special_request || '').trim())
-      && DATES.every(([k, , val]) => inRange(val(b), f[k]));
+      // a Booking ID search ignores every date filter, today's default included (user, 2026-12-27)
+      && (f.txn || DATES.every(([k, , val]) => inRange(val(b), f[k])));
   }
 
   /* ---------- table ---------- */
